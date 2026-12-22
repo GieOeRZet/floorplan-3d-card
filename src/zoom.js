@@ -11,6 +11,9 @@ export function roomAt(x, y, tolerance = 30) {
   return best;
 }
 
+/** Strefy bez ścian między sobą; reszta pomieszczeń jest zamknięta, nawet gdy na rzucie styka się ze strefą. */
+export const OPEN_ZONES = ['salon', 'jadalnia', 'kuchnia', 'przedpokoj'];
+
 /** Lica ścian pomieszczenia i grubość muru z każdej strony: [-x, -y, +x, +y]; 0 = strefa otwarta. */
 export function roomBox(id) {
   const { rect } = ROOMS.find(r => r.id === id);
@@ -22,4 +25,19 @@ export function roomBox(id) {
     return Math.abs(Math.min(32, edge, ...gaps));
   });
   return { rect, walls };
+}
+
+/**
+ * Czy promień wzroku przechodzi przez pomieszczenie: także w prześwicie drzwi, ale nie ku strefie otwartej za jego granicą.
+ * from, dir: [x, y, z]; at: płaszczyzny cięcia [-x, -y, +x, +y]; open: czy z tej strony nie ma ściany.
+ */
+export function looksInto(from, dir, at, open, height) {
+  let enter = 0, leave = Infinity, side = null;
+  for (const [axis, lo, hi, a, b] of [[0, at[0], at[2], 0, 2], [1, at[1], at[3], 1, 3], [2, 0, height, null, null]]) {
+    if (Math.abs(dir[axis]) < 1e-9) { if (from[axis] < lo || from[axis] > hi) return false; continue; }
+    const up = dir[axis] > 0, near = ((up ? lo : hi) - from[axis]) / dir[axis], far = ((up ? hi : lo) - from[axis]) / dir[axis];
+    enter = Math.max(enter, near);
+    if (far < leave) { leave = far; side = up ? b : a; }
+  }
+  return enter < leave && (side === null || !open[side]);
 }

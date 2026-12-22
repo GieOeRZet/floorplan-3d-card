@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ROOMS } from '../src/plan.js';
-import { roomAt, roomBox } from '../src/zoom.js';
+import { looksInto, roomAt, roomBox } from '../src/zoom.js';
 import { sealPictures, openPictures } from '../src/pictures.js';
 
 test('środek każdego pomieszczenia należy do niego', () => {
@@ -28,4 +28,13 @@ test('obrazy: szyfr otwiera tylko właściwy klucz, jawny JSON działa bez klucz
   assert.throws(() => openPictures(sealed.buffer, 'cd'.repeat(32)));
   assert.throws(() => openPictures(sealed.buffer, 'krótki'));
   assert.equal(openPictures(plain.buffer).obraz, 'data:image/webp;base64,AA');
+});
+
+test('prześwit drzwi należy do pomieszczenia, a strefa otwarta za granicą i otoczenie nie', () => {
+  const at = [0, 0, 300, 300], eye = [150, 900, 600], look = (to, ...open) => looksInto(eye, to.map((v, i) => v - eye[i]), at, [0, 1, 2, 3].map(i => open.includes(i)), 260);
+  assert.equal(look([150, 150, 0]), true);      // podłoga
+  assert.equal(look([150, 0, 100]), true);      // drzwi w ścianie naprzeciw
+  assert.equal(look([150, 0, 100], 1), false);      // bez ściany: widać już sąsiednią strefę
+  assert.equal(look([700, 150, 0]), false);
+  assert.equal(look([150, 600, 0]), false);     // przed pomieszczeniem
 });

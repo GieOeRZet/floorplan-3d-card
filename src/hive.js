@@ -1,9 +1,9 @@
-// Menu w kształcie plastra miodu: przycisk przy prawej krawędzi rozwija grupy (rolety, ciepło, światła...), grupa - swoje encje.
+// Menu w kształcie plastra miodu: przycisk w prawym dolnym rogu rozwija grupy (rolety, ciepło, światła...), grupa - swoje encje.
 // W przybliżonym pomieszczeniu menu pokazuje tylko to, co jest w tym pomieszczeniu (menu.rooms).
 import { outdoorLit } from './states.js';
 import { normalize, isDead, press, icon, isMoving } from './popup.js';
 
-const W = 86, H = 99, STEP = H * 0.75, NAV_AT = 4, HEX = '43,2 84,26 84,73 43,97 2,73 2,26';
+const W = 86, H = 99, STEP = H * 0.75, BAR = 56, NAV_AT = 4, HEX = '43,2 84,26 84,73 43,97 2,73 2,26';
 const ICONS = { cover: 'mdi:window-shutter', climate: 'mdi:thermometer', light: 'mdi:lightbulb-outline', script: 'mdi:play-circle-outline', input_boolean: 'mdi:toggle-switch-outline', switch: 'mdi:power', media_player: 'mdi:television', sensor: 'mdi:gauge', binary_sensor: 'mdi:window-open-variant' };
 const domainOf = item => item.entity?.split('.')[0];
 const degrees = v => Number.isFinite(v) ? `${v.toFixed(1).replace('.', ',')}°` : '–';
@@ -99,14 +99,13 @@ export function createHive(host, config, { onToggle, onOff, onMore, onPick, onUn
 
   const unpick = () => { if (picked) { picked = null; onUnpick(); } };
   const mark = () => cells.forEach(c => c.node.classList.toggle('sel', !!picked && c.item?.entity === picked.entity));
-  // Rząd z "Menu / Wróć" trzyma stałą wysokość; całość mieści się między odznakami i panelem
+  // Prawy dolny róg, pod domem; rozwinięte menu rośnie w górę i na telefonie zostawia miejsce na przyciski w dolnym rogu
   const place = () => {
     const box = host.getBoundingClientRect(), narrow = box.width < 700, at = layout(cells.length), rows = at.at(-1)?.[1] ?? 0;
-    const tall = rows * STEP + H, top = (onOpen(!!level) || 2) + 16, bottom = box.height - 12 - (narrow ? dockHeight : 0), k = Math.max(0.6, Math.min(1, (bottom - top) / tall));
+    const tall = rows * STEP + H, top = (onOpen(!!level) || 2) + 16, bottom = box.height - 12 - (narrow ? dockHeight || (level ? BAR : 0) : 0), k = Math.max(0.6, Math.min(1, (bottom - top) / tall));
     dim.hidden = !level || !narrow;
     el.style.transform = `scale(${k})`; el.style.height = `${tall}px`;
-    const anchor = box.height * 0.42 - (level ? Math.min(rows, 1) * STEP * k : 0) - H * k / 2;
-    el.style.top = `${Math.max(Math.min(top, bottom - tall * k), Math.min(anchor, bottom - tall * k))}px`;
+    el.style.top = `${bottom - tall * k}px`;
     cells.forEach((c, i) => { const [x, y] = level ? at[i] : [2, 0]; c.node.style.left = `${x * W}px`; c.node.style.top = `${y * STEP}px`; });
   };
   const refresh = () => { for (const c of cells) c.draw(); };

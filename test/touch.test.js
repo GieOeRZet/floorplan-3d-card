@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { AROUND, isLight, tapOf } from '../src/touch.js';
+import { AROUND, createDoubleTap, isLight, tapOf } from '../src/touch.js';
 import { houseTime, clockText } from '../src/time.js';
 
 test('mebel w pokoju nie jest światłem, lampa jest', () => {
@@ -21,4 +21,11 @@ test('zegar pokazuje godzinę domu, także po północy', () => {
   assert.deepEqual(houseTime(new Date('2026-12-22T23:05:00Z'), 'Europe/Warsaw'), [0, 5]);
   assert.equal(houseTime(new Date(), 'Zla/Strefa').length, 2);
   assert.equal(clockText(7, 5), '07:05');
+});
+
+test('dwa dotknięcia liczą się tylko szybko, blisko siebie i bez innego dotknięcia pomiędzy', () => {
+  const twice = createDoubleTap();
+  assert.equal(twice(10, 10, 0), false); assert.equal(twice(14, 12, 250), true); assert.equal(twice(14, 12, 400), false);   // trzecie zaczyna od nowa
+  twice(); assert.equal(twice(10, 10, 1000), false); assert.equal(twice(10, 10, 1600), false); assert.equal(twice(200, 10, 1700), false);
+  twice(10, 10, 3000); twice(); assert.equal(twice(10, 10, 3100), false);
 });

@@ -9,7 +9,7 @@ import { furnishVestibule } from './vestibule.js';
 import { furnishWardrobe } from './wardrobe.js';
 import { furnishPantry } from './pantry.js';
 import { furnishLivingRoom } from './living-room.js';
-import { AROUND, isLight, tapOf } from './touch.js';
+import { AROUND, isLight, tapOf, createDoubleTap } from './touch.js';
 import { hangSconces } from './sconces.js';
 import { createDaymap } from './daylight-shader.js';
 import { averageLevel, skyOf, spreadDaylight, sunDirection } from './daylight.js';
@@ -17,7 +17,7 @@ import { layPorch } from './porch.js';
 import { layTerrace } from './terrace.js';
 import { houseFaces } from './house.js';
 import { buildExterior, createWash } from './exterior.js';
-import { roomAt, roomBox } from './zoom.js';
+import { roomAt, roomBox, looksInto, OPEN_ZONES } from './zoom.js';
 import { SIZE, ROOMS, DOORS, DOORWAYS, WINDOWS, SLIDING_PANTRY, DOOR_H, WALL_TILES, CISTERN, ROOF, SCONCES, LAMP_ROOMS } from './plan.js';
 
 const V = THREE.Vector3;
@@ -925,6 +925,7 @@ export function createScene(container, opts) {
   // dotknięcie pomieszczenia (bez przeciągania)
   const ray = new THREE.Raycaster();
   let down = null, since = 0;
+  const twice = createDoubleTap();
   renderer.domElement.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; since = e.timeStamp; });
   renderer.domElement.addEventListener('pointerup', e => {
     if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return;
@@ -957,6 +958,13 @@ export function createScene(container, opts) {
         if (near && tapOf(firstHit(root.children)?.object) === tapOf(near.object)) { tap = tapOf(near.object); break; }
       }
     }
+    // dwa dotknięcia poza przybliżonym pomieszczeniem: powrót do całego domu
+    if (zoom && e.isPrimary && !hit && !tap) {
+      aim([0, 0]);
+      const o = root.worldToLocal(ray.ray.origin.clone()), d = root.worldToLocal(ray.ray.at(1, new THREE.Vector3())).sub(o);
+      if (!looksInto([o.x, o.z, o.y], [d.x, d.z, d.y], zoom.at, zoom.walls.map(w => !w && OPEN_ZONES.includes(zoom.id)), wallHeight)) { if (twice(e.clientX, e.clientY, e.timeStamp)) onZoom?.(null); return; }
+    }
+    twice();
     if (tap) onTap?.(...tap);
   });
   renderer.domElement.addEventListener('dblclick', () => { moved = false; resize(); });

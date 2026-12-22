@@ -65,7 +65,7 @@ ventilation:           # okienko rekuperatora; każde pole poza modes to encja, 
   outdoor: sensor.czerpnia                 # tak samo supply (nawiew), extract (wywiew), exhaust (wyrzutnia)
   supply_flow: sensor.nawiew_m3h           # tak samo extract_flow, supply_speed, extract_speed
   recovered: sensor.odzyskana_moc          # oraz efficiency, consumption, running, bypass_open, frost
-menu:                  # plaster miodu przy prawej krawędzi
+menu:                  # plaster miodu w prawym dolnym rogu
   groups:
     - { name: Rolety, icon: mdi:window-shutter, all: cover.rolety, items: [{ entity: cover.salon, name: Salon }] }      # all: "Wszystkie"
     - { name: Ciepło, icon: mdi:thermometer, items: [climate.salon, input_boolean.poza_domem] }                         # tryby z hvac_modes, preset_modes, fan_modes
@@ -102,7 +102,7 @@ daylight:              # prawdziwe słońce, pogoda i pora dnia; bez tej sekcji 
 night: { entity: sun.sun }   # zmrok; bez encji - gdy świeci cokolwiek na zewnątrz
 ```
 
-Zbliżenie: dotknij pomieszczenie, a kamera do niego podleci, reszta domu się przyciemni i zniknie ściana od strony widza. Obracaj i przybliżaj dowolnie; dotknięcia działają wtedy na światła, drzwi, okna i rolety tego pomieszczenia. `← Powrót` wraca do całego domu. Światło włącza tylko dotknięcie lampy, paska LED albo lampek; podłoga, ściany i meble nic nie przełączają (wyjątek: pomieszczenia bez narysowanej lampy, tam działa podłoga). Drobne lampki łapią dotyk także tuż obok, a pasek pod szafką RTV na podłodze przed nią. Przytrzymanie lampy w widoku całego domu przełącza ją bez zbliżania. Wysokie meble stojące przy ścianie od strony widza robią się półprzejrzyste, a dotyk przez nie przechodzi.
+Zbliżenie: dotknij pomieszczenie, a kamera do niego podleci, reszta domu się przyciemni i zniknie ściana od strony widza. Obracaj i przybliżaj dowolnie; dotknięcia działają wtedy na światła, drzwi, okna i rolety tego pomieszczenia. `← Powrót` albo dwukrotne dotknięcie poza pomieszczeniem wraca do całego domu. Światło włącza tylko dotknięcie lampy, paska LED albo lampek; podłoga, ściany i meble nic nie przełączają (wyjątek: pomieszczenia bez narysowanej lampy, tam działa podłoga). Drobne lampki łapią dotyk także tuż obok, a pasek pod szafką RTV na podłodze przed nią. Przytrzymanie lampy w widoku całego domu przełącza ją bez zbliżania. Wysokie meble stojące przy ścianie od strony widza robią się półprzejrzyste, a dotyk przez nie przechodzi.
 
 Telewizor pokazuje planszę rozpoznanej aplikacji (`app_name`, a gdy jej brak - `source`). Home Assistant nie podaje bieżących kolorów Ambilight, więc poświata bierze je z planszy, a w trybie ręcznym ze stałego koloru lampy.
 
