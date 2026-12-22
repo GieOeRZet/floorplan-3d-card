@@ -61,6 +61,11 @@ const showSky = () => {
   document.getElementById('niebo').textContent = 'Niebo: ' + text;
 };
 showSky();
+// atrapa akwarium: kanały światła, termostat, timer i historia temperatury
+[['sun', 0], ['grow', 5], ['front', 153], ['tyl', 178]].forEach(([i, b]) => states['light.akwarium_' + i] = { state: b ? 'on' : 'off', attributes: { brightness: b || null } });
+['switch.akwarium_grzalka', 'input_boolean.akwarium_karmienie', 'input_boolean.akwarium_serwis'].forEach(e => states[e] = { state: 'off', attributes: {} });
+states['timer.karmienie'] = { state: 'idle', attributes: { duration: '1:00:00' } };
+states['climate.akwarium'] = { state: 'heat', attributes: { current_temperature: 24, temperature: 24, min_temp: 20, max_temp: 25, target_temp_step: 0.1, hvac_action: 'idle' } };
 states['sensor.akwarium'] = { state: '24.0', attributes: { friendly_name: 'Temperatura wody', unit_of_measurement: '°C' } };
 const apps = [null, 'Netflix', 'Prime Video', 'Spotify', 'Player', 'YouTube', 'TV'];
 let app = +(q.get('tv') || 1);
@@ -73,14 +78,25 @@ const set = (e, on) => {
   else states[e] = { state: on ? 'on' : 'off', attributes: e === 'light.lustro_wc' ? { effect: 'RGBIC' } : {} };
 };
 const isOn = e => e.startsWith('cover.') ? states[e].attributes.current_position < 100 : states[e]?.state === 'on';
-const hass = () => ({ states: { ...states }, callService: (d, s, { entity_id }) => { set(entity_id, s === 'toggle' ? !isOn(entity_id) : s === 'turn_on'); card.hass = hass(); } });
+const hass = () => ({ states: { ...states }, callService: (d, s, { entity_id, brightness_pct, temperature }) => {
+  if (temperature !== undefined) states[entity_id] = { ...states[entity_id], attributes: { ...states[entity_id].attributes, temperature } };
+  else set(entity_id, s === 'toggle' ? !isOn(entity_id) : s === 'turn_on');
+  if (entity_id.startsWith('light.akwarium_') && isOn(entity_id)) states[entity_id].attributes.brightness = (brightness_pct ?? 60) * 2.55;
+  if (entity_id === 'input_boolean.akwarium_karmienie') states['timer.karmienie'] = { state: isOn(entity_id) ? 'active' : 'idle', attributes: { duration: '1:00:00', finishes_at: new Date(Date.now() + 3600000).toISOString() } };
+  card.hass = hass();
+}, callWS: async ({ start_time, end_time, entity_ids: [id] }) => {
+  const a = new Date(start_time) / 1000, b = new Date(end_time) / 1000;
+  return { [id]: Array.from({ length: 200 }, (_, i) => ({ s: (23.9 + 0.25 * Math.sin(i / 14) + 0.08 * Math.sin(i / 3)).toFixed(2), lu: a + (b - a) * i / 199 })) };
+} });
 const map = (list, entities, key) => Object.fromEntries(list.map((i, n) => [i, { [key]: entities[n] }]));
 card.setConfig({ aspect_ratio: 'auto', elevation: +(q.get('el') || 70), azimuth: +(q.get('az') || 0), mirror: q.has('mirror'), labels: !q.has('bez-nazw'),
   rooms: Object.fromEntries(rooms.map((i, n) => [i, { light: ids.light[n], name: names[i], color: i === 'wc' || i.startsWith('pokoj_') || i === 'lazienka' || i === 'wiatrolap' || i === 'garderoba' || i === 'salon' ? [255, 253, 250] : undefined }])), doors: map(doors, ids.door, 'entity'),
   windows: map(windows, ids.window, 'entity'), shutters: map(shutters, ids.shutter, 'entity'), lamps: { lustro_wc: { entity: 'light.lustro_wc' }, sypialnia_2: { entity: 'light.sypialnia_2' }, sypialnia_1: { entity: 'light.sypialnia_1' }, panele_pn: { entity: 'light.panele_pn', color: [255, 120, 190] }, pasek_pd: { entity: 'light.pasek_pd', live: 'sensor.wlvp', color: [150, 170, 255] },
     pasek_salon: { entity: 'light.pasek_salon', live: 'sensor.wlvp' }, pasek_rtv: { entity: 'light.pasek_rtv', live: 'sensor.wlvp' }, choinka: { entity: 'light.choinka' }, domki: { entity: 'light.domki' } },
   tv: { entity: 'media_player.tv', ambilight: 'light.ambilight' },
-  aquarium: { light: 'light.akwarium', title: 'Akwarium', entities: ['sensor.akwarium', { entity: 'light.akwarium', name: 'Oświetlenie' }, { entity: 'switch.akwarium_filtr', name: 'Filtr' }] },
+  aquarium: { light: 'light.akwarium', title: 'Akwarium', entities: [{ entity: 'sensor.akwarium', name: 'Temperatura', graph: true }, { entity: 'light.akwarium', name: 'Oświetlenie', wide: true },
+    { entity: 'input_boolean.akwarium_karmienie', name: 'Karmienie', timer: 'timer.karmienie' }, { entity: 'switch.akwarium_filtr', name: 'Filtracja', toggle: true }, { entity: 'switch.akwarium_grzalka', name: 'Grzałka', toggle: true }, { entity: 'input_boolean.akwarium_serwis', name: 'Serwis' },
+    { entity: 'climate.akwarium', name: 'Termostat' }, ...[['sun', 'SUN'], ['grow', 'GROW'], ['front', 'FRONT'], ['tyl', 'TYŁ']].map(([i, name]) => ({ entity: 'light.akwarium_' + i, name, slider: true }))] },
   pictures, view: q.has('zewnatrz') ? 'outside' : 'inside', night: { entity: 'sun.sun' }, daylight: q.has('bez-dnia') ? undefined : { orientation: ${+(process.env.FLOORPLAN_ORIENTATION || 180)}, sun: 'sun.sun', weather: 'weather.dom' },
   outdoor: { halogen_rogi: { entity: 'light.halogen_rogi' }, halogen_srodki: { entity: 'light.halogen_srodki' }, led_front: { entity: 'light.led_front', live: 'sensor.wlvp' },
     sople: { entity: 'light.sople', season: 'input_boolean.swieta' }, taras: { entity: 'light.taras' } } });

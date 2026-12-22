@@ -295,6 +295,44 @@ export function furnishLivingRoom({ root, mat: shared, wallHeight, ambient, floo
       const h = mat(hat, { roughness: 1 }); for (const k of [-4, 4]) cyl(1.6, 1.8, 44, mat(leg), px + k, 0.4, py, season);
       add(new THREE.SphereGeometry(1, 18, 14).scale(9, 13, 8), mat(0x6a6a70), px, 54, py, season); add(new THREE.SphereGeometry(6.5, 16, 12), snow, px, 66, py + 3, season); cyl(0.6, 7.5, 46, h, px, 70, py, season);
     }
+    // dwa łosie w kremowych swetrach i pasiastych czapkach
+    const hide = mat(0xa9673f, { roughness: 1 }), knit = mat(0xe4d8c6, { roughness: 1 }), stripe = mat(0x9b8f86, { roughness: 1 }), antler = mat(0x5e3a26, { roughness: 1 }), dark = mat(0x17171a, { roughness: 0.4 });
+    const ball = (r, m, x, z, y, [a, b, c] = [1, 1, 1]) => add(new THREE.SphereGeometry(r, 20, 14).scale(a, b, c), m, x, z, y, season);
+    R.moose.forEach(([mx, my], k) => {
+      const z = 62 - k * 5, turn = k ? 1 : -1;
+      for (const d of [-3.4, 3.4]) { rod([mx + d, 2, my], [mx + d, z, my], 1.3, hide, season); ball(2.6, dark, mx + d, 2.2, my + 1.4, [1, 0.8, 1.5]); }
+      ball(8, k ? knit : hide, mx, z + 3, my, [1, 0.7, 0.85]);
+      for (let i = 0; i < 4; i++) ball(8.6 - i * 0.7, knit, mx, z + 7 + i * 4.6, my, [1, 0.42, 0.85]);      // gruby sweter w wałkach
+      for (const d of [-1, 1]) { rod([mx + d * 7, z + 20, my], [mx + d * 11.5, z + 8, my + 3], 2.4, knit, season); ball(2.4, hide, mx + d * 11.8, z + 6.4, my + 3.2); }
+      for (const i of [0, 1, 2]) ball(0.8, dark, mx, z + 8.4 + i * 4.6, my + 7.2 - i * 0.5);
+      ball(6, hide, mx, z + 28, my + 1, [0.95, 1.1, 0.95]); ball(5.4, hide, mx, z + 25, my + 6, [1.15, 0.8, 1]);
+      for (const d of [-1, 1]) {
+        ball(1.4, snow, mx + d * 2.3, z + 31, my + 5.8); ball(0.7, dark, mx + d * 2.3, z + 31, my + 7);
+        rod([mx + d * 5, z + 31, my], [mx + d * 11, z + 35, my], 1, antler, season); rod([mx + d * 8.5, z + 33.4, my], [mx + d * 9.4, z + 39, my], 0.9, antler, season);
+      }
+      for (let i = 0; i < 7; i++) cyl(5.2 - i * 0.68, 5.6 - i * 0.68, 3.4, i % 2 ? stripe : knit, mx + turn * i * i * 0.16, z + 32.5 + i * 3.2, my, season);
+      ball(2.7, knit, mx + turn * 7.5, z + 56, my);
+    });
+    // biały prezent z czerwoną wstążką
+    {
+      const { x: gx, y: gy, w, h } = R.gift, red = mat(0xb5121f, { roughness: 0.45 }), k = w / 2;
+      box([gx - k, gy - k, gx + k, gy + k], 0.4, h, snow, 0.3, season);
+      box([gx - 1.4, gy - k - 0.2, gx + 1.4, gy + k + 0.2], 0.5, h + 0.25, red, 0, season); box([gx - k - 0.2, gy - 1.4, gx + k + 0.2, gy + 1.4], 0.5, h + 0.25, red, 0, season);
+      for (const d of [-1, 1]) add(new THREE.TorusGeometry(3, 1, 8, 20).scale(1.3, 0.8, 1.4), red, gx + d * 4, h + 2.4, gy, season).rotation.z = d * 0.35;
+    }
+    // wielka przezroczysta bombka ze złotym kapslem, w środku renifer w czerwonym swetrze
+    {
+      const { x: bx, y: by, r } = R.bauble, foil = mat(0xc29a3a, { roughness: 0.3, metalness: 0.5 }), wool = mat(0xc23a26, { roughness: 0.8 }), fur = mat(0x9c5a34, { roughness: 0.8 }), muzzle = mat(0xe6c9a4, { roughness: 0.8 });
+      const shell = ball(r, new THREE.MeshStandardMaterial({ color: 0xe8f2f8, transparent: true, opacity: 0.17, roughness: 0.04, depthWrite: false }), bx, r + 0.6, by); shell.castShadow = false;
+      const edge = add(new THREE.SphereGeometry(r, 40, 28), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, clipping: true,       // jaśniejszy brzeg folii
+        vertexShader: '#include <clipping_planes_pars_vertex>\nvarying vec3 n, v; void main(){ vec4 mvPosition = modelViewMatrix * vec4(position, 1.); n = normalize(normalMatrix * normal); v = normalize(-mvPosition.xyz); gl_Position = projectionMatrix * mvPosition;\n#include <clipping_planes_vertex>\n}',
+        fragmentShader: '#include <clipping_planes_pars_fragment>\nvarying vec3 n, v; void main(){\n#include <clipping_planes_fragment>\nfloat k = pow(1. - abs(dot(normalize(n), normalize(v))), 3.); gl_FragColor = vec4(.82, .9, .96, k * .55); }' }), bx, r + 0.6, by, season); edge.castShadow = false;
+      cyl(5.4, 5.8, 7, foil, bx, r * 2 - 0.6, by, season); add(new THREE.TorusGeometry(2.4, 0.5, 8, 20), foil, bx, r * 2 + 8, by, season);
+      cyl(12, 13, 1.6, snow, bx, 2.6, by, season);
+      ball(8.6, wool, bx, 14, by, [1, 1.25, 0.9]); ball(7.2, fur, bx, 29, by, [1, 1.2, 0.95]); ball(4.6, muzzle, bx, 26.4, by + 4.4, [1.1, 0.9, 0.8]); ball(2, wool, bx, 28.6, by + 8);
+      ball(2.6, muzzle, bx, 33.6, by + 5, [0.8, 1.5, 0.7]); for (const d of [-1, 1]) { ball(0.9, dark, bx + d * 2.8, 31.6, by + 6.1); ball(2.4, fur, bx + d * 7.4, 34.5, by, [1.3, 0.7, 0.5]); rod([bx + d * 3, 36, by], [bx + d * 6, 43, by], 0.8, antler, season); rod([bx + d * 4.6, 39.6, by], [bx + d * 8, 41, by], 0.7, antler, season); }
+      ball(3, mat(0x4c7a3a, { roughness: 0.9 }), bx, 13, by + 7, [1.3, 0.6, 0.5]);
+    }
     // papierowe gwiazdy przed szybami
     const hang = onWall(1, Y0); season.add(hang);
     for (const [sx, sz, color] of [[1022, 178, 0xf2f1ee], [1150, 182, 0xb3202c]]) {

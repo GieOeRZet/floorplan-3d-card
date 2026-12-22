@@ -42,7 +42,14 @@ tv: { entity: media_player.tv, ambilight: light.tv_ambilight }          # plansz
 aquarium:              # dotknięcie akwarium otwiera okienko z tą listą
   light: light.akwarium
   title: Akwarium
-  entities: [sensor.temperatura_wody, { entity: light.akwarium, name: Oświetlenie }]
+  auto_close: 60       # sekundy bez dotyku; opcjonalnie
+  entities:            # kolejność jak w okienku; name, icon i wide (cała szerokość) opcjonalne
+    - { entity: sensor.temperatura_wody, graph: true }                        # wykres z 24 h
+    - { entity: light.akwarium, name: Oświetlenie, wide: true }
+    - { entity: input_boolean.karmienie, timer: timer.karmienie }             # odliczanie, gdy włączone
+    - { entity: switch.filtr, toggle: true }                                  # bez toggle dotknięcie tylko otwiera okno encji
+    - { entity: light.akwarium_bialy, slider: true }                          # suwak jasności
+    - climate.akwarium                                                        # termostat z - i +
 pictures_key: "..."    # klucz, gdy plik jest zaszyfrowany (tools/pack-pictures.mjs)
 room_zoom: true        # dotknięcie pomieszczenia przybliża je; false = od razu przełącza światło
 pictures: /local/obrazy.json   # prywatne obrazy w pokoju południowym: { "plakat_1": "data:image/webp;base64,...", ... }
@@ -67,7 +74,7 @@ Zbliżenie: dotknij pomieszczenie, a kamera do niego podleci, reszta domu się p
 
 Telewizor pokazuje planszę rozpoznanej aplikacji (`app_name`, a gdy jej brak - `source`). Home Assistant nie podaje bieżących kolorów Ambilight, więc poświata bierze je z planszy, a w trybie ręcznym ze stałego koloru lampy.
 
-Okienko akwarium: `light` i `input_boolean` przełączają się od razu; `switch`, `climate` i `sensor` pokazują stan, a dotknięcie otwiera okno encji, żeby przypadkiem nie wyłączyć filtra ani grzałki.
+Okienko akwarium: `light` i `input_boolean` przełączają się od razu, `switch` dopiero z `toggle: true`, żeby przypadkiem nie wyłączyć filtra ani grzałki. Przytrzymanie otwiera okno encji.
 
 Światło dzienne: położenie słońca karta liczy co minutę ze współrzędnych domu zapisanych w Home Assistant (nigdzie indziej nie trafiają). Promienie wpadają przez prawdziwe otwory okien, a okap dachu zasłania wysokie słońce. Światło rozproszone rozchodzi się od okien po pokojach i przez uchylone drzwi; opuszczona roleta je odcina, częściowo opuszczona przepuszcza część. W nocy zostaje czytelny, chłodny półmrok.
 

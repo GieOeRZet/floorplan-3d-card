@@ -7,6 +7,7 @@ import { furnishSouthRoom } from './south-room.js';
 import { furnishBathroom } from './bathroom.js';
 import { furnishVestibule } from './vestibule.js';
 import { furnishWardrobe } from './wardrobe.js';
+import { furnishPantry } from './pantry.js';
 import { furnishLivingRoom } from './living-room.js';
 import { hangSconces } from './sconces.js';
 import { createDaymap } from './daylight-shader.js';
@@ -299,6 +300,7 @@ export function createScene(container, opts) {
   const bathroom = furnishBathroom({ root, mat, wallHeight, ambient, floor: rooms.get('lazienka').material });
   const vestibule = furnishVestibule({ root, mat, wallHeight, ambient, floor: rooms.get('wiatrolap').material });
   const wardrobe = furnishWardrobe({ root, mat, wallHeight, ambient, floor: rooms.get('garderoba').material });
+  const pantry = furnishPantry({ root, mat, wallHeight, floor: rooms.get('spizarnia').material });
   const livingRoom = furnishLivingRoom({ root, mat, wallHeight, ambient, floors: ['salon', 'jadalnia', 'kuchnia', 'przedpokoj'].map(id => rooms.get(id).material) });   // jedna podłoga: przysłona wspólna, bez widocznej granicy
   layPorch(mesh, wash);
   layTerrace(mesh, wash);
@@ -750,7 +752,7 @@ export function createScene(container, opts) {
     if (blockers.has(key)) return blockers.get(key);
     const reach = p => side < 2 ? p.b[k] - rect[side] : rect[side] - p.a[k], gap = p => side < 2 ? p.a[k] - rect[side] : rect[side] - p.b[k];
     const mid = (p, i) => (p.a[i] + p.b[i]) / 2, shared = (p, q, i) => Math.min(p.b[i], q.b[i]) - Math.max(p.a[i], q.a[i]);
-    const row = walls[side] ? pieces.filter(p => p.z[1] > 4 && p.z[0] < 215 && reach(p) > 0 && reach(p) <= DEEP && [0, 1].every(i => mid(p, i) > rect[i] && mid(p, i) < rect[i + 2])) : [];
+    const row = walls[side] ? pieces.filter(p => (p.o.userData.stands ?? side) === side && p.z[1] > 4 && p.z[0] < 215 && reach(p) > 0 && reach(p) <= DEEP && [0, 1].every(i => mid(p, i) > rect[i] && mid(p, i) < rect[i + 2])) : [];
     // wysokie bryły dotykające ściany, potem wszystko, co stoi w ich obrysie albo pod nimi
     const found = new Set(row.filter(p => p.z[1] > 90 && p.z[0] < 150 && (reach(p) <= HUG || gap(p) < 8)));
     for (let grown = true; grown;) {
@@ -966,8 +968,8 @@ export function createScene(container, opts) {
       m.emissiveMap = m.map;
       const power = on ? 0.25 + 0.55 * brightness : 0;
       // te pomieszczenia mają prawdziwe źródła światła; tu zostaje tylko lekkie odbicie od podłogi
-      m.emissiveIntensity = power * (['wc', 'garderoba', 'salon', 'sypialnia', 'pokoj_pn', 'pokoj_pd', 'lazienka', 'wiatrolap'].includes(id) ? 0.08 : 1);
-      const lamp = { wc: wc.setPlafon, lazienka: bathroom.setCeiling, wiatrolap: vestibule.setCeiling, garderoba: wardrobe.setCeiling, salon: livingRoom.setCeiling, pokoj_pd: southRoom.setCeiling, pokoj_pn: northRoom.setCeiling }[id];
+      m.emissiveIntensity = power * (['wc', 'garderoba', 'salon', 'sypialnia', 'pokoj_pn', 'pokoj_pd', 'lazienka', 'wiatrolap', 'spizarnia'].includes(id) ? 0.08 : 1);
+      const lamp = { wc: wc.setPlafon, spizarnia: pantry.setCeiling, lazienka: bathroom.setCeiling, wiatrolap: vestibule.setCeiling, garderoba: wardrobe.setCeiling, salon: livingRoom.setCeiling, pokoj_pd: southRoom.setCeiling, pokoj_pn: northRoom.setCeiling }[id];
       if (lamp) remember(id, 'sufit', () => lamp(on, rgb, brightness));
       render();
     },

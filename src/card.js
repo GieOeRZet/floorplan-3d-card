@@ -64,6 +64,8 @@ class Floorplan3dCard extends HTMLElement {
     this._popup = createPopup(root.querySelector('ha-card'), {
       onToggle: entity_id => this._hass?.callService('homeassistant', 'toggle', { entity_id }),
       onMore: entityId => this._moreInfo(entityId),
+      onCall: (domain, service, data) => this._hass?.callService(domain, service, data),
+      onHistory: (id, from, to) => this._hass.callWS({ type: 'history/history_during_period', start_time: from.toISOString(), end_time: to.toISOString(), entity_ids: [id], minimal_response: true, no_attributes: true }),
     });
     const button = (text, onclick) => bar.appendChild(Object.assign(document.createElement('button'), { type: 'button', textContent: text, onclick }));
     this._backButton = button('← Powrót', () => this._zoomTo(null));

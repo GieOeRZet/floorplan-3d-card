@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ROOMS, WARDROBE } from '../src/plan.js';
+import { PANTRY, ROOMS, WARDROBE } from '../src/plan.js';
 import { averageLevel, skyOf, spreadDaylight, sunDirection, sunPosition, weatherOf } from '../src/daylight.js';
 
 const near = (a, b, e) => assert.ok(Math.abs(a - b) <= e, `${a} zamiast ${b}`);
@@ -51,4 +51,11 @@ test('garderoba: szafy nie nachodzą na siebie, róg przy drzwiach wolny', () =>
   const { facing: { rect: f }, left: { rect: l }, room } = WARDROBE;
   assert.ok(f[3] < l[1]);
   assert.ok(room[2] - l[2] > 60);
+});
+
+test('spiżarnia: regały mieszczą się w pokoju, nie nachodzą na siebie i nie stoją w drzwiach', () => {
+  const [x0, y0, x1, y1] = ROOMS.find(r => r.id === 'spizarnia').rect, [a, b] = PANTRY.racks.map(r => r.rect);
+  for (const r of [a, b]) assert.ok(r[0] > x0 && r[1] > y0 && r[2] < x1 && r[3] < y1);
+  assert.ok(a[3] < b[1]);
+  assert.ok(a[0] - x0 > 80);
 });

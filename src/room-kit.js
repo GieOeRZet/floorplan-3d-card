@@ -86,6 +86,7 @@ export function createKit({ root, mat: shared, wallHeight, room }) {
         if (tile) uv.setXY(i, (t - joint) / tile.userData.w, z / tile.userData.h);
         if (alongX) { p.setXYZ(i, t, z, f); normal.setXYZ(i, 0, 0, dir); } else { p.setXYZ(i, f, z, t); normal.setXYZ(i, dir, 0, 0); }
       }
+      if (n === 'n' || n === 'e') geo.index.array.reverse();      // przodem do pokoju; tył farby dostałby odwróconą normalną i lampa by go nie oświetlała
       const hung = [alongX ? 1 : 0, at], face = add(geo, paint); face.castShadow = false; face.userData.wall = hung;
       const strip = (t0, t1, d, z0, z1, m) => {
         const [f0, f1] = [at, at + dir * d].sort((u, v) => u - v);

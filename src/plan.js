@@ -91,7 +91,7 @@ export const ROOMS = [
     progi: [[698, 552, 798.5, 579], [607.5, 767, 617.5, 857]] },
   { id: 'wc',           name: 'WC',           floor: 'bialy', rect: [814, 579, 954.5, 715.5], label: [848, 594],
     progi: [[814, 552, 903.5, 579]] },
-  { id: 'spizarnia',    name: 'Spiżarnia',    floor: 'marmur', rect: [814, 725, 954.5, 862],
+  { id: 'spizarnia',    name: 'Spiżarnia',    floor: 'marmur', rect: [814, 725, 954.5, 862], view: -125,
     progi: [[804, 730, 814, 800]] },
 ];
 
@@ -253,6 +253,20 @@ export const WARDROBE = {
   left: { rect: [32.5, 153, 133, 211], h: 201 },
   lamp: { x: 146, y: 104, z: 203, power: 26, adapt: 0.02 },
 };
+// Spiżarnia wg opisu: szare ściany, dwa regały magazynowe; wymiary regałów 90 x 40 x 180 przyjęte
+export const PANTRY = {
+  walls: [
+    { n: 's', at: 725,   span: [814, 954.5], color: 0xa3a5a8 },
+    { n: 'n', at: 862,   span: [814, 954.5], color: 0xa3a5a8 },
+    { n: 'e', at: 814,   span: [725, 862],   color: 0xa3a5a8, open: [726, 804] },
+    { n: 'w', at: 954.5, span: [725, 862],   color: 0xa3a5a8 },
+  ],
+  racks: [
+    { rect: [913, 726.5, 953, 816.5], h: 180, shelves: 5, side: 2 },      // side: ściana za plecami (0 zachód, 1 północ, 2 wschód, 3 południe rzutu)
+    { rect: [863, 820.5, 953, 860.5], h: 180, shelves: 5, side: 3 },
+  ],
+  lamp: { x: 884.25, y: 793.5, power: 1.05 },                             // jeden punkt na środku sufitu
+};
 // Salon wg zdjęć (skala z telewizora 65" i okna w jadalni, ok. +-10 cm): zachód i północ turkusowe, wschód jasnoszary
 export const LIVING_ROOM = {
   room: [877, 32, 1284, 364.5],
@@ -274,6 +288,9 @@ export const LIVING_ROOM = {
   strip: { x: 1279, y: 37, h: 200, power: 6 },          // pasek w narożniku, 5 cm od ścian, świeci w róg; pierwsza dioda na dole
   under: { power: 4 },                                  // pasek pod szafką RTV; pierwsza dioda z lewej (patrząc na telewizor)
   tree: { x: 1010, y: 92, r: 50, h: 165 },
+  moose: [[932, 61], [949, 73]],                        // dwa łosie na wysokich nogach, między szafką a choinką
+  gift: { x: 938, y: 104, w: 21, h: 21 },
+  bauble: { x: 1000, y: 176, r: 27 },                   // wielka przezroczysta bombka z reniferem przed choinką
   lamp: { x: 1080, y: 205, z: 230, power: 36, adapt: 0.008 },
 };
 // Obrazy wczytywane z prywatnego pliku użytkownika (opcja pictures); bez niego gładkie pola
