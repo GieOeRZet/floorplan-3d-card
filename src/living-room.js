@@ -22,7 +22,7 @@ export function furnishLivingRoom({ root, mat: shared, wallHeight, ambient, floo
   const lampGroup = (kind, id, parent = root) => { const g = new THREE.Group(); g.userData.tap = [kind, id]; parent.add(g); return g; };
   paintWalls(R.walls);
 
-  // --- szafka RTV: trzy fronty ze skośnymi podziałami, listwa grająca i konsola ---
+  // --- szafka RTV: trzy fronty ze skośnymi podziałami, na niej tylko listwa grająca; po bokach dwa jednakowe głośniki ---
   const C = R.cabinet, cx1 = X0 + 0.8 + C.d;
   {
     const x0 = X0 + 0.8;
@@ -36,8 +36,7 @@ export function furnishLivingRoom({ root, mat: shared, wallHeight, ambient, floo
     }
     for (const x of [x0 + 4, cx1 - 6]) for (const y of [C.y0 + 5, (C.y0 + C.y1) / 2, C.y1 - 5]) box([x - 1.2, y - 1.2, x + 1.2, y + 1.2], 0.3, C.z0, chrome);
     box([x0 + 6, R.tv.y - 42, x0 + 15, R.tv.y + 42], C.h, C.h + 6, black, 1);
-    box([x0 + 8, C.y0 + 34, x0 + 36, C.y0 + 62], C.h, C.h + 4.5, mat(0x1d1e23, { roughness: 0.3 }), 0.8);
-    box(R.sub, 0.3, 41, black, 0.8);
+    for (const rect of R.speakers) box(rect, 0.3, 41, black, 0.8);
   }
 
   // --- telewizor na ścianie ---
@@ -226,7 +225,7 @@ export function furnishLivingRoom({ root, mat: shared, wallHeight, ambient, floo
     for (const m of parts) m.castShadow = false;
   }
 
-  // --- święta: choinka, domki i skrzaty na szafce, gwiazdy w oknie ---
+  // --- święta: choinka, domki na szafce, skrzaty przy choince, gwiazdy w oknie ---
   const season = new THREE.Group(); season.visible = false; group.add(season);
   const xmas = {};
   {
@@ -269,10 +268,6 @@ export function furnishLivingRoom({ root, mat: shared, wallHeight, ambient, floo
     house(x - 1, C.y1 - 36, 15, 11, 8, red); house(x - 4, C.y0 + 12, 9, 8, 7, cream); house(x + 1, C.y0 + 21, 8, 8, 6, red); cyl(0.3, 2, 12, red, x - 4, C.h + 3, C.y0 + 20, g);
     for (const [a, b] of [[x + 6, C.y1 - 27], [x - 5, C.y1 - 46], [x + 6, C.y0 + 9]]) cyl(0.1, 2.6, 9, mat(0x3c5a48), a, C.h + 3, b, g);
     xmas.domki = v => { warm.emissiveIntensity = v ? 1.4 : 0; };
-    for (const y of [R.tv.y + 20, R.tv.y - 22]) {       // skrzaty z białymi czapkami
-      add(new THREE.SphereGeometry(5.5, 18, 14), snow, x, C.h + 5, y, season); cyl(0.4, 4.6, 19, snow, x, C.h + 8, y, season);
-      add(new THREE.SphereGeometry(1.3, 10, 8), mat(0xe2ad96), x + 5, C.h + 8, y, season);
-    }
     for (const [px, py, hat, leg] of [[1062, 62, 0xb01e2a, 0x7d1820], [1070, 80, 0xb9bcc2, 0x8d8f94]]) {        // wysokie skrzaty obok choinki
       const h = mat(hat, { roughness: 1 }); for (const k of [-4, 4]) cyl(1.6, 1.8, 44, mat(leg), px + k, 0.4, py, season);
       add(new THREE.SphereGeometry(1, 18, 14).scale(9, 13, 8), mat(0x6a6a70), px, 54, py, season); add(new THREE.SphereGeometry(6.5, 16, 12), snow, px, 66, py + 3, season); cyl(0.6, 7.5, 46, h, px, 70, py, season);

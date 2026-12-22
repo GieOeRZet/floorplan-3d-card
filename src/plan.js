@@ -263,7 +263,7 @@ export const LIVING_ROOM = {
   ],
   tv: { y: 180, z: 130, w: 145, h: 83 },
   cabinet: { y0: 72, y1: 292, d: 42, z0: 8, h: 40, splits: [[156, 163], [218, 225]] },   // skośne podziały frontów: [góra, dół]
-  sub: [879, 295, 914, 321],
+  speakers: [[879, 295, 914, 321], [879, 45.5, 914, 71.5]],   // przy akwarium i w rogu pod oknem
   aquarium: { rect: [880, 326, 915, 361], h: 84, tank: 38 },
   curtains: { rod: [890, 1272], z: 245, panels: [[899, 948], [1213, 1262]] },
   sofa: { x0: 1078, x1: 1282, y0: 46, y1: 300, d: 98 },
