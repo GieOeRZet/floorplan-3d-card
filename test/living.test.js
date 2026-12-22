@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import { tvApp, screenOf } from '../src/tv.js';
 import { blurLeds } from '../src/glow.js';
 import { SCONCES, WINDOWS, ROOF } from '../src/plan.js';
-import { SCONCE } from '../src/sconces.js';
 
 test('telewizor: wyłączony, aplikacja, źródło', () => {
   assert.equal(tvApp(undefined), null);
@@ -30,8 +29,8 @@ test('poświata: pierwsza dioda świeci na początku paska, równy pasek daje r�
   assert.ok(flat[4][0] > 0.95 && flat[4].every(v => v === flat[4][0]));
 });
 
-test('kinkiety: 30 cm od okna tarasu, mocowanie równo z górą okna, całość pod podbitką', () => {
+test('kinkiety: 30 cm od okna tarasu, góra lampy równo z górą okna, całość pod podbitką', () => {
   const w = WINDOWS.find(q => q.id === 'salon'), xs = SCONCES.filter(s => s.id === 'taras').map(s => s.x);
   assert.deepEqual(xs, [w.rect[0] - 30, w.rect[2] + 30]);
-  for (const s of SCONCES) { assert.equal(s.top, w.z1); assert.ok(s.top - SCONCE.mount + SCONCE.h < ROOF.soffit); }
+  for (const s of SCONCES) { assert.equal(s.top, w.z1); assert.ok(s.top < ROOF.soffit); }
 });

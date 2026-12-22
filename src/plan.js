@@ -294,7 +294,7 @@ export const PORCH = { x: [383.5, 932.5], levels: [[894, 952, -2, -16.5, 4], [95
 
 // --- z zewnątrz: dach kopertowy, podbitka, oświetlenie ---
 // over: wysięg od elewacji; soffit: spód podbitki; fascia: góra deski czołowej; pitch: spadek połaci (przekrój A-A)
-export const ROOF = { over: 60, soffit: 243, fascia: 270, pitch: 30, chimney: [551, 575, 613, 620], chimneyTop: 596 };
+export const ROOF = { over: 60, soffit: 233, fascia: 270, pitch: 30, chimney: [551, 575, 613, 620], chimneyTop: 596 };
 export const RECESS = { x0: 383.5, x1: 932.5, y: 894 };   // cofnięta ściana przy wejściu
 
 const spread = (a, b, n) => Array.from({ length: n }, (_, i) => a + (b - a) * i / (n - 1));
@@ -323,7 +323,7 @@ export const ICICLES = (() => {
   return out;
 })();
 
-// Kinkiety: 30 cm od krawędzi okna lub drzwi, góra mocowania na wysokości górnej krawędzi okien; dir: -1 = patrzy na północ rzutu, 1 = na południe
+// Kinkiety: 30 cm od krawędzi okna lub drzwi, najwyższy punkt lampy równo z górną krawędzią okien; dir: -1 = patrzy na północ rzutu, 1 = na południe
 export const SCONCES = [
   { id: 'taras', x: 916, y: 0, dir: -1, top: 230 }, { id: 'taras', x: 1245, y: 0, dir: -1, top: 230 },
   { id: 'kinkiet_sypialnia', x: 267, y: 0, dir: -1, top: 230 },

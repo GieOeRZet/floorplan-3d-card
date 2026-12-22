@@ -15,7 +15,7 @@ export function createWash(root) {
     uLampPos: { value: LAMPS.map(l => new THREE.Vector3(l.x, ZS, l.y)) },
     uLampCol: { value: LAMPS.map(() => new THREE.Color(0, 0, 0)) },
     uIcicles: { value: 0 },
-    uSconcePos: { value: SCONCES.map(s => new THREE.Vector3(s.x, s.top + 4, s.y + s.dir * 16)) },
+    uSconcePos: { value: SCONCES.map(s => new THREE.Vector3(s.x, s.top - 7.5, s.y + s.dir * 16)) },
     uSconceCol: { value: SCONCES.map(() => new THREE.Color(0, 0, 0)) },
   };
   const apply = material => {
