@@ -6,6 +6,7 @@ import { openPictures } from './pictures.js';
 import { watchLeds, parseLeds } from './live.js';
 import { tvApp } from './tv.js';
 import { createPopup, POPUP_CSS } from './popup.js';
+import { dropUnknown, usedEntities, missingEntities, createProblems, PROBLEMS_CSS } from './problems.js';
 
 const NEUTRAL = [255, 253, 250];
 // żyrandol w sypialni bez własnych encji świeci razem ze światłem pokoju
@@ -15,20 +16,11 @@ const STRIPS = ['pasek_pd', 'pasek_salon', 'pasek_rtv'];      // paski we wnętr
 
 class Floorplan3dCard extends HTMLElement {
   setConfig(config) {
-    for (const id of Object.keys(config.rooms || {}))
-      if (!ROOMS.some(r => r.id === id)) throw new Error(`Nieznane pomieszczenie: ${id}`);
-    for (const [key, kind] of [['doors', 'door'], ['windows', 'window']])
-      for (const id of Object.keys(config[key] || {}))
-        if (!OPENINGS.some(o => o.id === id && o.kind === kind)) throw new Error(`Nieznane ${key}: ${id}`);
-    for (const id of Object.keys(config.shutters || {}))
-      if (!SHUTTERS.includes(id)) throw new Error(`Nieznana roleta: ${id}`);
-    for (const id of Object.keys(config.lamps || {}))
-      if (!LAMPS.includes(id)) throw new Error(`Nieznana lampa: ${id}`);
-    for (const id of Object.keys(config.outdoor || {}))
-      if (!OUTDOOR.includes(id)) throw new Error(`Nieznane światło zewnętrzne: ${id}`);
     if (config.view && !['inside', 'outside'].includes(config.view)) throw new Error('view: inside albo outside');
     if (config.daylight && !Number.isFinite(config.daylight.orientation)) throw new Error('daylight.orientation: azymut (stopnie), w który patrzy górna krawędź rzutu');
-    this._config = config;
+    // literówka albo konfiguracja nowsza niż karta w pamięci przeglądarki: pomiń wpis i pokaż go w panelu
+    const checked = dropUnknown(config);
+    this._config = checked.config; this._unknown = checked.unknown; this._used = usedEntities(checked.config);
     this._outside = config.view === 'outside';
     this._zoom = null;
     this._destroy();
@@ -58,7 +50,7 @@ class Floorplan3dCard extends HTMLElement {
       .bar button.on{background:#e8b04a;border-color:#e8b04a;color:#1d1a12}
       .bar button[hidden],.room[hidden]{display:none}
       .room{align-self:center;margin-left:6px;pointer-events:none;font:600 17px system-ui,sans-serif;color:#e6ebf2;text-shadow:0 1px 4px #000}
-      .bar .back{font-size:16px;padding:11px 20px;border-radius:22px}${POPUP_CSS}
+      .bar .back{font-size:16px;padding:11px 20px;border-radius:22px}${POPUP_CSS}${PROBLEMS_CSS}
     </style><ha-card><div class="view"></div><div class="bar"></div></ha-card>`;
     const bar = root.querySelector('.bar');
     this._popup = createPopup(root.querySelector('ha-card'), {
@@ -73,6 +65,8 @@ class Floorplan3dCard extends HTMLElement {
     this._roomTitle = bar.appendChild(Object.assign(document.createElement('div'), { className: 'room' }));
     this._viewButton = button('', () => { this._outside = !this._outside; this._showView(); });
     this._chips = OUTDOOR.filter(id => c.outdoor?.[id]?.entity).map(id => [id, button(CHIPS[id], () => this._toggle(c.outdoor[id]))]);
+    const warn = button(''); warn.className = 'warn'; warn.hidden = true;
+    this._problems = createProblems(root.querySelector('ha-card'), warn);
     try {
       this._scene = createScene(root.querySelector('.view'), {
         wallHeight: Math.max(DEFAULT_WALL_H, c.wall_height ?? DEFAULT_WALL_H),
@@ -137,7 +131,7 @@ class Floorplan3dCard extends HTMLElement {
   }
 
   _zoomTo(id) {
-    this._popup.hide();
+    this._popup.hide(); this._problems.hide();
     this._zoom = id;
     this._scene.zoomTo(id);
     this._showView();
@@ -211,6 +205,7 @@ class Floorplan3dCard extends HTMLElement {
     if (!this._scene) return;
     this._syncNature();
     this._popup.update(this._hass);
+    this._problems.show(this._unknown, this._hass ? missingEntities(this._used, this._hass.states) : []);
     const c = this._config, states = this._hass?.states || {};
     // odświeżaj tylko, gdy zmieniła się któraś z naszych encji
     const ids = [...Object.values(c.rooms || {}).map(r => r.light),

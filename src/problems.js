@@ -1,0 +1,69 @@
+// Nieznane wpisy w konfiguracji nie blokują karty: pomijamy je i pokazujemy w panelu pod przyciskiem w rogu.
+import { ROOMS, LAMPS, OUTDOOR } from './plan.js';
+import { OPENINGS, SHUTTERS } from './states.js';
+
+const openings = kind => OPENINGS.filter(o => o.kind === kind).map(o => o.id);
+const SECTIONS = {
+  rooms: ['Pomieszczenie', ROOMS.map(r => r.id)], doors: ['Drzwi', openings('door')], windows: ['Okno', openings('window')],
+  shutters: ['Roleta', SHUTTERS], lamps: ['Lampa', LAMPS], outdoor: ['Światło zewnętrzne', OUTDOOR],
+};
+const ID = /^[a-z_]+\.[a-z0-9_]+$/, FREE_TEXT = ['type', 'name', 'title', 'icon', 'pictures', 'pictures_key', 'card_mod', 'visibility'];
+
+/** Konfiguracja bez wpisów, których ta wersja karty nie zna, i lista pominiętych: { kind, id, entity }. */
+export function dropUnknown(config) {
+  const clean = { ...config }, unknown = [];
+  for (const [key, [kind, known]] of Object.entries(SECTIONS)) {
+    if (!config[key]) continue;
+    clean[key] = Object.fromEntries(Object.entries(config[key]).filter(([id, value]) => {
+      if (known.includes(id)) return true;
+      unknown.push({ kind, id, entity: value?.entity ?? value?.light });
+      return false;
+    }));
+  }
+  return { config: clean, unknown };
+}
+
+/** Encje użyte w konfiguracji: { entity, where }, każda raz. */
+export function usedEntities(config) {
+  const found = new Map();
+  const walk = (value, path) => {
+    if (typeof value === 'string') { if (ID.test(value) && !found.has(value)) found.set(value, path.join(' › ')); }
+    else if (value && typeof value === 'object') for (const [k, v] of Object.entries(value)) if (!FREE_TEXT.includes(k)) walk(v, Array.isArray(value) ? path : [...path, k]);
+  };
+  walk(config, []);
+  return [...found].map(([entity, where]) => ({ entity, where }));
+}
+
+export const missingEntities = (used, states) => used.filter(({ entity }) => !states[entity]);
+
+/** Panel z listą; korzysta ze stylu okienka akwarium. */
+export function createProblems(host, button) {
+  const el = host.appendChild(document.createElement('div')); el.className = 'popup problems'; el.hidden = true;
+  const make = (tag, className, parent, text = '') => parent.appendChild(Object.assign(document.createElement(tag), { className, textContent: text }));
+  const box = make('div', 'sheet', el), head = make('header', '', box), body = make('div', '', box);
+  make('b', '', head, 'Nieznane encje');
+  const close = make('button', 'close', head, '✕'); close.type = 'button'; close.setAttribute('aria-label', 'Zamknij');
+  const hide = () => { el.hidden = true; };
+  close.onclick = hide; el.onclick = e => { if (e.target === el) hide(); };
+  button.onclick = () => { el.hidden = false; };
+  let shown;
+  return { hide, show(unknown, missing) {
+    const now = JSON.stringify([unknown, missing]), count = unknown.length + missing.length;
+    if (now === shown) return;
+    shown = now; button.hidden = !count; button.textContent = `⚠ Nieznane: ${count}`;
+    if (!count) hide();
+    const group = (title, hint, rows) => {
+      if (!rows.length) return;
+      make('h4', '', body, title); make('small', '', body, hint);
+      for (const [main, note] of rows) { const row = make('div', 'problem', body); make('b', '', row, main); make('small', '', row, note); }
+    };
+    body.replaceChildren();
+    group('Nie ma ich w Home Assistant', 'Encja została usunięta, ma inną nazwę albo jej integracja jeszcze się nie uruchomiła.', missing.map(m => [m.entity, m.where]));
+    group('Tej wersji karty nieznane', 'Zwykle znaczy to, że aplikacja trzyma w pamięci starszą wersję karty: zamknij ją całkiem i otwórz ponownie. Inaczej sprawdź pisownię.', unknown.map(u => [`${u.kind}: ${u.id}`, u.entity || 'bez encji']));
+  } };
+}
+
+export const PROBLEMS_CSS = `
+  .bar button.warn{background:#5a3d12;border-color:#c98a2b;color:#ffe2b0}
+  .problems h4{margin:12px 4px 2px;font-size:16px}.problems small{margin:0 4px}
+  .problems .problem{margin-top:8px;padding:9px 12px;border:1px solid rgba(var(--a),.2);border-radius:12px;overflow-wrap:anywhere}.problems .problem b{font-weight:600}.problems .problem small{margin:2px 0 0}`;

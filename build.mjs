@@ -48,6 +48,7 @@ class FakeWled {
   close() { clearInterval(this.timer); }
 }
 window.WebSocket = FakeWled;
+[...ids.light, ...ids.outdoor].forEach(e => states[e] = { state: 'off', attributes: {} });
 ids.door.forEach(e => states[e] = { state: 'on', attributes: {} });
 ids.window.forEach(e => states[e] = { state: 'off', attributes: {} });
 ['light.sople', 'input_boolean.swieta', 'light.akwarium', 'light.ambilight', 'light.choinka', 'light.domki', 'switch.akwarium_filtr'].forEach(e => states[e] = { state: 'on', attributes: {} });

@@ -74,6 +74,8 @@ Zbliżenie: dotknij pomieszczenie, a kamera do niego podleci, reszta domu się p
 
 Telewizor pokazuje planszę rozpoznanej aplikacji (`app_name`, a gdy jej brak - `source`). Home Assistant nie podaje bieżących kolorów Ambilight, więc poświata bierze je z planszy, a w trybie ręcznym ze stałego koloru lampy.
 
+Nieznane encje: wpis, którego karta nie zna, albo encja, której nie ma w Home Assistant, nie blokuje widoku. W rogu pojawia się przycisk `⚠ Nieznane`, a pod nim lista z miejscem w konfiguracji. Gdy wszystko się zgadza, przycisku nie ma.
+
 Okienko akwarium: `light` i `input_boolean` przełączają się od razu, `switch` dopiero z `toggle: true`, żeby przypadkiem nie wyłączyć filtra ani grzałki. Przytrzymanie otwiera okno encji.
 
 Światło dzienne: położenie słońca karta liczy co minutę ze współrzędnych domu zapisanych w Home Assistant (nigdzie indziej nie trafiają). Promienie wpadają przez prawdziwe otwory okien, a okap dachu zasłania wysokie słońce. Światło rozproszone rozchodzi się od okien po pokojach i przez uchylone drzwi; opuszczona roleta je odcina, częściowo opuszczona przepuszcza część. W nocy zostaje czytelny, chłodny półmrok.
