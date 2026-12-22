@@ -1,12 +1,13 @@
 // Stan encji -> pozycja obiektu na modelu. Czyste funkcje (testowane bez przeglądarki).
 import { DOORS, WINDOWS, SLIDING_PANTRY } from './plan.js';
 
+// key = nazwa w scenie: łazienka i kotłownia mają drzwi i okno o tym samym id, więc okna dostają przedrostek
 // idle = pozycja bez encji lub gdy encja niedostępna; open = pozycja przy stanie "otwarte"
 export const OPENINGS = [
-  ...DOORS.map(d => ({ id: d.id, kind: 'door', open: 15, idle: 15 })),                  // stopnie
-  { id: SLIDING_PANTRY.id, kind: 'door', open: 0.25, idle: 0.25 },                      // ułamek skoku
+  ...DOORS.map(d => ({ id: d.id, key: d.id, kind: 'door', open: 15, idle: 15 })),                  // stopnie
+  { id: SLIDING_PANTRY.id, key: SLIDING_PANTRY.id, kind: 'door', open: 0.25, idle: 0.25 },                      // ułamek skoku
   ...WINDOWS.flatMap(w => w.sashes.filter(Boolean).map(id =>
-    ({ id, kind: 'window', open: w.z1 - w.z0 >= 200 ? 8 : 13, idle: 0 }))),             // uchył w stopniach
+    ({ id, key: `okno:${id}`, kind: 'window', open: w.z1 - w.z0 >= 200 ? 8 : 13, idle: 0 }))),             // uchył w stopniach
 ];
 export const SHUTTERS = WINDOWS.map(w => w.id);
 

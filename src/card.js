@@ -157,7 +157,7 @@ class Floorplan3dCard extends HTMLElement {
     this._showView();
     for (const o of OPENINGS) {
       const cfg = (o.kind === 'door' ? c.doors : c.windows)?.[o.id];
-      this._scene.set(o.id, openingValue(o, cfg, states[cfg?.entity]));
+      this._scene.set(o.key, openingValue(o, cfg, states[cfg?.entity]));
     }
     for (const id of SHUTTERS) this._scene.set(`roleta:${id}`, shutterClosed(states[c.shutters?.[id]?.entity]));
   }

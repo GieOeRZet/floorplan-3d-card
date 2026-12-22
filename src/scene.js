@@ -532,7 +532,7 @@ export function createScene(container, opts) {
       const hx = a === 0 && n > 1 ? sw - 3.5 : 3.5;   // przy słupku środkowym
       boxIn(sash, 2, 12, 2.5, hx, Math.min(sh * 0.45, 100), 4, steel);
       g.add(sash);
-      movers.set(id, deg => { sash.rotation.x = THREE.MathUtils.degToRad(deg); });
+      movers.set(`okno:${id}`, deg => { sash.rotation.x = THREE.MathUtils.degToRad(deg); });
     });
 
     // roleta zewnętrzna: skrzynka, prowadnice, pancerz

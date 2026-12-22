@@ -63,3 +63,7 @@ test('wyposażenie WC mieści się w pomieszczeniu i nie nachodzi na siebie', as
   rects.forEach((p, i) => rects.slice(i + 1).forEach(q => assert.ok(
     Math.min(p[2], q[2]) <= Math.max(p[0], q[0]) || Math.min(p[3], q[3]) <= Math.max(p[1], q[1]), `${p} / ${q}`)));
 });
+
+test('drzwi i okna o tym samym id mają osobne sterowanie', () => {
+  assert.equal(new Set(OPENINGS.map(o => o.key)).size, OPENINGS.length);
+});
