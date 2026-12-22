@@ -34,6 +34,7 @@ lamps:                 # dodatkowe lampy; efekt = pierścień wielobarwny, bez e
   sypialnia_1: { entity: light.sypialnia_pojedyncze }  # i trzeci osobno; bez encji świecą razem ze światłem pokoju
   panele_pn: { entity: light.panele_led }              # panele LED na ścianie pokoju północnego
   pasek_pd: { entity: light.pasek_naroznik, live: sensor.wlvp_pasek }   # pionowy pasek LED w narożniku pokoju południowego, pierwsza dioda na dole; live jak w led_front
+pictures: /local/obrazy.json   # prywatne obrazy w pokoju południowym: { "plakat_1": "data:image/webp;base64,...", ... }
 view: inside           # inside / outside: widok na start; przycisk w rogu karty przełącza
 view_switch: true      # false chowa przycisk
 outdoor:               # oświetlenie podbitki (widok z zewnątrz)
@@ -51,6 +52,7 @@ Pomieszczenia: `garderoba lazienka sypialnia pokoj_pn salon jadalnia kuchnia prz
 Drzwi: `wejsciowe kotlownia wiatrolap wc pokoj_pd sypialnia pokoj_pn garderoba lazienka spizarnia`.
 Okna (skrzydła): `sypialnia_l sypialnia_p pokoj_pn_l pokoj_pn_p salon jadalnia lazienka pokoj_pd_l pokoj_pd_p kotlownia kuchnia_l kuchnia_p`.
 Rolety: `sypialnia pokoj_pn salon jadalnia lazienka pokoj_pd kotlownia kuchnia`.
+Obrazy (`pictures`): `plakat_1 plakat_2 plakat_3 obraz szalik koszulka`; bez pliku w ich miejscu są gładkie pola, a szalika i koszulki nie ma.
 Bez `live` pasek LED ma jeden kolor i jasność z encji. Bez `season` sopli nie ma.
 Bez encji: drzwi uchylone, okna zamknięte, rolety podniesione. Dotknięcie drzwi, okna lub rolety otwiera okno encji; okno bez własnej encji otwiera swoją roletę. Lampy umeblowanych pomieszczeń rzucają prawdziwe światło z cieniami, więc przez uchylone drzwi wpada ono do sąsiednich.
 

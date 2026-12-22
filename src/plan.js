@@ -167,7 +167,7 @@ export const NORTH_ROOM = {
   switches: [[655, 663], [672, 680]],
   lamp: { x: 717, y: 198, r: 21, top: 235, bottom: 197, power: 34, adapt: 0.012 },
 };
-// Pokój południowy (wymiary odczytane ze zdjęć, ok. +-10 cm); ściana wschodnia grafitowa, reszta szara
+// Pokój południowy (wymiary przeliczone ze zdjęć według antyramy 100 x 70 cm, ok. +-5 cm); ściana wschodnia grafitowa, reszta szara
 export const SOUTH_ROOM = {
   room: [32, 579, 351, 912],
   walls: [
@@ -176,23 +176,23 @@ export const SOUTH_ROOM = {
     { n: 'e', at: 32,  span: [579, 912], color: 0xa3aaa8 },
     { n: 'w', at: 351, span: [579, 912], color: 0x2a2930 },
   ],
-  corner: { x: 127, y: 674, d: 40, h: 182 },          // szafa narożna: skrajny x i y, głębokość boków
-  shelves: [[674.5, 730], [831, 888]],
-  chest: { y0: 731, y1: 830, h: 104 },
-  depth: 40,
-  tv: { w: 92, h: 55 },
-  desk: { rect: [130, 581, 250, 641], h: 74 },
-  chair: { x: 196, y: 672 },
-  posters: { xs: [155, 188.5, 222], z: 173, w: 30, h: 42 },
+  corner: { x: 122, y: 674, d: 38, h: 194 },          // szafa narożna: skrajny x i y, głębokość boków
+  shelves: [[674.5, 730], [821, 876]],
+  chest: { y0: 730.5, y1: 820.5, h: 119.5 },
+  depth: 37,
+  tv: { w: 85, h: 56 },
+  desk: { rect: [122.5, 581, 241, 657], h: 72 },
+  chair: { x: 193, y: 678 },
+  posters: { xs: [156, 188, 220], z: 168.3, w: 29, h: 40 },
   switches: [[204, 212], [227, 235]],
-  sofa: [246, 745, 350, 911],
-  graffiti: { y: 800, z: 160, w: 100, h: 70 },
-  rug: { x: 164, y: 822, r: 56 },
-  table: { x: 164, y: 850, a: 45, h: 45 },
-  basket: { x: 50, y: 900 },
+  sofa: [242, 766, 350, 911],
+  graffiti: { y: 826.5, z: 160, w: 100, h: 70 },
+  rug: { x: 172.5, y: 830, r: 51 },
+  table: { x: 173, y: 832, a: 41, h: 45 },
+  basket: { x: 50, y: 893 },
   blind: { rod: [98, 285], z: 246, span: [110, 273], bottom: 160 },
   strip: { x: 349, y: 910, power: 9 },   // pasek LED w narożniku południowo-wschodnim, od podłogi do sufitu; pierwsza dioda na dole
-  lamp: { x: 191.5, y: 745, z: 196, power: 26, adapt: 0.012 },
+  lamp: { x: 191.5, y: 745, z: 215, power: 26, adapt: 0.012 },
 };
 // Łazienka wg zdjęć (ok. +-10 cm): wanna przy ścianie północnej, prysznic w rogu południowo-zachodnim.
 // Ściany w płytkach 90 x 30 cm, przy prysznicu ciemnych; brązowa listwa dookoła
@@ -239,6 +239,8 @@ export const VESTIBULE = {
   keys: { y0: 818, y1: 846, z: 152 },
   plafon: { x: 711, y: 712, r: 21, power: 32, adapt: 0.022 },
 };
+// Obrazy wczytywane z prywatnego pliku użytkownika (opcja pictures); bez niego gładkie pola
+export const PICTURES = ['plakat_1', 'plakat_2', 'plakat_3', 'obraz', 'szalik', 'koszulka'];
 // Dodatkowe lampy (poza światłem pokoju)
 export const LAMPS = ['lustro_wc', 'sypialnia_2', 'sypialnia_1', 'panele_pn', 'pasek_pd'];
 

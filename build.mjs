@@ -25,6 +25,7 @@ const shutters = ['sypialnia','pokoj_pn','salon','jadalnia','lazienka','pokoj_pd
 const ids = { light: [...rooms, 'lustro_wc', 'sypialnia_2', 'sypialnia_1', 'panele_pn', 'pasek_pd'].map(i => 'light.' + i), door: doors.map(i => 'binary_sensor.drzwi_' + i),
   window: windows.map(i => 'binary_sensor.okno_' + i), shutter: shutters.map(i => 'cover.' + i),
   outdoor: ['light.halogen_rogi', 'light.halogen_srodki', 'light.led_front', 'light.sople'], season: ['input_boolean.swieta'], night: ['input_boolean.noc'] };
+const pictures = ${process.env.FLOORPLAN_PICTURES ? readFileSync(process.env.FLOORPLAN_PICTURES, 'utf8') : 'undefined'};   // prywatne obrazy, tylko w lokalnym buildzie
 const names = ${process.env.FLOORPLAN_NAMES || '{}'};   // prywatne nazwy pokoi, tylko w lokalnym buildzie
 const q = new URLSearchParams(location.search);
 const card = document.createElement('floorplan-3d-card');
@@ -63,7 +64,7 @@ const map = (list, entities, key) => Object.fromEntries(list.map((i, n) => [i, {
 card.setConfig({ aspect_ratio: 'auto', elevation: +(q.get('el') || 70), azimuth: +(q.get('az') || 0), mirror: q.has('mirror'), labels: !q.has('bez-nazw'),
   rooms: Object.fromEntries(rooms.map((i, n) => [i, { light: ids.light[n], name: names[i], color: i === 'wc' || i.startsWith('pokoj_') || i === 'lazienka' || i === 'wiatrolap' ? [255, 253, 250] : undefined }])), doors: map(doors, ids.door, 'entity'),
   windows: map(windows, ids.window, 'entity'), shutters: map(shutters, ids.shutter, 'entity'), lamps: { lustro_wc: { entity: 'light.lustro_wc' }, sypialnia_2: { entity: 'light.sypialnia_2' }, sypialnia_1: { entity: 'light.sypialnia_1' }, panele_pn: { entity: 'light.panele_pn', color: [255, 120, 190] }, pasek_pd: { entity: 'light.pasek_pd', live: 'sensor.wlvp', color: [150, 170, 255] } },
-  view: q.has('zewnatrz') ? 'outside' : 'inside', night: { entity: 'input_boolean.noc' },
+  pictures, view: q.has('zewnatrz') ? 'outside' : 'inside', night: { entity: 'input_boolean.noc' },
   outdoor: { halogen_rogi: { entity: 'light.halogen_rogi' }, halogen_srodki: { entity: 'light.halogen_srodki' }, led_front: { entity: 'light.led_front', live: 'sensor.wlvp' },
     sople: { entity: 'light.sople', season: 'input_boolean.swieta' } } });
 card.addEventListener('hass-more-info', e => {

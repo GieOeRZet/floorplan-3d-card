@@ -1,5 +1,5 @@
-import { createScene } from './scene.js';
-import { ROOMS, WINDOWS, LAMPS, OUTDOOR, DEFAULT_WALL_H } from './plan.js';
+import { createScene, loadPicture } from './scene.js';
+import { ROOMS, WINDOWS, LAMPS, PICTURES, OUTDOOR, DEFAULT_WALL_H } from './plan.js';
 import { OPENINGS, SHUTTERS, openingValue, shutterClosed, lampColor, seasonOn, outdoorLit, isNight } from './states.js';
 import { watchLeds, parseLeds } from './live.js';
 
@@ -92,6 +92,22 @@ class Floorplan3dCard extends HTMLElement {
     }
     this._sync();
     this._showView();
+    this._loadPictures(this._scene);
+  }
+
+  // prywatne obrazy: adres pliku JSON { nazwa: "data:image/..." } albo taki obiekt wprost
+  async _loadPictures(scene) {
+    const src = this._config.pictures;
+    if (!src) return;
+    try {
+      const response = typeof src === 'string' ? await fetch(src) : null;
+      if (response && !response.ok) throw new Error(`${src}: ${response.status}`);
+      const all = response ? await response.json() : src;
+      await Promise.all(PICTURES.filter(id => String(all[id]).startsWith('data:image/')).map(async id => {
+        const texture = await loadPicture(all[id]);
+        if (this._scene === scene) scene.setPicture(id, texture); else texture.dispose();
+      }));
+    } catch (e) { console.warn('floorplan-3d-card: nie wczytano obrazów', e); }
   }
 
   _showView() {

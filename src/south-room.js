@@ -11,6 +11,9 @@ export function furnishSouthRoom({ root, mat: shared, wallHeight, floor }) {
   const white = mat(0xeceae6, { roughness: 0.5 }), grey = mat(0x55555a, { roughness: 0.6 }), dark = mat(0x37363a, { roughness: 0.6 }), black = mat(0x18191c, { roughness: 0.5 });
   const steel = mat(0xa9a49b, { roughness: 0.35, metalness: 0.4 }), red = mat(0xc9242b, { roughness: 0.8 }), blue = mat(0x24469f, { roughness: 0.8 });
   paintWalls(R.walls);
+  // powierzchnie na prywatne obrazy: do czasu wczytania jasnoszare pole
+  const photos = {}, blank = new THREE.DataTexture(new Uint8Array([214, 212, 207, 255]), 1, 1); blank.colorSpace = THREE.SRGBColorSpace; blank.needsUpdate = true;
+  const photo = (id, o) => (photos[id] = { material: textured(blank, o) }).material;
   const xw = X0 + 0.8, xf = xw + R.depth;            // plecy i fronty mebli przy ścianie zachodniej
 
   // --- dwa regały z szufladą ---
@@ -19,7 +22,7 @@ export function furnishSouthRoom({ root, mat: shared, wallHeight, floor }) {
     box([xw, y0, xw + 1.5, y1], 2, h - 2, dark);
     for (const y of [y0, y1 - 1.8]) box([xw, y, xf - 1.5, y + 1.8], 0.3, h - 2, grey);
     box([xw, y0 - 0.4, xf + 0.8, y1 + 0.4], h - 2.5, h, grey);
-    const levels = [42, 78, 112, 146];
+    const levels = [42, 78, 122, 155];
     for (const z of levels) box([xw, y0 + 1, xf - 2, y1 - 1], z - 2, z, grey);
     box([xf - 2, y0 + 0.4, xf, y1 - 0.4], 2, 40, white); box([xf, c - 15, xf + 2.4, c + 15], 30, 36, dark);
     levels.forEach((z, k) => {                       // książki i klocki, bez rozpoznawalnych okładek
@@ -44,28 +47,31 @@ export function furnishSouthRoom({ root, mat: shared, wallHeight, floor }) {
     box([xw, y0, xf - 2, y1], 0.3, h - 2.5, dark); box([xw, y0, xf + 0.8, y1], h - 2.5, h, grey);
     const g = frame(xf - 2, c, Math.PI / 2);
     doors(g, -w, w, 2, h - 3, 3, 0);
-    for (const k of [-1, 1]) box([k * 4 - 3.4, 1.8, k * 4 + 3.4, 4], 58, 86, dark, 0, g);
+    for (const k of [-1, 1]) box([k * 4 - 3.4, 1.8, k * 4 + 3.4, 4], 61, 93, dark, 0, g);
     const tx = xw + 14, t = R.tv;
     box([tx - 2, c - t.w / 2, tx + 1.6, c + t.w / 2], h + 5, h + 5 + t.h, black, 1); box([tx - 9, c - 22, tx + 11, c + 22], h, h + 1.2, black); box([tx - 1.5, c - 5, tx + 1, c + 5], h + 1, h + 6, black);
     box([tx + 1.6, c - t.w / 2 + 3, tx + 1.8, c + t.w / 2 - 3], h + 9, h + 2 + t.h, mat(0x0b0c10, { roughness: 0.1 }));
     pixelClock(xf - 9, h, c + 2);
   }
 
-  // --- szafa narożna ze skośnym frontem; na drzwiach szalik i koszulka w barwach klubu ---
+  // --- szafa narożna ze skośnym frontem; na drzwiach szalik i koszulka ---
   {
     const { x, y, d, h } = R.corner, x0 = X0 + 0.8, y0 = Y0 + 0.8, x1 = x0 + d;
     const plan = [[x0, y0], [x, y0], [x, y0 + d], [x1, y], [x0, y]];
     prism(plan, 0.3, h - 2.5, dark); prism(plan.map(([a, b]) => [a + (a > x0 ? 0.8 : 0), b]), h - 2.5, h, grey);
     const ax = x1, ay = y, bx = x, by = y0 + d, L = Math.hypot(bx - ax, by - ay), g = frame((ax + bx) / 2, (ay + by) / 2, Math.atan2(ay - by, bx - ax));
     doors(g, -L / 2 + 0.6, L / 2 - 0.6, 2, h - 3, 5, 0);
-    for (const k of [-1, 1]) box([k * 4 - 3.4, 1.8, k * 4 + 3.4, 4], 72, 102, dark, 0, g);
-    const sx = -L / 4 - 2;                           // szalik
-    box([sx - 8, 1.9, sx + 8, 3], 98, h, red, 0, g); for (const k of [-1, 1]) { box([sx + k * 7 - 1.2, 2, sx + k * 7 + 1.2, 3.2], 98, h, blue, 0, g); }
-    box([sx - 8, 1.9, sx + 8, 3.1], 92, 104, white, 0, g);
-    const kx = L / 4 + 1, s = new THREE.Shape([[-17, 0], [17, 0], [17, 46], [24, 40], [29, 50], [17, 64], [7, 67], [0, 62], [-7, 67], [-17, 64], [-29, 50], [-24, 40], [-17, 46]].map(p => new THREE.Vector2(...p)));
-    add(new THREE.ExtrudeGeometry(s, { depth: 1.2, bevelEnabled: false }).scale(0.72, 1, 1), white, kx, 101, 2.4, g);
-    box([kx - 3.5, 3.7, kx, 4], 101, 164, blue, 0, g); box([kx, 3.7, kx + 3.5, 4], 101, 164, red, 0, g);
-    rod([kx - 8, 168, 3], [kx + 8, 168, 3], 0.7, mat(0xb98a4e), g);
+    for (const k of [-1, 1]) box([k * 4 - 3.4, 1.8, k * 4 + 3.4, 4], 62, 93, dark, 0, g);
+    // szalik i koszulka: zdjęcia z przezroczystym tłem w skali 1:1, rozłożone na lekko wypukłych płatach
+    const hang = (id, w, x, z0, z1, bulge) => {
+      const geo = new THREE.PlaneGeometry(w, z1 - z0, 24, 1), p = geo.attributes.position;
+      for (let i = 0; i < p.count; i++) p.setZ(i, bulge(p.getX(i) + x));
+      geo.computeVertexNormals();
+      const m = add(geo, photo(id, { alphaTest: 0.5, roughness: 0.9 }), x, (z0 + z1) / 2, 0, g);
+      m.castShadow = false; m.visible = false; photos[id].mesh = m;
+    };
+    hang('szalik', 26, -L / 2 + 21.5, 104, 194, () => 2.4);
+    hang('koszulka', 68, 20, 90, 194, x => 2.6 + 3 * Math.max(0, Math.cos((x - 18) / 30 * Math.PI / 2)));
   }
 
   // --- biurko: monitor, laptop, klawiatura, podkładka, lampka na wysięgniku ---
@@ -74,7 +80,7 @@ export function furnishSouthRoom({ root, mat: shared, wallHeight, floor }) {
     box([x0, y0, x1, y1], h - 2.5, h, black, 1);
     for (const x of [x0 + 14, x1 - 14]) { box([x - 3.5, y0 + 2, x + 3.5, y1 - 2], 0.4, 3.5, black); box([x - 4, y0 + 22, x + 4, y0 + 30], 3, h - 2, black); }
     const mx = x0 + 76;
-    box([mx - 31, y0 + 14, mx + 31, y0 + 17], h + 9, h + 45, black, 0.8); box([mx - 30, y0 + 17, mx + 30, y0 + 17.3], h + 11, h + 44, mat(0x0c0d11, { roughness: 0.12 }));
+    box([mx - 31, y0 + 14, mx + 31, y0 + 17], h + 5, h + 38, black, 0.8); box([mx - 30, y0 + 17, mx + 30, y0 + 17.3], h + 6.5, h + 37, mat(0x0c0d11, { roughness: 0.12 }));
     box([mx - 12, y0 + 6, mx + 12, y0 + 24], h, h + 1, dark); box([mx - 2.5, y0 + 12, mx + 2.5, y0 + 15], h + 1, h + 12, dark);
     box([x0 + 7, y0 + 13, x0 + 42, y0 + 38], h + 3, h + 5.4, mat(0x2d2f34, { roughness: 0.4 }), 0.8); box([x0 + 9, y0 + 15, x0 + 40, y0 + 36], h, h + 3, black);
     box([mx - 25, y0 + 30, mx + 18, y0 + 44], h, h + 2.4, mat(0x24252a), 0.8);
@@ -96,48 +102,28 @@ export function furnishSouthRoom({ root, mat: shared, wallHeight, floor }) {
     }
   }
 
-  // --- trzy plakaty w barwach klubu (bez herbu i napisów) ---
+  // --- trzy plakaty w jednym rzędzie i dwa włączniki pod nimi ---
   {
-    const { xs, z, w, h } = R.posters, W = 180, H = 252;
-    const spray = (g, colors, n, from, to) => { for (let i = 0; i < n; i++) { g.fillStyle = colors[i % colors.length]; g.globalAlpha = 0.25 + rnd() * 0.6; g.beginPath(); g.ellipse(from + (to - from) * rnd() ** 1.6, rnd() * H, 1 + rnd() * 14, 1 + rnd() * 5, rnd() * 3, 0, 7); g.fill(); } g.globalAlpha = 1; };
-    const arts = [
-      g => { g.fillStyle = '#d3262b'; g.fillRect(0, 0, W, H); spray(g, ['#e8766c', '#f3c9b4'], 26, W, W * 0.6); },
-      g => {
-        g.fillStyle = '#d3262b'; g.fillRect(0, 0, W, H);
-        g.save(); g.beginPath(); g.moveTo(8, 62); g.lineTo(W - 4, 40); g.lineTo(W * 0.62, H - 8); g.closePath(); g.clip();
-        g.fillStyle = '#f3f1ee'; g.fillRect(0, 0, W * 0.55, H); g.fillStyle = '#2446a8'; g.fillRect(W * 0.55, 0, W, H); g.restore();
-        spray(g, ['#f0a24a', '#f3f1ee', '#d3262b'], 40, 0, W);
-      },
-      g => { g.fillStyle = '#2446a8'; g.fillRect(0, 0, W, H); spray(g, ['#cfd3ee', '#8f9ade', '#e4793f', '#f1f1f6'], 70, 0, W * 0.75); },
-    ];
-    xs.forEach((x, i) => picture('s', Y0, x, z, w, h, white, textured(canvas(W, H, arts[i]), { roughness: 0.6 }), 0.2));
-    for (const [a, b] of R.switches) box([a, Y0 + 0.4, b, Y0 + 1.6], 124, 132, white);
+    const { xs, z, w, h } = R.posters;
+    xs.forEach((x, k) => picture('s', Y0, x, z, w, h, white, photo(`plakat_${k + 1}`, { roughness: 0.6 }), 0.2));
+    for (const [a, b] of R.switches) box([a, Y0 + 0.4, b, Y0 + 1.6], 110, 118, white);
   }
 
   // --- jasnoszara sofa z ciemnym kocem na siedzisku ---
   {
-    const [x0, y0, x1, y1] = R.sofa, cloth = mat(0x9ea5ad, { roughness: 1 }), arm = 9;
-    for (const [a, b] of [[y0, y0 + arm], [y1 - arm, y1]]) box([x0, a, x1 - 8, b], 1, 62, cloth, 4);
+    const [x0, y0, x1, y1] = R.sofa, cloth = mat(0x9ea5ad, { roughness: 1 }), arm = 7;
+    for (const [a, b] of [[y0, y0 + arm], [y1 - arm, y1]]) box([x0, a, x1 - 8, b], 1, 60, cloth, 3);
     box([x0 + 5, y0 + arm, x1 - 4, y1 - arm], 3, 43, cloth, 3);
     const third = (y1 - y0 - 2 * arm) / 3;
-    for (let i = 0; i < 3; i++) for (const [z0, z1, dx] of [[43, 63, 0], [62, 88, 3]]) box([x1 - 24 + dx, y0 + arm + i * third, x1 - 5, y0 + arm + (i + 1) * third], z0, z1, cloth, 4);
-    box([x1 - 7, y0 + 6, x1 - 1, y1 - 3], 3, 90, cloth, 2);
+    for (let i = 0; i < 3; i++) for (const [z0, z1, dx] of [[43, 60, 0], [59, 77, 3]]) box([x1 - 24 + dx, y0 + arm + i * third, x1 - 5, y0 + arm + (i + 1) * third], z0, z1, cloth, 4);
+    box([x1 - 7, y0 + 6, x1 - 1, y1 - 3], 3, 78, cloth, 2);
     box([x0 + 3.5, y0 + arm + 2, x1 - 22, y1 - arm - 1], 30, 45, mat(0x3a3d41, { roughness: 1 }), 2.5);
   }
 
-  // --- plakat graffiti nad sofą ---
+  // --- antyrama nad sofą ---
   {
-    const art = textured(canvas(512, 360, (g, W, H) => {
-      g.fillStyle = '#e9e4da'; g.fillRect(0, 0, W, H); g.strokeStyle = 'rgba(150,140,126,.35)'; for (let y = 0; y < H; y += 12) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
-      const blob = (c, x, y, a, b, n) => { g.fillStyle = c; for (let i = 0; i < n; i++) { const t = i / n * 6.283; g.beginPath(); g.arc(x + Math.cos(t) * a, y + Math.sin(t) * b, 26, 0, 7); g.fill(); } g.beginPath(); g.ellipse(x, y, a, b, 0, 0, 7); g.fill(); };
-      blob('#7fb7dc', 95, 150, 62, 88, 14); blob('#1c1a1d', 335, 190, 142, 108, 40); blob('#ef8a2a', 335, 190, 128, 94, 40); blob('#f6c445', 335, 195, 96, 62, 30);
-      g.font = '900 104px Impact, system-ui, sans-serif'; g.textAlign = 'center'; g.lineJoin = 'round'; g.save(); g.translate(335, 232); g.rotate(-0.12);
-      g.lineWidth = 18; g.strokeStyle = '#1c1a1d'; g.strokeText('SKATE', 0, 0, 230); const f = g.createLinearGradient(0, -80, 0, 6); f.addColorStop(0.45, '#6fa9d8'); f.addColorStop(0.5, '#f3f1ee'); f.addColorStop(0.58, '#d8412f'); g.fillStyle = f; g.fillText('SKATE', 0, 0, 230); g.restore();
-      g.save(); g.translate(130, 226); g.rotate(0.7); g.fillStyle = '#1f3f7d'; g.beginPath(); g.ellipse(0, 0, 86, 34, 0, 0, 7); g.fill(); g.fillStyle = '#f2b632'; g.beginPath(); g.ellipse(0, 0, 76, 26, 0, 0, 7); g.fill();
-      for (const [a, b] of [[-46, -30], [-46, 30], [46, -30], [46, 30]]) { g.fillStyle = '#d9c98a'; g.beginPath(); g.arc(a, b, 15, 0, 7); g.fill(); } g.restore();
-    }), { roughness: 0.4 });
     const { y, z, w, h } = R.graffiti;
-    picture('w', X1, y, z, w, h, white, art, 0.2);
+    picture('w', X1, y, z, w, h, white, photo('obraz', { roughness: 0.35 }), 0.2);
   }
 
   // --- okrągły czarny dywan, stolik z ażurową matą, kosz, roleta ---
@@ -210,6 +196,11 @@ export function furnishSouthRoom({ root, mat: shared, wallHeight, floor }) {
     leds.needsUpdate = true;
   };
   return {
+    setPicture(id, texture) {
+      const { material, mesh } = photos[id];
+      material.map = material.emissiveMap = texture;
+      if (mesh) mesh.visible = true;
+    },
     refreshShadows() { ceiling.bulb.refresh(); strip.bulb.refresh(); },
     setCeiling(on, rgb, brightness = 1) { apply(ceiling, glow, L.power, on, rgb, brightness); },
     setStrip(on, rgb, brightness = 1) { showLeds(null); apply(strip, stripMat, R.strip.power, on, rgb, brightness); },

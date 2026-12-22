@@ -13,6 +13,13 @@ import { SIZE, ROOMS, DOORS, DOORWAYS, WINDOWS, SLIDING_PANTRY, DOOR_H, WALL_TIL
 
 const V = THREE.Vector3;
 
+/** Obraz z adresu data: jako tekstura. */
+export async function loadPicture(url) {
+  const t = await new THREE.TextureLoader().loadAsync(url);
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16;
+  return t;
+}
+
 export function createScene(container, opts) {
   const { wallHeight, elevation, azimuth, labels, names = {}, mirror, interactive, onTap } = opts;
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
@@ -710,6 +717,7 @@ export function createScene(container, opts) {
       else if (id === 'pasek_pd') southRoom.setStrip(on, rgb, brightness);
       render();
     },
+    setPicture(id, texture) { southRoom.setPicture(id, texture); render(); },
     setOutside,
     setNight(on) { if (on !== night) { night = on; daylight(); render(); } },
     setOutdoor(id, on, rgb, brightness) { exterior.set(id, on, rgb, brightness); render(); },
