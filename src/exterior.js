@@ -56,7 +56,10 @@ export function createWash(root) {
                 totalEmissiveRadiance += diffuseColor.rgb * uSconceCol[i] * out1 * max(dot(n, l), 0.0) / (d + 25.0) / (1.0 + d * d / 32000.0);
               }
             }
-          }`);
+          }
+          // jednolita elewacja: bez ostrej krawędzi cienia okapu od słońca i księżyca (cienie we wnętrzu zostają)
+          float evenWall = uOutside > 0.5 && outer && abs(vPlanN.y) < 0.5 ? 1.0 : 0.0;
+          #define getShadow(a, b, c, d, e, f) max(evenWall, getShadow(a, b, c, d, e, f))`);
     };
     material.customProgramCacheKey = () => 'wash';
     return material;
