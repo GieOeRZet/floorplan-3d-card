@@ -28,7 +28,7 @@ export const openness = s => s?.attributes?.current_position ?? (isOpen(s) ? 100
 /** Treść komórki encji: { label, icon, big, sub, tone, fill }. */
 export function cellOf(item, states) {
   const s = states[item.entity], a = s?.attributes || {}, domain = domainOf(item), cell = { label: item.name || a.friendly_name || item.entity, icon: item.icon || ICONS[domain], tone: '' };
-  if (domain === 'script') return { ...cell, sub: s?.state === 'on' ? 'trwa' : '' };
+  if (domain === 'script') return { ...cell, sub: s?.state === 'on' ? 'trwa' : item.hold ? 'otwórz' : 'uruchom' };
   if (isDead(s)) return { ...cell, sub: 'brak', tone: 'dead' };
   if (domain === 'cover') {
     const open = isOpen(s), moving = isMoving(s);
@@ -81,7 +81,7 @@ export function createHive(host, config, { onToggle, onOff, onMore, onPick, onUn
     }
     const items = level.items.map(normalize).map(i => ({ ...(level.hold && { hold: true }), ...i })), first = [];
     if (level.all) first.push(entityCell({ entity: level.all, name: 'Wszystkie', all: true }));
-    if (level.off) first.push({ view: () => ({ label: 'Zgaś te światła', icon: 'mdi:lightbulb-off-outline' }), tap: () => { const on = items.filter(i => isOn(i, states)); if (on.length) onOff(on); } });
+    if (level.off) first.push({ view: () => ({ label: 'Zgaś', sub: 'te światła', icon: 'mdi:lightbulb-off-outline' }), tap: () => { const on = items.filter(i => isOn(i, states)); if (on.length) onOff(on); } });
     return withNav([...first, ...items.map(entityCell)], { nav: true, view: () => ({ label: 'Wróć', icon: 'mdi:chevron-left' }), tap: go('home') });
   };
 
@@ -110,10 +110,10 @@ export function createHive(host, config, { onToggle, onOff, onMore, onPick, onUn
         const v = c.view(), now = JSON.stringify(v); if (now === last) return; last = now;
         for (const t of ['on', 'heat', 'bad', 'dead']) node.classList.toggle(t, v.tone === t);
         inside.replaceChildren();
-        if (v.icon) icon({ entity: c.item?.entity || 'x.x', icon: v.icon }, inside);
-        if (v.big) make('b', '', inside).textContent = v.big;
+        const top = make('span', 'top', inside); inside.classList.toggle('short', !v.sub);
+        if (v.big) make('b', '', top).textContent = v.big; else icon({ entity: c.item?.entity, icon: v.icon }, top);
         make('span', 'label', inside).textContent = v.label;
-        if (v.sub) make('small', '', inside).textContent = v.sub;
+        if (v.sub) make('small', 'sub', inside).textContent = v.sub;
         // zasłonięta część okna: lamele od góry
         slats.innerHTML = v.fill > 0 ? `<rect width="${W}" height="${H * v.fill}"/>` + Array.from({ length: 9 }, (_, n) => n * 11 + 8).filter(y => y < H * v.fill).map(y => `<path d="M0 ${y}H${W}"/>`).join('') : '';
       } };
@@ -143,6 +143,9 @@ export const HIVE_CSS = `
   .hive .edge{fill:none;stroke:#41597d;stroke-width:1.6}.hive .slats rect{fill:#8a5a24;opacity:.55}.hive .slats path{stroke:#3a2710;stroke-width:1.4}
   .hive .on .edge{stroke:rgb(var(--a));stroke-width:2.4}.hive .heat .edge{stroke:#ffad5c;stroke-width:2.4}.hive .bad .edge{stroke:#ff8b80;stroke-width:3}.hive .sel .edge{stroke:#fff;stroke-width:3.4}
   .hive .dead .in{opacity:.5}.hive .cell:active .face{fill:#29405f}.hive .cell:focus-visible .edge{stroke:#fff;stroke-width:3}
-  .hive .in{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center}
-  .hive .icon{--mdc-icon-size:25px;font-size:20px;line-height:1.2}.hive .on .icon{color:rgb(var(--a))}.hive .heat .icon{color:#ffad5c}.hive .bad .icon{color:#ff8b80}
+  /* nazwa zawsze w połowie sześciokąta, ikona lub wartość nad nią, stan pod nią; bez stanu środkuje się całość */
+  .hive .in{position:absolute;left:0;top:0;width:100%;height:100%;margin:0;box-sizing:border-box;display:grid;grid-template-rows:minmax(0,1fr) auto minmax(0,1fr);justify-items:center;row-gap:3px;text-align:center;letter-spacing:0;white-space:normal}
+  .hive .top{align-self:end;display:flex;line-height:1}.hive .sub{align-self:start}
+  .hive .in.short{grid-template-rows:auto auto;align-content:center}
+  .hive .icon{display:flex;--mdc-icon-size:23px;font-size:20px;line-height:1.2}.hive .on .icon{color:rgb(var(--a))}.hive .heat .icon{color:#ffad5c}.hive .bad .icon{color:#ff8b80}
   .hive b{font-size:19px;line-height:1.05;font-weight:650;font-variant-numeric:tabular-nums}.hive .label{line-height:1.1;max-width:74px;overflow-wrap:anywhere}.hive small{font-size:12px;line-height:1.1;color:#c3cfdf}`;

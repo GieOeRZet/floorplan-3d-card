@@ -111,7 +111,7 @@ class Floorplan3dCard extends HTMLElement {
     } catch (e) {
       // np. przeglądarka bez WebGL: powiedz dlaczego, zamiast zostawić pusty ekran
       console.error('floorplan-3d-card', e);
-      bar.remove();
+      bar.remove(); this._sync();
       const view = root.querySelector('.view');
       view.style.cssText = 'display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box;text-align:center;color:var(--primary-text-color,#cfd6df)';
       view.textContent = `Nie udało się uruchomić widoku 3D: ${e.message}`;
@@ -236,10 +236,11 @@ class Floorplan3dCard extends HTMLElement {
   }
 
   _sync() {
+    // menu i chipsy działają też wtedy, gdy przeglądarka nie potrafi pokazać widoku 3D
+    for (const part of [this._popup, this._dock, this._hive, this._topChips]) part?.update(this._hass);
     if (!this._scene) return;
     this._tick();
     this._syncNature();
-    for (const part of [this._popup, this._dock, this._hive, this._topChips]) part?.update(this._hass);
     this._problems.show(this._unknown, this._hass ? missingEntities(this._used, this._hass.states) : []);
     const c = this._config, states = this._hass?.states || {};
     // odświeżaj tylko, gdy zmieniła się któraś z naszych encji
