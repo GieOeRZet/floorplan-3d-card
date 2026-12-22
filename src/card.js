@@ -1,13 +1,14 @@
 import { createScene, loadPicture } from './scene.js';
 import { ROOMS, WINDOWS, LAMPS, PICTURES, OUTDOOR, LAMP_ROOMS, DEFAULT_WALL_H } from './plan.js';
-import { OPENINGS, SHUTTERS, openingValue, shutterClosed, openingSpot, lampColor, seasonOn, outdoorLit, isNight } from './states.js';
+import { OPENINGS, SHUTTERS, openingValue, shutterClosed, lampColor, seasonOn, outdoorLit, isNight } from './states.js';
 import { sunPosition, weatherOf } from './daylight.js';
 import { houseTime } from './time.js';
 import { openPictures } from './pictures.js';
 import { watchLeds, parseLeds } from './live.js';
 import { tvApp } from './tv.js';
 import { createPopup, POPUP_CSS } from './popup.js';
-import { createHive, openAlerts, HIVE_CSS } from './hive.js';
+import { createHive, HIVE_CSS } from './hive.js';
+import { createBadges, activeOf, BADGES_CSS } from './badges.js';
 import { dropUnknown, usedEntities, missingEntities, createProblems, PROBLEMS_CSS } from './problems.js';
 
 const NEUTRAL = [255, 253, 250];
@@ -37,7 +38,7 @@ class Floorplan3dCard extends HTMLElement {
   getGridOptions() { return { columns: 'full', rows: 8 }; }
   static getStubConfig() { return {}; }
 
-  _destroy() { this._zoom = null; clearInterval(this._clock); this._nature = null; this._stopLive(); this._hive?.dispose(); this._hive = this._dock = null; this._scene?.dispose(); this._scene = null; this._last = null; this._shownTime = null; }
+  _destroy() { this._zoom = null; clearInterval(this._clock); this._nature = null; this._stopLive(); this._hive?.dispose(); this._hive = this._dock = this._badges = null; this._scene?.dispose(); this._scene = null; this._last = null; this._shownTime = null; }
 
   _build() {
     const c = this._config;
@@ -46,17 +47,13 @@ class Floorplan3dCard extends HTMLElement {
       :host{display:block;height:100%}
       ha-card,.wrap{display:block;width:100%;height:100%;overflow:hidden}
       .view{width:100%;height:100%;min-height:280px;aspect-ratio:${c.aspect_ratio || '4 / 3'};touch-action:none}
-      .view{position:relative}.open-mark{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none}.open-mark[hidden]{display:none}
-      .open-mark:before,.open-mark:after{content:'';position:absolute;left:-8px;top:-8px;width:16px;height:16px;box-sizing:border-box;border-radius:50%;background:#ff3b30}
-      .open-mark:before{border:2px solid #fff;z-index:1}.open-mark:after{animation:mark 1.8s ease-out infinite}
-      @keyframes mark{from{transform:scale(1);opacity:.8}to{transform:scale(3);opacity:0}}@media(prefers-reduced-motion:reduce){.open-mark:after{animation:none;opacity:0}}
       ha-card{position:relative;container-type:inline-size}
       .bar{position:absolute;left:10px;bottom:10px;display:flex;flex-wrap:wrap;gap:6px;max-width:calc(100% - 20px)}
       .bar button{font:500 13px system-ui,sans-serif;color:#e6ebf2;background:rgba(38,45,56,.86);border:1px solid #4a5569;border-radius:16px;padding:7px 13px;cursor:pointer}
       .bar button.on{background:#e8b04a;border-color:#e8b04a;color:#1d1a12}
       .bar button[hidden],.room[hidden]{display:none}
       .room{align-self:center;margin-left:6px;pointer-events:none;font:600 17px system-ui,sans-serif;color:#e6ebf2;text-shadow:0 1px 4px #000}
-      .bar .back{font-size:16px;padding:11px 20px;border-radius:22px}${POPUP_CSS}${PROBLEMS_CSS}${HIVE_CSS}
+      .bar .back{font-size:16px;padding:11px 20px;border-radius:22px}${POPUP_CSS}${PROBLEMS_CSS}${HIVE_CSS}${BADGES_CSS}
     </style><ha-card><div class="view"></div><div class="bar"></div></ha-card>`;
     const bar = root.querySelector('.bar');
     const box = root.querySelector('ha-card'), actions = {
@@ -73,9 +70,9 @@ class Floorplan3dCard extends HTMLElement {
         onPick: item => { this._dock.open({ title: item.name || this._hass?.states[item.entity]?.attributes?.friendly_name || item.entity, entities: [{ ...item, modes: true }] }); this._hive.dock(this._dock.height()); },
         onUnpick: () => { this._dock.hide(); this._hive?.dock(0); },
         onPopup: name => this._openPopup(name),
-        onNavigate: path => this._navigate(path),
-        onLocate: entity => this._locate(entity),
+        onOpen: open => { this._badges?.show(open); return this._badges?.height() || 0; },
       });
+      if (c.menu.badges?.length) this._badges = createBadges(box, c.menu.badges, { onOpen: b => this._openBadge(b), onMore: id => this._moreInfo(id), onToggle: id => this._hass?.callService('homeassistant', 'toggle', { entity_id: id }) });
       this._dock = createPopup(box, { ...actions, dock: true, onHide: () => this._hive.dock(0) });
     }
     this._popup = createPopup(box, actions);
@@ -154,14 +151,13 @@ class Floorplan3dCard extends HTMLElement {
 
   _navigate(path) { history.pushState(null, '', path); window.dispatchEvent(new CustomEvent('location-changed', { detail: { replace: false } })); }
 
-  _opening(entity) { const c = this._config; return OPENINGS.find(o => (o.kind === 'door' ? c.doors : c.windows)?.[o.id]?.entity === entity); }
-
-  // otwarte okno lub drzwi z menu: przybliż pomieszczenie, w którym są
-  _locate(entity) {
-    const o = this._opening(entity), room = o && openingSpot(o).room;
-    if (!room || !this._scene || this._config.room_zoom === false) { this._moreInfo(entity); return; }
-    this._outside = false; this._showView();
-    if (this._zoom !== room) this._zoomTo(room);
+  // odznaka: okienko (open), grupa menu (group), lista włączonych z domeny (list), inny pulpit (navigate) albo okno encji
+  _openBadge(b) {
+    if (b.open) this._openPopup(b.open);
+    else if (b.group) this._hive.open(b.group);
+    else if (b.list) this._popup.open({ title: b.name, entities: activeOf(b.list, this._hass?.states || {}, b.exclude) });
+    else if (b.navigate) this._navigate(b.navigate);
+    else this._moreInfo(b.entity);
   }
 
   // światło z osobnym włącznikiem głównym; zgaszony segment WLED trzeba zapalić razem z nim
@@ -244,7 +240,7 @@ class Floorplan3dCard extends HTMLElement {
 
   _sync() {
     // menu działa też wtedy, gdy przeglądarka nie potrafi pokazać widoku 3D
-    for (const part of [this._popup, this._dock, this._hive]) part?.update(this._hass);
+    for (const part of [this._popup, this._dock, this._badges, this._hive]) part?.update(this._hass);
     if (!this._scene) return;
     this._tick();
     this._syncNature();
@@ -283,7 +279,6 @@ class Floorplan3dCard extends HTMLElement {
       const cfg = (o.kind === 'door' ? c.doors : c.windows)?.[o.id];
       this._scene.set(o.key, openingValue(o, cfg, states[cfg?.entity]));
     }
-    this._scene.setMarks(openAlerts(c.menu?.alerts, states).map(i => this._opening(i.entity)).filter(Boolean));
     for (const id of SHUTTERS) this._scene.set(`roleta:${id}`, shutterClosed(states[c.shutters?.[id]?.entity]));
   }
 }

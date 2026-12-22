@@ -1,5 +1,8 @@
 // Stan encji -> pozycja obiektu na modelu. Czyste funkcje (testowane bez przeglądarki).
-import { DOORS, WINDOWS, SLIDING_PANTRY, ROOMS } from './plan.js';
+import { DOORS, WINDOWS, SLIDING_PANTRY } from './plan.js';
+
+// uchył taki, żeby góra skrzydła odchodziła o 9 cm: mieści się we wnęce, przed zasłoną
+const tilt = height => Math.round(Math.asin(9 / height) * 1800 / Math.PI) / 10;
 
 // key = nazwa w scenie: łazienka i kotłownia mają drzwi i okno o tym samym id, więc okna dostają przedrostek
 // idle = pozycja bez encji lub gdy encja niedostępna; open = pozycja przy stanie "otwarte"
@@ -7,7 +10,7 @@ export const OPENINGS = [
   ...DOORS.map(d => ({ id: d.id, key: d.id, kind: 'door', open: 15, idle: 15 })),                  // stopnie
   { id: SLIDING_PANTRY.id, key: SLIDING_PANTRY.id, kind: 'door', open: 0.25, idle: 0.25 },                      // ułamek skoku
   ...WINDOWS.flatMap(w => w.sashes.filter(Boolean).map(id =>
-    ({ id, key: `okno:${id}`, kind: 'window', open: w.z1 - w.z0 >= 200 ? 8 : 13, idle: 0 }))),             // uchył w stopniach
+    ({ id, key: `okno:${id}`, kind: 'window', open: tilt(w.z1 - w.z0), idle: 0 }))),                      // uchył w stopniach
 ];
 export const SHUTTERS = WINDOWS.map(w => w.id);
 
@@ -46,18 +49,4 @@ export function outdoorLit(cfg, states) {
 export function isNight(cfg, states, anyLight) {
   const s = states[cfg?.entity]?.state;
   return s === undefined ? anyLight : s === 'below_horizon' || s === 'on';
-}
-
-const inRoom = (x, y) => ROOMS.find(({ rect: r }) => x > r[0] && x < r[2] && y > r[1] && y < r[3])?.id;
-/** Gdzie jest drzwiowy lub okienny otwór: środek na rzucie, wysokość środka, strona świata na zewnątrz (null = wewnętrzny) i pomieszczenie. */
-export function openingSpot(o) {
-  if (o.kind === 'window') {
-    const w = WINDOWS.find(v => v.sashes.includes(o.id)), [x0, y0, x1, y1] = w.rect, n = w.sashes.length, at = (w.sashes.indexOf(o.id) + 0.5) / n;
-    const across = x1 - x0 > y1 - y0, x = across ? x0 + (x1 - x0) * at : (x0 + x1) / 2, y = across ? (y0 + y1) / 2 : y0 + (y1 - y0) * at;
-    const [dx, dy] = { n: [0, 1], s: [0, -1], w: [1, 0], e: [-1, 0] }[w.outer];
-    return { x, y, z: (w.z0 + w.z1) / 2, outer: w.outer, room: inRoom(x + dx * 60, y + dy * 60) };
-  }
-  const d = DOORS.find(v => v.id === o.id);
-  if (!d) return { x: SLIDING_PANTRY.x, y: (SLIDING_PANTRY.y0 + SLIDING_PANTRY.y1) / 2, z: 100, outer: null, room: 'spizarnia' };
-  return { x: d.hinge[0] + d.closed[0] * d.w / 2, y: d.hinge[1] + d.closed[1] * d.w / 2, z: 100, outer: d.exterior ? 's' : null, room: d.exterior ? 'wiatrolap' : d.id };
 }

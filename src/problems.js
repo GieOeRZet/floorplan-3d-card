@@ -7,7 +7,7 @@ const SECTIONS = {
   rooms: ['Pomieszczenie', ROOMS.map(r => r.id)], doors: ['Drzwi', openings('door')], windows: ['Okno', openings('window')],
   shutters: ['Roleta', SHUTTERS], lamps: ['Lampa', LAMPS], outdoor: ['Światło zewnętrzne', OUTDOOR],
 };
-const ID = /^[a-z_]+\.[a-z0-9_]+$/, FREE_TEXT = ['type', 'name', 'title', 'icon', 'pictures', 'pictures_key', 'card_mod', 'visibility', 'navigate', 'text'];
+const ID = /^[a-z_]+\.[a-z0-9_]+$/, FREE_TEXT = ['type', 'name', 'title', 'icon', 'pictures', 'pictures_key', 'card_mod', 'visibility', 'navigate', 'text', 'exclude'];
 
 /** Konfiguracja bez wpisów, których ta wersja karty nie zna, i lista pominiętych: { kind, id, entity }. */
 export function dropUnknown(config) {

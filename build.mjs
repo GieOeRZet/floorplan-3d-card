@@ -96,7 +96,7 @@ warm('bojler', 54.4, 40, { min_temp: 35, max_temp: 50, preset_modes: ['none', 'a
 warm('klima', 23, 23, { min_temp: 16, max_temp: 30, target_temp_step: 1, hvac_action: 'off', hvac_modes: ['auto', 'cool', 'dry', 'fan_only', 'heat', 'off'], preset_modes: undefined, fan_modes: ['auto', 'low', 'medium_low', 'medium', 'medium_high', 'high', 'turbo', 'quiet'], fan_mode: 'auto' }); states['climate.klima'].state = 'off';
 const gates = ['wjazdowa', 'garaz_l', 'garaz_p'].map(i => 'cover.brama_' + i);
 gates.forEach(e => states[e] = { state: 'closed', attributes: {} });
-states['script.furtka'] = states['input_boolean.poza_domem'] = states['switch.reku_auto'] = { state: 'off', attributes: {} };
+states['script.furtka'] = states['input_boolean.gosc'] = states['input_boolean.poza_domem'] = states['switch.reku_auto'] = { state: 'off', attributes: {} };
 ['switch.reku', 'switch.reku_zima', 'binary_sensor.reku_praca'].forEach(e => states[e] = { state: 'on', attributes: {} });
 ['switch.reku_bypass', 'binary_sensor.reku_bypass', 'binary_sensor.reku_fpx'].forEach(e => states[e] = { state: 'off', attributes: {} });
 states['select.reku_tryb'] = { state: 'Normalny', attributes: {} };
@@ -104,6 +104,10 @@ Object.entries({ czerpnia: [5.8, '°C'], nawiew: [19.6, '°C'], wywiew: [21.1, '
 const groups = () => {
   const roll = ids.shutter.map(e => states[e]), p = Math.round(roll.reduce((a, s) => a + s.attributes.current_position, 0) / roll.length);
   states['cover.rolety'] = { state: p ? 'open' : 'closed', attributes: { current_position: p, entity_id: ids.shutter } };
+  const group = (state, entity_id) => ({ state, attributes: { entity_id } });
+  states['cover.bramy'] = group(gates.every(e => states[e].state === 'closed') ? 'closed' : 'open', gates);
+  states['light.wszystkie'] = group(ids.light.some(isOn) ? 'on' : 'off', ids.light);
+  states['binary_sensor.okna'] = group(ids.window.some(isOn) ? 'on' : 'off', ids.window);
 };
 const calls = window.calls = [];
 const hass = () => (groups(), { states: { ...states }, callService: (d, s, { entity_id, brightness_pct, temperature, position, hvac_mode, preset_mode, fan_mode, option }) => {
@@ -148,8 +152,11 @@ card.setConfig({ aspect_ratio: 'auto', elevation: +(q.get('el') || 70), azimuth:
     { name: 'Ciepło', icon: 'mdi:thermometer', items: [...[['salon', 'Salon'], ['sypialnia', 'Sypialnia'], ['pokoj_pn', nameOf('pokoj_pn', 'Pokój pn.')], ['pokoj_pd', nameOf('pokoj_pd', 'Pokój pd.')], ['lazienka', 'Łazienka'], ['wc', 'WC'], ['bojler', 'Bojler'], ['klima', 'Klima']].map(([i, name]) => ({ entity: 'climate.' + i, name })), { entity: 'input_boolean.poza_domem', name: 'Poza domem', icon: 'mdi:home-export-outline' }] },
     { name: 'Światła', icon: 'mdi:lightbulb-group-outline', off: true, items: ['salon', 'jadalnia', 'kuchnia', 'sypialnia', 'pokoj_pn', 'pokoj_pd', 'lazienka', 'wc', 'wiatrolap', 'spizarnia'].map((i, n) => ({ entity: 'light.' + i, name: nameOf(i, ['Salon', 'Jadalnia', 'Kuchnia', 'Sypialnia', 'Pokój pn.', 'Pokój pd.', 'Łazienka', 'WC', 'Wiatrołap', 'Spiżarnia'][n]) })) },
     { name: 'Bramy', icon: 'mdi:garage-variant', hold: true, items: [{ entity: gates[0], name: 'Wjazdowa', icon: 'mdi:gate' }, { entity: 'script.furtka', name: 'Furtka', icon: 'mdi:door' }, { entity: gates[1], name: 'Garażowa lewa', icon: 'mdi:garage-variant' }, { entity: gates[2], name: 'Garażowa prawa', icon: 'mdi:garage-variant' }] },
-    { name: 'Rekuperacja', icon: 'mdi:fan', popup: 'ventilation', entity: 'select.reku_tryb' },
-    { name: 'Więcej', icon: 'mdi:dots-horizontal', items: [{ name: 'Akwarium', icon: 'mdi:fishbowl-outline', popup: 'aquarium' }, { name: 'Kosiarka', icon: 'mdi:robot-mower-outline', navigate: '#kosiarka' }, { name: 'Alarm', icon: 'mdi:shield-home-outline', navigate: '#alarm' }, { name: 'Serwis', icon: 'mdi:wrench', navigate: '#serwis' }] }],
+    { name: 'Rekuperacja', icon: 'mdi:fan', popup: 'ventilation', entity: 'select.reku_tryb' }],
+    badges: [{ entity: 'light.wszystkie', icon: 'mdi:lightbulb-group', name: 'Światła', normal: 'off', list: 'light', exclude: ['light.wszystkie'] }, { entity: 'binary_sensor.okna', icon: 'mdi:window-open-variant', name: 'Okna', normal: 'off' },
+      { entity: 'cover.rolety', icon: 'mdi:window-shutter-alert', name: 'Rolety', normal: 'closed', list: 'cover', exclude: ['cover.rolety', '*bram*'] }, { entity: 'binary_sensor.drzwi_wejsciowe', icon: 'mdi:door-open', name: 'Drzwi wejściowe', normal: 'off' }, { entity: 'cover.bramy', icon: 'mdi:garage-alert', name: 'Bramy', normal: 'closed' },
+      { entity: 'switch.reku', icon: 'mdi:fan', name: 'Rekuperacja', open: 'ventilation' }, { entity: 'input_boolean.poza_domem', icon: 'mdi:radiator', name: 'Ogrzewanie', navigate: '#ogrzewanie' }, { entity: 'light.akwarium', icon: 'mdi:fishbowl-outline', name: 'Akwarium', navigate: '#akwarium' },
+      { icon: 'mdi:robot-mower-outline', name: 'Kosiarka', navigate: '#kosiarka' }, { icon: 'mdi:shield-home-outline', name: 'Alarm', navigate: '#alarm' }, { entity: 'input_boolean.gosc', icon: 'mdi:wrench', name: 'Serwis', double: 'input_boolean.gosc', navigate: '#serwis' }],
     alerts: [{ entity: gates[0], name: 'Brama wjazdowa', icon: 'mdi:gate' }, { entity: gates[1], name: 'Garażowa lewa', icon: 'mdi:garage-alert' }, { entity: gates[2], name: 'Garażowa prawa', icon: 'mdi:garage-alert' }, { entity: 'binary_sensor.drzwi_wejsciowe', name: 'Drzwi wejściowe', icon: 'mdi:door-open' },
       ...windows.map(i => ({ entity: 'binary_sensor.okno_' + i, name: 'Okno ' + (names[i.replace(/_[lp]$/, '')] || i.replace('_', ' ')) }))],
     rooms: { ...Object.fromEntries(['sypialnia', 'pokoj_pn', 'pokoj_pd', 'lazienka'].map(i => [i, [{ entity: 'cover.' + i, name: 'Roleta' }, { entity: 'climate.' + i, name: 'Ciepło' }, { entity: 'light.' + i, name: 'Światło' }]])),

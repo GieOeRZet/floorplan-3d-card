@@ -28,7 +28,6 @@ export const openness = s => s?.attributes?.current_position ?? (isOpen(s) ? 100
 /** Treść komórki encji: { label, icon, big, sub, tone, fill }. */
 export function cellOf(item, states) {
   const s = states[item.entity], a = s?.attributes || {}, domain = domainOf(item), cell = { label: item.name || a.friendly_name || item.entity, icon: item.icon || ICONS[domain], tone: '' };
-  if (!domain) return cell;
   if (domain === 'script') return { ...cell, sub: s?.state === 'on' ? 'trwa' : item.hold ? 'otwórz' : 'uruchom' };
   if (isDead(s)) return { ...cell, sub: 'brak', tone: 'dead' };
   if (domain === 'cover') {
@@ -72,29 +71,25 @@ export function groupCell(group, states) {
   return cell;
 }
 
-export function createHive(host, config, { onToggle, onOff, onMore, onPick, onUnpick, onPopup, onNavigate, onLocate }) {
+export function createHive(host, config, { onToggle, onOff, onMore, onPick, onUnpick, onPopup, onOpen }) {
   const make = (tag, className, parent) => parent.appendChild(Object.assign(document.createElement(tag), { className }));
   const dim = make('div', 'hive-dim', host), el = make('nav', 'hive', host); el.setAttribute('aria-label', 'Sterowanie domem');
-  let states = {}, room = null, level = null, picked = null, cells = [], seen = null, dockHeight = 0, alertKey = '';
+  let states = {}, room = null, level = null, picked = null, cells = [], seen = null, dockHeight = 0;
   const groups = config.groups || [], roomItems = () => (config.rooms?.[room] || []).map(normalize);
 
-  const entityCell = item => ({ view: () => cellOf(item, states), item, hold: item.entity && (() => onMore(item.entity)), tap: () => {
+  const entityCell = item => ({ view: () => cellOf(item, states), item, hold: () => onMore(item.entity), tap: () => {
     const domain = domainOf(item);
-    if (item.popup) { close(); onPopup(item.popup); return; }
-    if (item.navigate) { onNavigate(item.navigate); return; }
     if (['cover', 'climate'].includes(domain) || item.hold) { picked = item; onPick(item); mark(); }
     else if (['light', 'switch', 'input_boolean', 'script'].includes(domain)) { if (!isDead(states[item.entity])) onToggle(item); }
     else onMore(item.entity);
   } });
-  // to, co otwarte, na początku: brama daje się od razu zamknąć, okno i drzwi pokazujemy na modelu
-  const alertCell = item => domainOf(item) === 'cover' ? entityCell({ hold: true, ...item }) : { ...entityCell(item), tap: () => { close(); onLocate(item.entity); } };
   const go = to => () => { level = to; unpick(); draw(true); };
   const list = () => {
     if (!level) return [{ nav: true, view: () => menuCell(config.alerts, states), tap: go('home') }];
     if (level === 'home') {
       const own = room ? roomItems() : [];
       const items = own.length ? own.map(entityCell) : groups.map(g => ({ view: () => groupCell(g, states), tap: g.popup ? () => { close(); onPopup(g.popup); } : go(g) }));
-      return withNav([...openAlerts(config.alerts, states).map(alertCell), ...items], { nav: true, view: () => ({ label: 'Zamknij', icon: 'mdi:close' }), tap: go(null) });
+      return withNav(items, { nav: true, view: () => ({ label: 'Zamknij', icon: 'mdi:close' }), tap: go(null) });
     }
     const items = level.items.map(normalize).map(i => ({ ...(level.hold && { hold: true }), ...i })), first = [];
     if (level.all) first.push(entityCell({ entity: level.all, name: 'Wszystkie', all: true }));
@@ -104,10 +99,10 @@ export function createHive(host, config, { onToggle, onOff, onMore, onPick, onUn
 
   const unpick = () => { if (picked) { picked = null; onUnpick(); } };
   const mark = () => cells.forEach(c => c.node.classList.toggle('sel', !!picked && c.item?.entity === picked.entity));
-  // Rząd z "Menu / Wróć" trzyma stałą wysokość; całość mieści się nad panelem
+  // Rząd z "Menu / Wróć" trzyma stałą wysokość; całość mieści się między odznakami i panelem
   const place = () => {
     const box = host.getBoundingClientRect(), narrow = box.width < 700, at = layout(cells.length), rows = at.at(-1)?.[1] ?? 0;
-    const tall = rows * STEP + H, top = 12, bottom = box.height - 12 - (narrow ? dockHeight : 0), k = Math.max(0.6, Math.min(1, (bottom - top) / tall));
+    const tall = rows * STEP + H, top = (onOpen(!!level) || 2) + 16, bottom = box.height - 12 - (narrow ? dockHeight : 0), k = Math.max(0.6, Math.min(1, (bottom - top) / tall));
     dim.hidden = !level || !narrow;
     el.style.transform = `scale(${k})`; el.style.height = `${tall}px`;
     const anchor = box.height * 0.42 - (level ? Math.min(rows, 1) * STEP * k : 0) - H * k / 2;
@@ -142,12 +137,10 @@ export function createHive(host, config, { onToggle, onOff, onMore, onPick, onUn
   const observer = new ResizeObserver(place); observer.observe(host);
   draw(false);
   return {
-    update(hass) { if (hass?.states === seen) return; seen = hass?.states; states = seen || {};
-      const key = openAlerts(config.alerts, states).map(i => i.entity).join();
-      if (key !== alertKey) { alertKey = key; if (level === 'home') { draw(false); return; } }
-      refresh(); },
+    update(hass) { if (hass?.states === seen) return; seen = hass?.states; states = seen || {}; refresh(); },
     /** Zmiana pomieszczenia: otwarte menu przechodzi na jego zawartość. */
     show(id) { if (id === room) return; room = id; unpick(); if (level) level = 'home'; draw(!!level); },
+    open(name) { const g = groups.find(x => x.name === name); if (g) { unpick(); level = g; draw(true); } },
     dock(height) { dockHeight = height; if (!height) picked = null; mark(); place(); },
     close, dispose: () => observer.disconnect(),
   };

@@ -67,10 +67,14 @@ menu:                  # plaster miodu przy prawej krawędzi
     - { name: Światła, icon: mdi:lightbulb-group-outline, off: true, items: [light.salon] }                             # off: "Zgaś te światła"
     - { name: Bramy, icon: mdi:garage-variant, hold: true, items: [cover.brama, script.furtka] }                        # hold: polecenie po sekundzie przytrzymania
     - { name: Rekuperacja, icon: mdi:fan, popup: ventilation, entity: select.reku_tryb }                                # popup: ventilation albo aquarium
-    - { name: Więcej, icon: mdi:dots-horizontal, items: [{ name: Akwarium, popup: aquarium }, { name: Serwis, icon: mdi:wrench, navigate: /pulpit/serwis }] }
-  alerts:              # gdy coś z tej listy jest otwarte: czerwony przycisk Menu, wpis na początku menu i kropka na modelu (okna i drzwi z sekcji windows, doors)
+  alerts:              # gdy coś z tej listy jest otwarte, przycisk Menu robi się czerwony
     - { entity: cover.brama, name: Brama }
     - { entity: binary_sensor.okno_kuchnia, name: Okno w kuchni }
+  badges:              # odznaki u góry, widoczne przy otwartym menu; z normal tylko w innym stanie (czerwone), bez normal zawsze (szare)
+    - { entity: light.wszystkie, icon: mdi:lightbulb-group, name: Światła, normal: "off", list: light, exclude: ["light.wszystkie*"] }   # lista włączonych z domeny
+    - { entity: cover.rolety, icon: mdi:window-shutter-alert, name: Rolety, normal: closed, group: Rolety }                              # otwiera grupę menu
+    - { icon: mdi:fan, name: Rekuperacja, open: ventilation }                                                                       # otwiera okienko
+    - { icon: mdi:wrench, name: Serwis, navigate: /pulpit/serwis, double: input_boolean.gosc }   # double: podwójne stuknięcie przełącza
   rooms:               # zawartość menu w przybliżonym pomieszczeniu; bez wpisu - grupy
     salon: [cover.salon, climate.salon, { entity: light.led, master: light.led_main }]
 pictures_key: "..."    # klucz, gdy plik jest zaszyfrowany (tools/pack-pictures.mjs)

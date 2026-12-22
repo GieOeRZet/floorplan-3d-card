@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { layout, withNav, cellOf, groupCell, menuCell, openAlerts } from '../src/hive.js';
-import { OPENINGS, openingSpot } from '../src/states.js';
-import { ROOMS } from '../src/plan.js';
+import { badgeVisible, activeOf } from '../src/badges.js';
+import { OPENINGS } from '../src/states.js';
+import { WINDOWS } from '../src/plan.js';
 import { kindOf } from '../src/popup.js';
 import { usedEntities } from '../src/problems.js';
 
@@ -38,12 +39,16 @@ test('ostrzeżenia: spokojne menu, jedna rzecz z nazwą, kilka z liczbą; brak o
   s['cover.g'] = { state: 'open' }; const one = menuCell(alerts, s); assert.equal(one.label, 'Brama'); assert.equal(one.sub, 'otwarta'); assert.equal(one.tone, 'bad');
   s['binary_sensor.o'] = { state: 'on' }; assert.equal(menuCell(alerts, s).sub, 'otwarte: 2'); assert.equal(openAlerts(alerts, s).length, 2);
 });
-test('znaczniki: każdy otwór ma miejsce i istniejące pomieszczenie', () => {
-  for (const o of OPENINGS) { const p = openingSpot(o); assert.ok([p.x, p.y, p.z].every(Number.isFinite), o.key); assert.ok(ROOMS.some(r => r.id === p.room), `${o.key}: ${p.room}`); if (o.kind === 'window') assert.ok(p.outer); }
-  const room = key => openingSpot(OPENINGS.find(o => o.key === key)).room;
-  assert.equal(room('okno:kuchnia_p'), 'kuchnia'); assert.equal(room('okno:salon'), 'salon'); assert.equal(room('okno:jadalnia'), 'jadalnia'); assert.equal(room('wejsciowe'), 'wiatrolap');
+test('odznaki: czerwone tylko poza stanem spoczynku, lista z domeny z wykluczeniami', () => {
+  const s = { 'light.g': { state: 'on' }, 'light.a': { state: 'on' }, 'light.b': { state: 'off' }, 'light.awtrix_1': { state: 'on' }, 'light.x': { state: 'unavailable' }, 'cover.x': { state: 'unavailable' } };
+  assert.deepEqual(activeOf('light', s, ['light.g', 'light.awtrix*']), ['light.a']); assert.deepEqual(activeOf('light', s, ['*trix*']), ['light.a', 'light.g']);
+  assert.ok(badgeVisible({ entity: 'light.g', normal: 'off' }, s)); assert.ok(!badgeVisible({ entity: 'light.b', normal: 'off' }, s));
+  assert.ok(!badgeVisible({ entity: 'cover.x', normal: 'closed' }, s)); assert.ok(badgeVisible({ icon: 'mdi:fan' }, s));
+});
+test('okna: uchylone skrzydło mieści się we wnęce', () => {
+  for (const w of WINDOWS) for (const id of w.sashes.filter(Boolean)) { const o = OPENINGS.find(x => x.key === `okno:${id}`), lean = (w.z1 - w.z0) * Math.sin(o.open * Math.PI / 180); assert.ok(lean > 7 && lean < 10, `${id}: ${lean}`); }
 });
 test('panel nieznanych encji obejmuje menu', () => {
-  const ids = usedEntities({ menu: { groups: [{ name: 'A', all: 'cover.a', items: ['cover.b', { entity: 'cover.c', name: 'x' }, { name: 'y', navigate: '/a/b' }] }], alerts: ['cover.g'], rooms: { salon: ['light.a'] } } }).map(u => u.entity);
+  const ids = usedEntities({ menu: { groups: [{ name: 'A', all: 'cover.a', items: ['cover.b', { entity: 'cover.c', name: 'x' }] }], alerts: ['cover.g'], badges: [{ entity: 'cover.g', exclude: ['light.z'], navigate: '/a/b' }], rooms: { salon: ['light.a'] } } }).map(u => u.entity);
   assert.deepEqual(ids, ['cover.a', 'cover.b', 'cover.c', 'cover.g', 'light.a']);
 });

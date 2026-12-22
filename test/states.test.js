@@ -12,8 +12,8 @@ test('bez encji: drzwi uchylone 15°, okna i taras zamknięte', () => {
 
 test('encja steruje uchyleniem', () => {
   assert.equal(openingValue(get('wc'), {}, { state: 'off' }), 0);
-  assert.equal(openingValue(get('salon'), {}, { state: 'on' }), 8);
-  assert.equal(openingValue(get('lazienka') && OPENINGS.find(o => o.id === 'lazienka' && o.kind === 'window'), {}, { state: 'on' }), 13);
+  assert.equal(openingValue(get('salon'), {}, { state: 'on' }), 2.2);
+  assert.equal(openingValue(get('lazienka') && OPENINGS.find(o => o.id === 'lazienka' && o.kind === 'window'), {}, { state: 'on' }), 7.4);
   assert.equal(openingValue(get('salon'), { tilt_angle: 5 }, { state: 'on' }), 5);
   assert.equal(openingValue(get('wc'), {}, { state: 'unavailable' }), 15);
   assert.equal(openingValue(get('wejsciowe'), { entity: 'binary_sensor.x' }, { state: 'unavailable' }), 0);
