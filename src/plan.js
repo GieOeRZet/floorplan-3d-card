@@ -318,12 +318,12 @@ export const KITCHEN = {
   ],
   // wymiary przeliczone z perspektywy zdjęć (skala: blat 94,5, cokół 10, zlew 62 x 44, płyta 59 x 52), ok. +-2 cm
   depth: 58, top: 94.5, thick: 3.8, plinth: 10, drawers: [41.7, 73.8],
-  upper: { z0: 151.4, z1: 223.4, mid: 189, depth: 37 },
-  towerH: 224.7,
+  upper: { z0: 151.4, z1: 224, mid: 189, depth: 37 },
+  towerH: 224,                                                    // słupek, witryna i szafki wiszące kończą się na jednej wysokości
   south: { filler: 4, doors: [43.5, 34.5, 34.5, 44.5, 36.5] },                     // od wschodu
   east: { tower: [689.5, 750], hob: [789, 849], uppers: [750, 789, 849, 911.5] },
   west: { end: 689.5, split: 789, sink: [974.6, 795.2, 1018.6, 857.2], bowl: [978, 798.5, 1015, 835.5], tap: [981.2, 840.6], uppers: [689.5, 737, 788, 849, 911.5] },
-  display: { rect: [1244, 654.5, 1283.5, 689.3], h: 222 },
+  display: { rect: [1244, 654.5, 1283.5, 689.3], h: 224 },
   fridge: { at: [966.5, 594.8, 686], h: 179, d: 69, split: 645.3 },   // Samsung RS50N: 91,2 x 178,9 x 73,4 z uchwytami
   tops: {                                                          // turn: kierunek przodu w stopniach (180 = na północ)
     airfryer: { x: 1086, y: 892, turn: 180 }, kettle: { x: 1046, y: 895, turn: 180 }, coffee: { x: 1256, y: 883, turn: 225 },
