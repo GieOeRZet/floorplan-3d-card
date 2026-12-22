@@ -8,6 +8,7 @@ import { furnishBathroom } from './bathroom.js';
 import { furnishVestibule } from './vestibule.js';
 import { furnishWardrobe } from './wardrobe.js';
 import { furnishPantry } from './pantry.js';
+import { furnishBoilerRoom } from './boiler-room.js';
 import { furnishLivingRoom } from './living-room.js';
 import { AROUND, isLight, tapOf, createDoubleTap } from './touch.js';
 import { hangSconces } from './sconces.js';
@@ -302,6 +303,7 @@ export function createScene(container, opts) {
   const vestibule = furnishVestibule({ root, mat, wallHeight, ambient, floor: rooms.get('wiatrolap').material });
   const wardrobe = furnishWardrobe({ root, mat, wallHeight, ambient, floor: rooms.get('garderoba').material });
   const pantry = furnishPantry({ root, mat, wallHeight, floor: rooms.get('spizarnia').material });
+  const boilerRoom = furnishBoilerRoom({ root, mat, wallHeight, floor: rooms.get('kotlownia').material });
   const livingRoom = furnishLivingRoom({ root, mat, wallHeight, ambient, floors: ['salon', 'jadalnia', 'kuchnia', 'przedpokoj'].map(id => rooms.get(id).material) });   // jedna podłoga: przysłona wspólna, bez widocznej granicy
   layPorch(mesh, wash);
   layTerrace(mesh, wash);
@@ -619,7 +621,7 @@ export function createScene(container, opts) {
 
     if (w.z0 > 0 && w.id !== 'kuchnia') {          // w kuchni parapetem jest blat (kitchen.js); parapet wewnętrzny
       const thick = alongX ? y1 - y0 : x1 - x0;
-      boxIn(g, len + 8, 3, 14, len / 2, 1.5, thick + 2, w.id.startsWith('pokoj_') ? oakWinBox : sillMat);
+      boxIn(g, len + 8, 3, 14, len / 2, 1.5, thick + 2, w.id.startsWith('pokoj_') || w.id === 'kotlownia' ? oakWinBox : sillMat);
     }
   }
 
@@ -764,7 +766,7 @@ export function createScene(container, opts) {
   const caps = [0, 1, 2, 3].map(() => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, wallHeight), new THREE.MeshBasicMaterial({ color: 0x3f454d, side: THREE.DoubleSide })); m.visible = false; capRoot.add(m); return m; });
   const slices = [[903.5, 965.5, 0, wallHeight], [877, 903.5, DOOR_H, wallHeight]].map(([x0, x1, z0, z1]) => {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0), caps[0].material); m.position.set((x0 + x1) / 2, (z0 + z1) / 2, 578.85); m.visible = false; capRoot.add(m); return m; });
-  const nearWall = o => { const w = o.userData.wall; return w && [w[0], w[0] + 2].some(i => zoom.near[i] && Math.abs(w[1] - zoom.rect[i]) < 40); };
+  const nearWall = o => [o.userData.wall, o.userData.corner].some(w => w && [w[0], w[0] + 2].some(i => zoom.near[i] && Math.abs(w[1] - zoom.rect[i]) < 40));   // corner: druga ściana rzeczy zabudowanej w rogu
   const aimCuts = () => {
     const eye = root.worldToLocal(camera.position.clone()), { rect, walls } = zoom;
     zoom.near = []; zoom.at = [];
@@ -1021,7 +1023,7 @@ export function createScene(container, opts) {
       const power = on ? 0.25 + 0.55 * brightness : 0;
       // te pomieszczenia mają prawdziwe źródła światła; tu zostaje tylko lekkie odbicie od podłogi
       m.emissiveIntensity = power * (LAMP_ROOMS.includes(id) ? 0.08 : 1);
-      const lamp = { wc: wc.setPlafon, spizarnia: pantry.setCeiling, lazienka: bathroom.setCeiling, wiatrolap: vestibule.setCeiling, garderoba: wardrobe.setCeiling, salon: livingRoom.setCeiling, pokoj_pd: southRoom.setCeiling, pokoj_pn: northRoom.setCeiling }[id];
+      const lamp = { wc: wc.setPlafon, spizarnia: pantry.setCeiling, kotlownia: boilerRoom.setCeiling, lazienka: bathroom.setCeiling, wiatrolap: vestibule.setCeiling, garderoba: wardrobe.setCeiling, salon: livingRoom.setCeiling, pokoj_pd: southRoom.setCeiling, pokoj_pn: northRoom.setCeiling }[id];
       if (lamp) remember(id, 'sufit', () => lamp(on, rgb, brightness));
       render();
     },

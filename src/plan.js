@@ -19,8 +19,10 @@ export const WALLS = [
   [32, 552, 965.5, 579],                         // południowa ściana przedpokoju
   [351, 579, 361.5, 912], [607.5, 579, 617.5, 862], [804, 579, 814, 862],
   [814, 715.5, 965.5, 725], [954.5, 552, 965.5, 862],
-  [556, 579, 607.5, 616],                        // komin
 ];
+
+// Komin w kotłowni: wg zdjęć odsunięty od ściany z drzwiami (na rzucie w samym narożniku); osobna bryła, żeby znikał razem ze ścianą
+export const CHIMNEY = [525, 579, 582, 609.5];
 
 // Otwory drzwiowe [x0, y0, x1, y1] - od podłogi do DOOR_H
 export const DOORWAYS = [
@@ -268,6 +270,32 @@ export const PANTRY = {
   ],
   lamp: { x: 884.25, y: 793.5, power: 1.05 },                             // jeden punkt na środku sufitu
 };
+// Kotłownia: kocioł wg karty producenta, bojler 200 l (67 x 110), regały 60 x 30 x 130; położenie dopasowane do zdjęć (+/- 5 cm)
+const BOILER_GREY = 0xb2aeaa;
+export const BOILER_ROOM = {
+  walls: [
+    { n: 's', at: 579,   span: [361.5, 525], color: BOILER_GREY },
+    { n: 's', at: 579,   span: [582, 607.5], color: BOILER_GREY },
+    { n: 's', at: 609.5, span: [524.6, 582.4], color: BOILER_GREY, wall: [1, 579] },         // komin
+    { n: 'w', at: 525,   span: [579, 609.9], color: BOILER_GREY, wall: [1, 579] },
+    { n: 'e', at: 582,   span: [579, 609.9], color: BOILER_GREY, wall: [1, 579] },
+    { n: 'n', at: 862,   span: [361.5, 607.5], color: BOILER_GREY, open: [452.5, 542.5, 210, 90] },
+    { n: 'e', at: 361.5, span: [579, 862],   color: BOILER_GREY },
+    { n: 'w', at: 607.5, span: [579, 862],   color: BOILER_GREY, open: [767, 857] },
+  ],
+  duct: { rect: [553, 817, 607.5, 862], z: 217 },                         // zabudowa pod sufitem w rogu przy drzwiach
+  boiler: { x: 458, back: 636, w: 67.5, body: 63.5, deep: 64, lip: 8, h: 171, split: 87.5, burner: 51 },
+  flue: { y: 594, z: 64, to: 525 },
+  tank: { x: 397, y: 650, r: 33.5, h: 110 },
+  blue: { x: 380, y: 598, r: 16, z: [151, 188] },                         // naczynie przeponowe c.w.u. za bojlerem
+  grey: { x: 584, y: 636, r: 18, h: 52 },                                 // naczynie przeponowe CO przy kominie
+  racks: { x: [363.5, 393.5], y: [[706, 766], [766, 826]], h: 130 },
+  // puste listwy magnetyczne: [wysokość, od y (na północ), długości odcinków]
+  strips: [[205, 822.5, [47, 20, 30, 30, 20]], [180, 820, [47]], [184, 773, [20]], [180, 754, [30, 47]]],
+  fuses: { x: [408.5, 437.5], z: [129, 229] },                            // skrzynka rozdzielcza
+  bins: { rect: [569, 667, 604, 757], z: 80, colors: [0x2f8f55, 0x1a47b8, 0xf0c81e] },
+  lamp: { x: 484.5, y: 720.5, rim: 201, power: 1.1 },                     // jeden punkt na środku sufitu
+};
 // Jasnoszara farba: ściana za sofą, jadalnia i kuchnia
 const LIGHT_GREY = 0xc6c3c1;
 // Salon wg zdjęć (skala z telewizora 65" i okna w jadalni, ok. +-10 cm): zachód i północ turkusowe, wschód jasnoszary
@@ -395,4 +423,4 @@ export const SCONCES = [
 
 export const OUTDOOR = ['halogen_rogi', 'halogen_srodki', 'led_front', 'sople', 'taras', 'kinkiet_sypialnia', 'kinkiety_wejscie'];
 // Pomieszczenia z narysowaną lampą sufitową; w pozostałych światło włącza dotknięcie podłogi
-export const LAMP_ROOMS = ['wc', 'garderoba', 'salon', 'jadalnia', 'kuchnia', 'sypialnia', 'pokoj_pn', 'pokoj_pd', 'lazienka', 'wiatrolap', 'spizarnia'];
+export const LAMP_ROOMS = ['wc', 'garderoba', 'salon', 'jadalnia', 'kuchnia', 'sypialnia', 'pokoj_pn', 'pokoj_pd', 'lazienka', 'wiatrolap', 'spizarnia', 'kotlownia'];

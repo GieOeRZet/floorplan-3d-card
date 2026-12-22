@@ -80,7 +80,7 @@ export function createKit({ root, mat: shared, wallHeight, room }) {
   /** Ściany: farba albo płytki (tile: materiał z userData w, h = wymiar wzoru w cm) z wycięciami na okno i drzwi, biała listwa pod sufitem, listwa przypodłogowa. */
   const paintWalls = list => {
     const skirting = mat(ROOMS.find(r => r.id === room)?.floor === 'panel' ? 0xbababa : 0xb9b2a8, { roughness: 0.7 });   // przy panelach w ich dekorze
-    for (const { n, at, span: [a, b], open, color, tile, joint = a } of list) {
+    for (const { n, at, span: [a, b], open, color, tile, joint = a, wall } of list) {
       const paint = tile || mat(color, { roughness: 0.95, side: THREE.DoubleSide }), sill = open?.[3] || 0;
       const alongX = n === 'n' || n === 's', dir = n === 's' || n === 'e' ? 1 : -1, top = wallHeight - 0.2;
       const pts = [[a, 0]];
@@ -96,7 +96,7 @@ export function createKit({ root, mat: shared, wallHeight, room }) {
         if (alongX) { p.setXYZ(i, t, z, f); normal.setXYZ(i, 0, 0, dir); } else { p.setXYZ(i, f, z, t); normal.setXYZ(i, dir, 0, 0); }
       }
       if (n === 'n' || n === 'e') geo.index.array.reverse();      // przodem do pokoju; tył farby dostałby odwróconą normalną i lampa by go nie oświetlała
-      const hung = [alongX ? 1 : 0, at], face = add(geo, paint); face.castShadow = false; face.userData.wall = hung;
+      const hung = wall || [alongX ? 1 : 0, at], face = add(geo, paint); face.castShadow = false; face.userData.wall = hung;
       const strip = (t0, t1, d, z0, z1, m) => {
         const [f0, f1] = [at, at + dir * d].sort((u, v) => u - v);
         const s = box(alongX ? [t0, f0, t1, f1] : [f0, t0, f1, t1], z0, z1, m); s.castShadow = false; s.userData.wall = hung;

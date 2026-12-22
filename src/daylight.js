@@ -1,6 +1,6 @@
 // Światło z zewnątrz: położenie słońca względem domu, pogoda i to, ile dnia dociera przez okna do każdego miejsca.
 // Czyste funkcje (testowane bez przeglądarki).
-import { SIZE, WALLS, DOORWAYS, DOORS, WINDOWS, RECESS, SLIDING_PANTRY } from './plan.js';
+import { SIZE, WALLS, CHIMNEY, DOORWAYS, DOORS, WINDOWS, RECESS, SLIDING_PANTRY } from './plan.js';
 
 const rad = d => d * Math.PI / 180;
 export const smooth = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -49,7 +49,7 @@ const grid = (() => {
     skin[c] = [[-16, 0], [16, 0], [0, -16], [0, 16]].some(([a, b]) => out(x + a, y + b)) ? 1 : 0;
     const d = DOORWAYS.findIndex(r => inside(r, x, y)), w = WINDOWS.findIndex(q => inside(q.rect, x, y));
     if (d >= 0) { kind[c] = DOOR; ref[c] = d; } else if (w >= 0) { kind[c] = WINDOW; ref[c] = w; }
-    else kind[c] = WALLS.some(r => inside(r, x, y)) ? SOLID : FREE;
+    else kind[c] = [...WALLS, CHIMNEY].some(r => inside(r, x, y)) ? SOLID : FREE;
   }
   return { kind, ref, skin };
 })();

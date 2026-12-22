@@ -36,9 +36,8 @@ test('podłogi nie wchodzą w ściany, zawiasy stoją przy ścianach', () => {
   for (const r of ROOMS) for (const [a, b, c, d] of WALLS) {
     const [x0, y0, x1, y1] = r.rect;
     const hit = Math.min(x1, c) > Math.max(x0, a) && Math.min(y1, d) > Math.max(y0, b);
-    // wyjątek: komin w narożniku kotłowni
-    // oraz jadalnia: rect obejmuje kawałek ściany WC, ale poly go omija
-    if (!(r.id === 'kotlownia' && a === 556) && !r.poly) assert.ok(!hit, `${r.id} koliduje ze ścianą ${[a, b, c, d]}`);
+    // wyjątek: jadalnia: rect obejmuje kawałek ściany WC, ale poly go omija
+    if (!r.poly) assert.ok(!hit, `${r.id} koliduje ze ścianą ${[a, b, c, d]}`);
   }
   for (const d of DOORS) assert.ok(WALLS.some(([a, b, c, e]) =>
     d.hinge[0] >= a - 6 && d.hinge[0] <= c + 6 && d.hinge[1] >= b - 6 && d.hinge[1] <= e + 6), d.id);
