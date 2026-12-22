@@ -5,7 +5,17 @@ import { decorateWc } from './wc-decor.js';
 
 const RAINBOW = Array.from({ length: 13 }, (_, i) => new THREE.Color().setHSL(i / 12, 1, 0.55));
 
-export function furnishWc({ root, mat, wallHeight }) {
+const EXPOSURE = 0.62;
+const PLAFON_POWER = 34;
+
+export function furnishWc({ root, mat: shared, wallHeight, surfaces = [] }) {
+  // własne kopie materiałów, żeby ekspozycja WC nie zmieniała reszty domu
+  const own = new Map();
+  const mat = (color, extra) => {
+    const m = shared(color, extra);
+    if (!own.has(m)) own.set(m, m.clone());
+    return own.get(m);
+  };
   const group = new THREE.Group();
   group.userData.tap = ['room', 'wc'];
   root.add(group);
@@ -169,10 +179,32 @@ export function furnishWc({ root, mat, wallHeight }) {
   const lamp = add(new THREE.CylinderGeometry(pr, pr - 1.5, 6, 48), opal, px, wallHeight - 4, py);
   lamp.castShadow = false;
   add(new THREE.TorusGeometry(pr, 0.9, 10, 64).rotateX(Math.PI / 2), mat(0xf4f2ee, { roughness: 0.4 }), px, wallHeight - 1, py).castShadow = false;
+  // Prawdziwe źródło światła z cieniami: ściany i skrzydło drzwi je zatrzymują, szpara i szybki przepuszczają.
+  // Spadek łagodniejszy niż fizyczny, bo obraz nie ma tone mappingu i ściany przy lampie by się prześwietliły.
+  const bulb = new THREE.PointLight(0xffffff, 0, 1100, 0.45);
+  bulb.position.set(px, wallHeight - 12, py);
+  bulb.castShadow = true;
+  bulb.shadow.mapSize.set(1024, 1024);
+  Object.assign(bulb.shadow.camera, { near: 10, far: 1100 });
+  bulb.shadow.bias = -0.0001;                      // głębia jest nieliniowa: większa wartość przepuszcza światło pod ścianą
+  bulb.shadow.normalBias = 1;
+  bulb.shadow.radius = 3;
+  bulb.shadow.autoUpdate = false;                  // cienie liczone tylko, gdy coś się zmieni, nie przy obracaniu widoku
+  bulb.visible = false;
+  root.add(bulb);
+  let toned;
+  const refreshShadows = () => { bulb.shadow.needsUpdate = true; };
   const setPlafon = (on, rgb, brightness = 1) => {
+    bulb.visible = on;
+    bulb.color.setRGB(...rgb.map(v => v / 255), THREE.SRGBColorSpace);
+    bulb.intensity = PLAFON_POWER * (0.3 + 0.7 * brightness);
+    // jak przysłona w oku: jasne powierzchnie w środku nie wypalają się do bieli
+    toned ??= [...new Set([...own.values(), ...surfaces])].map(m => [m, m.color.clone()]);
+    for (const [m, c] of toned) m.color.copy(c).multiplyScalar(on ? EXPOSURE : 1);
+    refreshShadows();
     opal.emissive.setRGB(...rgb.map(v => v / 255), THREE.SRGBColorSpace);
     opal.emissiveIntensity = on ? 0.6 + 0.6 * brightness : 0;
     opal.opacity = on ? 0.8 : 0.45;
   };
-  return { setLamp, setPlafon };
+  return { setLamp, setPlafon, refreshShadows };
 }

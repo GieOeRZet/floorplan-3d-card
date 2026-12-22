@@ -48,7 +48,7 @@ Drzwi: `wejsciowe kotlownia wiatrolap wc pokoj_pd sypialnia pokoj_pn garderoba l
 Okna (skrzydła): `sypialnia_l sypialnia_p pokoj_pn_l pokoj_pn_p salon jadalnia lazienka pokoj_pd_l pokoj_pd_p kotlownia kuchnia_l kuchnia_p`.
 Rolety: `sypialnia pokoj_pn salon jadalnia lazienka pokoj_pd kotlownia kuchnia`.
 Bez `live` pasek LED ma jeden kolor i jasność z encji. Bez `season` sopli nie ma.
-Bez encji: drzwi uchylone, okna zamknięte, rolety podniesione. Dotknięcie drzwi, okna lub rolety otwiera okno encji.
+Bez encji: drzwi uchylone, okna zamknięte, rolety podniesione. Dotknięcie drzwi, okna lub rolety otwiera okno encji; okno bez własnej encji otwiera swoją roletę. Plafon WC rzuca prawdziwe światło z cieniami, więc przez uchylone drzwi wpada ono do przedpokoju.
 
 Wykończenie: okna i rolety złoty dąb, drzwi wewnętrzne dąb arctic, wejściowe antracyt. Taras: PSK, uchylne lewe skrzydło. Bez mebli, wyjątkiem jest WC (`src/wc.js`, ozdoby w `src/wc-decor.js`); jego plafon świeci razem ze światłem pokoju `wc`.
 Przedpokój, salon, jadalnia, kuchnia (jedna ciągła podłoga) i łazienka: gres drewnopodobny 20 x 120 cm, wzdłuż osi taras-kuchnia, przesunięcie 1/3 na przemian.

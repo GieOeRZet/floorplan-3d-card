@@ -116,7 +116,7 @@ export function createScene(container, opts) {
     m.userData.tap = ['room', room];
   };
   for (const w of WALL_TILES) tiledFace(w, lightTiles);
-  const topMat = darkTiles.clone();
+  const wcSurfaces = [lightTiles, darkTiles];
   {
     const { room, rect: [x0, y0, x1, y1], h } = CISTERN;
     const core = mesh(new THREE.BoxGeometry(x1 - x0, h, y1 - y0), mat(0x9a9691));
@@ -125,10 +125,11 @@ export function createScene(container, opts) {
     tiledFace({ room, n: 'w', at: x0, span: [y0, y1], joint: y1 - 75, z: [0, h], zJoint: h }, darkTiles);
     tiledFace({ room, n: 's', at: y1, span: [x0, x1], joint: x0, z: [0, h], zJoint: h }, darkTiles);
     // wierzch: ta sama płytka co front; ściemniona, bo pozioma płaszczyzna łapie więcej światła
-    topMat.color.setScalar(0.8);
+    const topMat = darkTiles.clone(); topMat.color.setScalar(0.8);
     const top = new THREE.PlaneGeometry(x1 - x0, y1 - y0).rotateX(-Math.PI / 2).translate((x0 + x1) / 2, h + 0.1, (y0 + y1) / 2);
     for (let i = 0, p = top.attributes.position; i < p.count; i++)
       top.attributes.uv.setXY(i, (p.getZ(i) - (y1 - 75)) / 150, (p.getX(i) - x0 + 3) / 250);
+    wcSurfaces.push(topMat);
     const shelf = mesh(top, topMat, false);
     shelf.receiveShadow = true;
     shelf.userData.tap = ['room', room];
@@ -136,7 +137,7 @@ export function createScene(container, opts) {
     trim.position.set(x0, h, (y0 + y1) / 2);        // listwa narożna na krawędzi półki
   }
 
-  const wc = furnishWc({ root, mat, wallHeight });
+  const wc = furnishWc({ root, mat, wallHeight, surfaces: wcSurfaces });
 
   // --- podłogi ---
   // Deski 20 x 120 cm wzdłuż osi północ-południe (taras -> kuchnia). Rzędy przesunięte o 1/3
@@ -259,6 +260,7 @@ export function createScene(container, opts) {
     m.position.y = 0.3;
     m.userData.tap = ['room', r.id];
     rooms.set(r.id, m);
+    if (r.id === 'wc') wcSurfaces.push(m.material);
     if (labels) root.add(label(names[r.id] || r.name, ...(r.label || [(x0 + x1) / 2, (y0 + y1) / 2])));
   }
 
@@ -479,7 +481,7 @@ export function createScene(container, opts) {
     const alongX = w.outer === 'n' || w.outer === 's';
     const len = alongX ? x1 - x0 : y1 - y0, h = w.z1 - w.z0;
     // układ lokalny okna: x wzdłuż ściany, y w górę, z od elewacji do wnętrza
-    const g = new THREE.Group();
+    const g = tappable(new THREE.Group(), 'shutter', w.id);      // rama i pole stałe: roleta tego okna
     const [px, pz, rot] = { n: [x0, y0, 0], s: [x1, y1, Math.PI], e: [x1, y0, -Math.PI / 2], w: [x0, y1, Math.PI / 2] }[w.outer];
     g.position.set(px, w.z0, pz);
     g.rotation.y = rot;
@@ -638,6 +640,7 @@ export function createScene(container, opts) {
     labelSprites.forEach(s => { s.visible = !on; });
     wash.uniforms.uOutside.value = on ? 1 : 0;
     controls.maxPolarAngle = on ? THREE.MathUtils.degToRad(99) : Math.PI / 2.6;   // z zewnątrz można zajrzeć pod podbitkę
+    wc.refreshShadows();
     daylight();
     moved = false;                            // każdy widok wraca do swojego kadru
     resize();
@@ -662,20 +665,16 @@ export function createScene(container, opts) {
   renderer.domElement.addEventListener('dblclick', () => { moved = false; resize(); });
 
   return {
-    set(id, value) { movers.get(id)?.(value); render(); },
+    set(id, value) { movers.get(id)?.(value); wc.refreshShadows(); render(); },
     setRoomLight(id, on, rgb = [255, 196, 110], brightness = 1) {
       const m = rooms.get(id)?.material;
       if (!m) return;
       m.emissive.setRGB(rgb[0] / 255, rgb[1] / 255, rgb[2] / 255, THREE.SRGBColorSpace);
       m.emissiveMap = m.map;
       const power = on ? 0.25 + 0.55 * brightness : 0;
-      m.emissiveIntensity = power * (id === 'wc' ? 0.3 : 1);      // biała podłoga nie może się prześwietlić
-      if (id === 'wc') {
-        wc.setPlafon(on, rgb, brightness);
-        for (const t of [lightTiles, darkTiles, topMat]) {                 // światło sufitowe rozjaśnia też płytki na ścianach
-          t.emissive.copy(m.emissive); t.emissiveMap = t.map; t.emissiveIntensity = power * 0.45;
-        }
-      }
+      // WC ma prawdziwe źródło światła (plafon); tu zostaje tylko lekkie odbicie od podłogi
+      m.emissiveIntensity = power * (id === 'wc' ? 0.08 : 1);
+      if (id === 'wc') wc.setPlafon(on, rgb, brightness);
       render();
     },
     // rgb = null: tryb wielobarwny

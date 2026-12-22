@@ -1,5 +1,5 @@
 import { createScene } from './scene.js';
-import { ROOMS, LAMPS, OUTDOOR, DEFAULT_WALL_H } from './plan.js';
+import { ROOMS, WINDOWS, LAMPS, OUTDOOR, DEFAULT_WALL_H } from './plan.js';
 import { OPENINGS, SHUTTERS, openingValue, shutterClosed, lampColor, seasonOn, outdoorLit, isNight } from './states.js';
 import { watchLeds, parseLeds } from './live.js';
 
@@ -71,7 +71,8 @@ class Floorplan3dCard extends HTMLElement {
         onTap: (kind, id) => {
           const cfg = this._config;
           const entity = { room: cfg.rooms?.[id]?.light, door: cfg.doors?.[id]?.entity,
-            window: cfg.windows?.[id]?.entity, shutter: cfg.shutters?.[id]?.entity, lamp: cfg.lamps?.[id]?.entity }[kind];
+            // okno bez własnej encji otwiera swoją roletę (zwinięta jest trudna do trafienia)
+            window: cfg.windows?.[id]?.entity ?? cfg.shutters?.[WINDOWS.find(w => w.sashes.includes(id))?.id]?.entity, shutter: cfg.shutters?.[id]?.entity, lamp: cfg.lamps?.[id]?.entity }[kind];
           if (!entity) return;
           if (kind === 'room' || kind === 'lamp') this._hass?.callService('homeassistant', 'toggle', { entity_id: entity });
           else this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: entity }, bubbles: true, composed: true }));
