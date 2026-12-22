@@ -65,7 +65,7 @@ export const WINDOWS = [
   { id: 'lazienka',  rect: [0, 301, 32, 421],        z0: 160, z1: 230, outer: 'w', depth: 19, sashes: ['lazienka'] },
   { id: 'pokoj_pd',  rect: [121.5, 912, 261.5, 944], z0: 90,  z1: 230, outer: 's', depth: 19, sashes: ['pokoj_pd_l', 'pokoj_pd_p'] },
   { id: 'kotlownia', rect: [452.5, 862, 542.5, 894], z0: 90,  z1: 210, outer: 's', depth: 19, sashes: ['kotlownia'] },
-  { id: 'kuchnia', rect: [1054, 912, 1194, 944],   z0: 90,  z1: 230, outer: 's', depth: 19, sashes: ['kuchnia_l', 'kuchnia_p'] },
+  { id: 'kuchnia', rect: [1054, 912, 1194, 944],   z0: 93,  z1: 230, outer: 's', depth: 19, sashes: ['kuchnia_l', 'kuchnia_p'] },
 ];
 
 // view: kąt, od którego zaczyna się zbliżenie (gdy z domyślnego widać głównie plecy mebli)
@@ -82,7 +82,7 @@ export const ROOMS = [
   // ścian przedpokoju y = 364.5 i y = 579. poly = dokładny obrys, gdy strefa nie jest prostokątem
   { id: 'jadalnia',     name: 'Jadalnia',     floor: 'gres', rect: [877, 364.5, 1284, 579],
     poly: [[877, 364.5], [1284, 364.5], [1284, 579], [965.5, 579], [965.5, 552], [877, 552]] },
-  { id: 'kuchnia',      name: 'Kuchnia',      floor: 'gres', rect: [965.5, 579, 1284, 912] },
+  { id: 'kuchnia',      name: 'Kuchnia',      floor: 'gres', rect: [965.5, 579, 1284, 912], view: 180 },
   { id: 'przedpokoj',   name: 'Przedpokój',   floor: 'gres', rect: [227, 392, 877, 552],
     progi: [[261.5, 364.5, 351, 392], [698, 364.5, 788, 392], [261.5, 552, 351, 579]] },
   { id: 'pokoj_pd',     name: 'Pokój',        floor: 'panel', rect: [32, 579, 351, 912], label: [292, 700] },
@@ -293,10 +293,48 @@ export const LIVING_ROOM = {
   bauble: { x: 1000, y: 176, r: 27 },                   // wielka przezroczysta bombka z reniferem przed choinką
   lamp: { x: 1080, y: 205, z: 230, power: 36, adapt: 0.008 },
 };
+// Jadalnia wg zdjęć: stół 80 x 160 krótszym bokiem do okna, na jego osi; po dwa krzesła na dłuższych bokach
+export const DINING_ROOM = {
+  walls: [
+    { n: 'w', at: 1284,  span: [426.5, 579], color: 0xc6c3c1, open: [426.5, 517, 230] },
+    { n: 'e', at: 965.5, span: [552, 579],   color: 0xc6c3c1 },
+    { n: 'n', at: 552,   span: [877, 965.5], color: 0x98a3b0, open: [877, 903.5] },
+  ],
+  table: { x: 1196, y: 471.75, l: 160, w: 80, h: 76 },
+  chairs: [1157, 1235], seat: 48,                       // seat: środek siedziska od osi stołu
+  plant: { x: 1196, y: 471.75, r: 21, h: 27, leaves: 22, blooms: 1 },
+  floorPlant: { x: 1200, y: 624, r: 42, h: 82, leaves: 34, blooms: 4 },
+  pendants: { step: 32, z: 186, power2: 0.62, power1: 0.31 },   // trzy kule wzdłuż stołu, co 32 cm
+};
+// Kuchnia wg zdjęć (ok. +-5 cm); blat jest zarazem parapetem, wierzch 94,5 cm. t: wzdłuż ściany (y dla wschodu i zachodu, x dla południa)
+export const KITCHEN = {
+  room: [965.5, 579, 1284, 912],
+  walls: [
+    { n: 'w', at: 1284,  span: [579, 912],     color: 0xc6c3c1 },
+    { n: 'e', at: 965.5, span: [579, 912],     color: 0xc6c3c1 },
+    { n: 'n', at: 912,   span: [965.5, 1284],  color: 0xc6c3c1, open: [1054, 1194, 230, 93] },
+  ],
+  depth: 60, top: 94.5, thick: 4, plinth: 10,
+  upper: { z0: 149, z1: 222, depth: 35 },
+  towerH: 230,
+  south: { doors: [39, 33, 33, 44.5, 39] },                       // od wschodu
+  east: { tower: [662, 722], hob: [767, 847], uppers: [722, 767, 847, 911.5] },
+  west: { end: 687, split: 787, sink: [772, 850], bowl: [975, 772, 1021, 816], uppers: [687, 739.5, 792, 852, 911.5] },
+  display: { rect: [1244, 627, 1283.5, 661.8], h: 222 },
+  fridge: { at: [966.5, 592, 683.2], h: 179, d: 69, split: 642.5 },   // Samsung RS50N: 91,2 x 178,9 x 73,4 z uchwytami
+  tops: {                                                          // turn: kierunek przodu w stopniach (180 = na północ)
+    airfryer: { x: 1086, y: 886, turn: 180 }, kettle: { x: 1043, y: 890, turn: 180 }, coffee: { x: 1256, y: 883, turn: 225 },
+    thermomix: { x: 1006, y: 885, turn: 135 }, soda: { x: 980, y: 859, turn: 90 },
+  },
+  blind: { rod: [1023, 1225], z: 244, span: [1045, 1204], bottom: 163 },
+  stars: [[1049, 196], [1072, 150], [1095, 199], [1118, 151], [1141, 201], [1164, 149], [1187, 197], [1210, 152]].map(([x, z], i) => [x, z, i % 2 === 1]),   // [x, środek, duża]
+  pendant: { x: 1124.75, y: 744, z: 186, a: 8, h: 50, power: 0.85 },
+  spots: { xs: [1032, 1124.75, 1217], y: 872, power: 0.42 },
+};
 // Obrazy wczytywane z prywatnego pliku użytkownika (opcja pictures); bez niego gładkie pola
 export const PICTURES = ['plakat_1', 'plakat_2', 'plakat_3', 'obraz', 'szalik', 'koszulka'];
 // Dodatkowe lampy (poza światłem pokoju)
-export const LAMPS = ['lustro_wc', 'sypialnia_2', 'sypialnia_1', 'panele_pn', 'pasek_pd', 'pasek_salon', 'pasek_rtv', 'choinka', 'domki'];
+export const LAMPS = ['lustro_wc', 'sypialnia_2', 'sypialnia_1', 'panele_pn', 'pasek_pd', 'pasek_salon', 'pasek_rtv', 'choinka', 'domki', 'jadalnia_2', 'jadalnia_1', 'kuchnia_sufit', 'kuchnia_blat', 'gwiazdy_kuchnia'];
 
 // Zewnętrze: rdzeń ganku wejściowego i stopnia [x0, y0, x1, y1, z_góry]; deski kompozytowe leżą na nim (PORCH)
 export const OUTSIDE = [[383.5, 894, 932.5, 951, -2.5], [383.5, 951, 932.5, 979, -16.5]];
@@ -353,4 +391,4 @@ export const SCONCES = [
 
 export const OUTDOOR = ['halogen_rogi', 'halogen_srodki', 'led_front', 'sople', 'taras', 'kinkiet_sypialnia', 'kinkiety_wejscie'];
 // Pomieszczenia z narysowaną lampą sufitową; w pozostałych światło włącza dotknięcie podłogi
-export const LAMP_ROOMS = ['wc', 'garderoba', 'salon', 'sypialnia', 'pokoj_pn', 'pokoj_pd', 'lazienka', 'wiatrolap', 'spizarnia'];
+export const LAMP_ROOMS = ['wc', 'garderoba', 'salon', 'jadalnia', 'kuchnia', 'sypialnia', 'pokoj_pn', 'pokoj_pd', 'lazienka', 'wiatrolap', 'spizarnia'];

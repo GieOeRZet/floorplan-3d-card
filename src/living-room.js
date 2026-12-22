@@ -7,6 +7,8 @@ import { createSoftLights } from './soft-lights.js';
 import { createBulb } from './bulb.js';
 import { createGlow, blurLeds } from './glow.js';
 import { drawScreen } from './tv.js';
+import { furnishKitchen, KITCHEN_LAMPS } from './kitchen.js';
+import { furnishDiningRoom, DINING_LAMPS } from './dining-room.js';
 
 const mean = colors => {                               // średni kolor paska jako lampa: barwa i siła 0..1
   const m = [0, 1, 2].map(k => colors.reduce((s, c) => s + c[k], 0) / colors.length), top = Math.max(...m);
@@ -15,7 +17,8 @@ const mean = colors => {                               // średni kolor paska ja
 
 export function furnishLivingRoom({ root, mat: shared, wallHeight, ambient, floors }) {
   let seed = 51; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const { group, onWall, mat, textured, add, box, cyl, rod, prism, paintWalls, respond, materials } = createKit({ root, mat: shared, wallHeight, room: 'salon' });
+  const kit = createKit({ root, mat: shared, wallHeight, room: 'salon' });
+  const { group, onWall, mat, textured, add, box, cyl, rod, prism, paintWalls, respond, materials } = kit;
   const [X0, Y0, X1] = R.room;
   const white = mat(0xf0eeea, { roughness: 0.3 }), leather = mat(0xece7dc, { roughness: 0.5 }), black = mat(0x15161a, { roughness: 0.45 });
   const chrome = mat(0xb9bcc0, { roughness: 0.25, metalness: 0.45 }), cloth = mat(0x4b4c50, { roughness: 1 });
@@ -354,6 +357,9 @@ export function furnishLivingRoom({ root, mat: shared, wallHeight, ambient, floo
     }
   }
 
+  const dining = furnishDiningRoom({ root, kit, season, wallHeight });
+  const kitchen = furnishKitchen({ root, kit, season, wallHeight });
+
   // --- światła ---
   // paski i lampki oświetlają też meble, podłogę i ściany wokół siebie
   const tree = R.tree, S = R.strip, quarter = i => (i + 0.5) / 4, sources = {
@@ -363,7 +369,7 @@ export function furnishLivingRoom({ root, mat: shared, wallHeight, ambient, floo
     domki: [C.y1 - 36, C.y0 + 18].map(y => ({ at: [X0 + 38, y, C.h + 9], reach: 22 })),
   };
   const soft = createSoftLights(root, Object.values(sources).flat(), X0 - 1);
-  for (const m of new Set([...materials(), ...floors])) soft.patch(m);
+  for (const m of new Set([...materials(), ...floors])) { soft.patch(m); dining.patch(m); kitchen.patch(m); }
   function shine(id, colors) {                         // kolory punktów danego źródła; false = zgaszone
     const ids = Object.keys(sources), first = ids.slice(0, ids.indexOf(id)).reduce((s, k) => s + sources[k].length, 0);
     soft.set(first, sources[id].map((_, i) => colors ? colors[i] : [0, 0, 0]));
@@ -371,7 +377,7 @@ export function furnishLivingRoom({ root, mat: shared, wallHeight, ambient, floo
   const ceiling = { bulb: createBulb(root, L.x, L.z, L.y), on: false, rgb: [255, 255, 255], power: 0 };
   const tvLight = { on: false, rgb: [255, 255, 255], power: 0 };
   const expose = () => {
-    const all = [ceiling, ...Object.values(strips), tvLight];
+    const all = [ceiling, ...Object.values(strips), tvLight, ...[...dining.lamps, ...kitchen.lamps].map(d => ({ ...d, power: d.level * 8 }))];
     respond(ceiling.on ? ambient.eye('salon', ceiling.power * L.adapt) : 1, bounceOf(all, 0.004), floors);
   };
   const lightStrip = (id, colors) => {                 // colors = kolory kolejnych diod; null = zgaszony
@@ -394,7 +400,9 @@ export function furnishLivingRoom({ root, mat: shared, wallHeight, ambient, floo
       expose();
     },
     setLamp(id, on, rgb, brightness = 1) {
-      if (xmas[id]) xmas[id](on);
+      if (DINING_LAMPS.includes(id)) { dining.setLamp(id, on, rgb, brightness); expose(); }
+      else if (KITCHEN_LAMPS.includes(id)) { kitchen.setLamp(id, on, rgb, brightness); expose(); }
+      else if (xmas[id]) xmas[id](on);
       else lightStrip(id, on ? Array(24).fill((rgb ?? [255, 255, 255]).map(v => v * (0.35 + 0.65 * brightness))) : null);
     },
     setLeds(id, colors) { lightStrip(id, colors); },

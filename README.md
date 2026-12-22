@@ -38,6 +38,11 @@ lamps:                 # dodatkowe lampy; efekt = pierścień wielobarwny, bez e
   pasek_rtv: { entity: light.pasek_rtv, master: light.pasek_rtv_main, live: sensor.wlvp_rtv }   # pod szafką RTV, pierwsza dioda z lewej
   choinka: { entity: light.choinka }     # choinka i domki stoją tylko w sezonie (outdoor.sople.season)
   domki: { entity: switch.domki }
+  jadalnia_2: { entity: light.jadalnia_skrajne }   # lampa 2+1 nad stołem: dwie skrajne kule razem, środkowa osobno
+  jadalnia_1: { entity: light.jadalnia_srodek }
+  kuchnia_sufit: { entity: light.kuchnia_sufit }     # lampa wisząca
+  kuchnia_blat: { entity: light.kuchnia_blat }       # trzy oprawy nad blatem przy oknie
+  gwiazdy_kuchnia: { entity: light.kuchnia_gwiazdy } # świąteczne gwiazdy w oknie, widoczne tylko w sezonie
 tv: { entity: media_player.tv, ambilight: light.tv_ambilight }          # plansza uruchomionej aplikacji i poświata na ścianie
 aquarium:              # dotknięcie akwarium otwiera okienko z tą listą
   light: light.akwarium
@@ -115,7 +120,7 @@ Obrazy (`pictures`): `plakat_1 plakat_2 plakat_3 obraz szalik koszulka`; bez pli
 Bez `live` pasek LED ma jeden kolor i jasność z encji. Bez `season` sopli nie ma.
 Bez encji: drzwi uchylone, okna zamknięte, rolety podniesione. Drzwi z czujnikiem są zamknięte, a uchylają się, gdy czujnik zgłasza otwarcie. Dotknięcie drzwi, okna lub rolety otwiera okno encji; okno bez własnej encji otwiera swoją roletę. Lampy umeblowanych pomieszczeń rzucają prawdziwe światło z cieniami, więc przez uchylone drzwi wpada ono do sąsiednich.
 
-Wykończenie: okna i rolety złoty dąb, drzwi wewnętrzne dąb arctic, wejściowe antracyt. Taras: PSK, uchylne lewe skrzydło. Umeblowane są: sypialnia (`src/bedroom.js`), oba pokoje (`src/north-room.js`, `src/south-room.js`), łazienka (`src/bathroom.js`), wiatrołap (`src/vestibule.js`), garderoba (`src/wardrobe.js`), salon (`src/living-room.js`) i WC (`src/wc.js`, `src/wc-decor.js`); wspólne klocki są w `src/room-kit.js`. Lampy sufitowe świecą razem ze światłem pokoju.
+Wykończenie: okna i rolety złoty dąb, drzwi wewnętrzne dąb arctic, wejściowe antracyt. Taras: PSK, uchylne lewe skrzydło. Umeblowane są: sypialnia (`src/bedroom.js`), oba pokoje (`src/north-room.js`, `src/south-room.js`), łazienka (`src/bathroom.js`), wiatrołap (`src/vestibule.js`), garderoba (`src/wardrobe.js`), salon (`src/living-room.js`), jadalnia (`src/dining-room.js`), kuchnia (`src/kitchen.js`) i WC (`src/wc.js`, `src/wc-decor.js`); wspólne klocki są w `src/room-kit.js`. Lampy sufitowe świecą razem ze światłem pokoju.
 Przedpokój, salon, jadalnia, kuchnia (jedna ciągła podłoga): gres drewnopodobny 20 x 120 cm, wzdłuż osi taras-kuchnia, przesunięcie 1/3 na przemian.
 Sypialnia z garderobą i oba pokoje: panele w tym samym układzie (wymiar deski przyjęty 20 x 120 cm).
 Wiatrołap ze spiżarnią: biały gres "marmur" 60 x 60 cm; kotłownia: gres "beton" 60 x 60 cm; WC: gładki biały 60 x 60 cm, łazienka: jasny gres 60 x 60 cm i ściany w płytkach 30 x 90 cm; WC: ściany w płytkach 25 x 75 cm; wszystkie fuga na fugę.

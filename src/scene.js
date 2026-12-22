@@ -21,7 +21,7 @@ import { roomAt, roomBox } from './zoom.js';
 import { SIZE, ROOMS, DOORS, DOORWAYS, WINDOWS, SLIDING_PANTRY, DOOR_H, WALL_TILES, CISTERN, ROOF, SCONCES, LAMP_ROOMS } from './plan.js';
 
 const V = THREE.Vector3;
-const LIVING = ['pasek_salon', 'pasek_rtv', 'choinka', 'domki'];
+const LIVING = ['pasek_salon', 'pasek_rtv', 'choinka', 'domki', 'jadalnia_2', 'jadalnia_1', 'kuchnia_sufit', 'kuchnia_blat', 'gwiazdy_kuchnia'];
 
 // Cięcie domu płaszczyzną: pozycja próbkowana wewnątrz trójkąta, inaczej wygładzanie zostawia na krawędziach pojedyncze piksele
 for (const k of ['clipping_planes_pars_vertex', 'clipping_planes_pars_fragment'])
@@ -588,7 +588,7 @@ export function createScene(container, opts) {
       tex.repeat.set(1, drop / 5.5);
     });
 
-    if (w.z0 > 0) {                               // parapet wewnętrzny
+    if (w.z0 > 0 && w.id !== 'kuchnia') {          // w kuchni parapetem jest blat (kitchen.js); parapet wewnętrzny
       const thick = alongX ? y1 - y0 : x1 - x0;
       boxIn(g, len + 8, 3, 14, len / 2, 1.5, thick + 2, w.id.startsWith('pokoj_') ? oakWinBox : sillMat);
     }
@@ -733,6 +733,8 @@ export function createScene(container, opts) {
   const capScene = new THREE.Scene(), capRoot = capScene.add(new THREE.Group()).children[0];
   capRoot.matrixAutoUpdate = false; capRoot.matrix.copy(root.matrixWorld);
   const caps = [0, 1, 2, 3].map(() => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, wallHeight), new THREE.MeshBasicMaterial({ color: 0x3f454d, side: THREE.DoubleSide })); m.visible = false; capRoot.add(m); return m; });
+  const slices = [[903.5, 965.5, 0, wallHeight], [877, 903.5, DOOR_H, wallHeight]].map(([x0, x1, z0, z1]) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0), caps[0].material); m.position.set((x0 + x1) / 2, (z0 + z1) / 2, 578.85); m.visible = false; capRoot.add(m); return m; });
   const nearWall = o => { const w = o.userData.wall; return w && [w[0], w[0] + 2].some(i => zoom.near[i] && Math.abs(w[1] - zoom.rect[i]) < 40); };
   const aimCuts = () => {
     const eye = root.worldToLocal(camera.position.clone()), { rect, walls } = zoom;
@@ -740,7 +742,7 @@ export function createScene(container, opts) {
     cuts.forEach((p, i) => {
       const sign = i < 2 ? -1 : 1, near = sign * ((i % 2 ? eye.z : eye.x) - rect[i]) > 0;
       // od strony widza tniemy 2 mm przed licem ściany, żeby meble zachowały plecy; po przeciwnej zostaje mur bez ostatnich 3 mm (lico sąsiada nie może leżeć na płaszczyźnie cięcia)
-      const at = rect[i] + sign * (near ? (walls[i] ? -0.2 : 0) : walls[i] && walls[i] - 0.3);
+      const at = rect[i] + sign * (near ? -0.2 : walls[i] && walls[i] - 0.3);
       zoom.near[i] = near; zoom.at[i] = at;
       p.normal.set(i % 2 ? 0 : -sign, 0, i % 2 ? -sign : 0); p.constant = sign * at;
       p.applyMatrix4(root.matrixWorld);
@@ -800,6 +802,9 @@ export function createScene(container, opts) {
       cap.position.set(i % 2 ? along : across, wallHeight / 2, i % 2 ? across : along);
       cap.visible = true;
     }
+    // jadalnia obejmuje kawałek ściany WC: przekrój po obu stronach otworu drzwi i nad nim
+    const slice = zoom.id === 'jadalnia' && zoom.near[3];
+    for (const m of slices) m.visible = slice;
     const ghost = ghosts();
     ghost.forEach(o => o.layers.set(1));
     renderer.render(scene, camera);

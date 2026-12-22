@@ -1,8 +1,9 @@
 // Punktowa lampa jednego zamkniętego pokoju liczona wprost w jego materiałach: bez mapy cieni (ich limit jest już wykorzystany)
 // i bez przeświecania przez ściany. Cień rzucają poziome prostokąty (półki): blockers = [[x0, y0, x1, y1, z], ...] w cm rzutu.
+// open: przestrzeń otwarta, światło odbite słabnie z odległością.
 import * as THREE from 'three';
 
-export function createLocalLamp(root, [x, y, z], blockers = []) {
+export function createLocalLamp(root, [x, y, z], blockers = [], { fade = 0.6, base = 0.16, open = false, near = 40 } = {}) {
   const uniforms = { uLampInv: { value: new THREE.Matrix4() }, uLampAt: { value: new THREE.Vector3(x, z, y) }, uLampColor: { value: new THREE.Color(0, 0, 0) } };
   const f = v => Number(v).toFixed(2);
   const shade = blockers.map(([x0, y0, x1, y1, h]) => `shade *= lampGap(vLampP, vec4(${f(x0)}, ${f(y0)}, ${f(x1)}, ${f(y1)}), ${f(h)});`).join('\n');
@@ -27,11 +28,11 @@ export function createLocalLamp(root, [x, y, z], blockers = []) {
           if (uLampColor.r + uLampColor.g + uLampColor.b > 0.0) {
             vec3 toLamp = uLampAt - vLampP; float far = length(toLamp), shade = 1.0;
             ${shade}
-            float facing = max(dot(mat3(uLampInv) * inverseTransformDirection(normal, viewMatrix), toLamp / far), 0.0);
-            totalEmissiveRadiance += diffuseColor.rgb * uLampColor * (0.16 + shade * facing * pow(130.0 / max(far, 40.0), 0.6));
+            float fall = pow(130.0 / max(far, ${f(near)}), ${f(fade)}), facing = max(dot(mat3(uLampInv) * inverseTransformDirection(normal, viewMatrix), toLamp / far), 0.0);
+            totalEmissiveRadiance += diffuseColor.rgb * uLampColor * (${f(base)}${open ? ' * fall' : ''} + shade * facing * fall);
           }`);
     };
-    m.customProgramCacheKey = () => key + '|lamp' + shade;
+    m.customProgramCacheKey = () => key + '|lamp' + shade + fade + open + near;
     m.needsUpdate = true;
   };
   return {

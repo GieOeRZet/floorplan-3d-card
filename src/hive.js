@@ -67,7 +67,7 @@ export function groupCell(group, states) {
     return { ...cell, sub: open ? `otwarte: ${open}` : 'zamknięte', tone: open ? (group.hold ? 'bad' : 'on') : '' };
   }
   if (climate.length) return { ...cell, sub: degrees(states[climate[0].entity]?.attributes?.current_temperature), tone: climate.some(i => states[i.entity]?.attributes?.hvac_action === 'heating') ? 'heat' : '' };
-  if (lights.length) { const on = lights.filter(i => isOn(i, states)).length; return { ...cell, sub: on ? `świeci: ${on}` : 'zgaszone', tone: on ? 'on' : '' }; }
+  if (lights.length) { const on = [...lights, ...of('switch')].filter(i => isOn(i, states)).length; return { ...cell, sub: on ? `świeci: ${on}` : 'zgaszone', tone: on ? 'on' : '' }; }
   return cell;
 }
 

@@ -52,3 +52,9 @@ test('panel nieznanych encji obejmuje menu', () => {
   const ids = usedEntities({ menu: { groups: [{ name: 'A', all: 'cover.a', items: ['cover.b', { entity: 'cover.c', name: 'x' }] }], alerts: ['cover.g'], badges: [{ entity: 'cover.g', exclude: ['light.z'], navigate: '/a/b' }], rooms: { salon: ['light.a'] } } }).map(u => u.entity);
   assert.deepEqual(ids, ['cover.a', 'cover.b', 'cover.c', 'cover.g', 'light.a']);
 });
+
+test('grupa świąteczna liczy światła i gniazdka', () => {
+  const g = { name: 'Święta', items: ['input_boolean.a', 'light.b', 'switch.c', 'switch.d'] }, on = { state: 'on' }, off = { state: 'off' };
+  assert.equal(groupCell(g, { 'input_boolean.a': on, 'light.b': on, 'switch.c': on, 'switch.d': off }).sub, 'świeci: 2');
+  assert.equal(groupCell(g, { 'input_boolean.a': on, 'light.b': off, 'switch.c': off, 'switch.d': off }).sub, 'zgaszone');
+});
