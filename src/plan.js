@@ -217,7 +217,7 @@ export const BATHROOM = {
   toilet: { y: 358, len: 53, width: 37, top: 43 },
   paper: { x: 62, y: 397 },
   rack: { rect: [34, 410, 66, 444], h: 80 },
-  shower: { rect: [33, 462, 123, 551], h: 5, glass: 195, column: 76 },
+  shower: { rect: [32.5, 461.5, 122.5, 551.5], h: 5, glass: 195, column: 76 },
   rug: [92, 316, 150, 416],
   pendants: [[128, 292], [128, 470]],
   lamp: { x: 128, y: 384, z: 200, power: 30, adapt: 0.022 },
