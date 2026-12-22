@@ -82,7 +82,19 @@ export function furnishSouthRoom({ root, mat: shared, wallHeight, ambient, floor
     const mx = x0 + 76;
     box([mx - 31, y0 + 14, mx + 31, y0 + 17], h + 5, h + 38, black, 0.8); box([mx - 30, y0 + 17, mx + 30, y0 + 17.3], h + 6.5, h + 37, mat(0x0c0d11, { roughness: 0.12 }));
     box([mx - 12, y0 + 6, mx + 12, y0 + 24], h, h + 1, dark); box([mx - 2.5, y0 + 12, mx + 2.5, y0 + 15], h + 1, h + 12, dark);
-    box([x0 + 7, y0 + 13, x0 + 42, y0 + 38], h + 3, h + 5.4, mat(0x2d2f34, { roughness: 0.4 }), 0.8); box([x0 + 9, y0 + 15, x0 + 40, y0 + 36], h, h + 3, black);
+    // otwarty laptop gamingowy 35,4 x 25,9 cm (15,6 cala) na podstawce: grafitowy, kolorowa klawiatura i listwa świetlna z przodu
+    const shell = mat(0x4a4d54, { roughness: 0.4, metalness: 0.25 }), lx = x0 + 25, ly = y0 + 15, lz = h + 2.4;
+    const neon = (t, k = 0.75) => new THREE.MeshBasicMaterial({ color: new THREE.Color().setHSL(t * 0.83, 0.9, 0.5).multiplyScalar(k) });
+    box([lx - 15, ly + 1, lx + 15, ly + 23], h, lz, black, 0.8); box([lx - 17.7, ly, lx + 17.7, ly + 25.9], lz, lz + 2.2, shell, 0.7);
+    for (let i = 0; i < 15; i++) {
+      const kx = lx - 16 + i * 2.15, glow = neon(i / 14);
+      box([kx, ly + 6.2, kx + 2.1, ly + 16.6], lz + 2.2, lz + 2.35, glow).castShadow = false;       // światło między klawiszami
+      for (let r = 0; r < 5; r++) box([kx + 0.25, ly + 6.4 + r * 2.05, kx + 1.85, ly + 8 + r * 2.05], lz + 2.35, lz + 2.7, black);
+      box([lx - 17 + i * 2.27, ly + 25.7, lx - 14.8 + i * 2.27, ly + 26.2], lz + 0.3, lz + 1, neon(i / 14, 1)).castShadow = false;
+    }
+    box([lx - 6, ly + 17.8, lx + 5, ly + 24.4], lz + 2.2, lz + 2.35, mat(0x383b41, { roughness: 0.3 }));
+    const lid = new THREE.Group(); lid.position.set(lx, lz + 2, ly + 2.4); lid.rotation.x = -0.32; group.add(lid);
+    for (const [w, t, d, z, m] of [[35.4, 23, 0.8, 0, shell], [34.6, 20.6, 0.2, 0.45, mat(0x14181f, { roughness: 0.12 })]]) add(new THREE.BoxGeometry(w, t, d), m, 0, 12, z, lid);
     box([mx - 25, y0 + 30, mx + 18, y0 + 44], h, h + 2.4, mat(0x24252a), 0.8);
     for (let r = 0; r < 4; r++) for (let i = 0; i < 14; i++) box([mx - 24 + i * 2.95, y0 + 31 + r * 3.1, mx - 21.6 + i * 2.95, y0 + 33.5 + r * 3.1], h + 2.4, h + 3, dark);
     box([x1 - 28, y0 + 27, x1 - 1, y0 + 57], h, h + 0.4, red, 0); box([x1 - 27.2, y0 + 27.8, x1 - 1.8, y0 + 56.2], h + 0.1, h + 0.6, mat(0x232126, { roughness: 1 }));
