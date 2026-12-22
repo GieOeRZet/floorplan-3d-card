@@ -381,6 +381,7 @@ export function furnishLivingRoom({ root, mat: shared, wallHeight, ambient, floo
     respond(ceiling.on ? ambient.eye('salon', ceiling.power * L.adapt) : 1, bounceOf(all, 0.004), floors);
   };
   const lightStrip = (id, colors) => {                 // colors = kolory kolejnych diod; null = zgaszony
+    if (id === 'pasek_rtv') colors &&= [...colors].reverse();      // poświata liczy od południa, a pierwsza dioda jest od strony okna
     const s = strips[id];
     s.on = !!colors;
     shine(id, colors && blurLeds(colors, 4, 0, 1, 0.14).map(c => c.map(v => v * 0.9)));

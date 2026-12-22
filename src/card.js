@@ -15,16 +15,20 @@ const NEUTRAL = [255, 253, 250];
 // żyrandol w sypialni bez własnych encji świeci razem ze światłem pokoju
 const lampEntity = (c, id) => c.lamps?.[id]?.entity ?? (id.startsWith('sypialnia_') ? c.rooms?.sypialnia?.light : undefined);
 const CHIPS = { halogen_rogi: 'Rogi', halogen_srodki: 'Środki', led_front: 'LED front', sople: 'Sople', taras: 'Taras', kinkiet_sypialnia: 'Kinkiet', kinkiety_wejscie: 'Wejście' };
+const STYLE_KEY = 'floorplan-3d-card:styl';           // wybór stylu pamięta każde urządzenie osobno
 const STRIPS = ['pasek_pd', 'pasek_salon', 'pasek_rtv'];      // paski we wnętrzu z podglądem kolorów na żywo
 
 class Floorplan3dCard extends HTMLElement {
   setConfig(config) {
     if (config.view && !['inside', 'outside'].includes(config.view)) throw new Error('view: inside albo outside');
+    if (config.style && !['normal', 'comic'].includes(config.style)) throw new Error('style: normal albo comic');
     if (config.daylight && !Number.isFinite(config.daylight.orientation)) throw new Error('daylight.orientation: azymut (stopnie), w który patrzy górna krawędź rzutu');
     // literówka albo konfiguracja nowsza niż karta w pamięci przeglądarki: pomiń wpis i pokaż go w panelu
     const checked = dropUnknown(config);
     this._config = checked.config; this._unknown = checked.unknown; this._used = usedEntities(checked.config);
     this._outside = config.view === 'outside';
+    let saved; try { saved = localStorage.getItem(STYLE_KEY); } catch { /* przeglądarka bez pamięci */ }
+    this._comic = ((config.style_switch !== false && saved) || config.style) === 'comic';
     this._zoom = null;
     this._destroy();
     if (this.isConnected) this._build();
@@ -51,6 +55,7 @@ class Floorplan3dCard extends HTMLElement {
       .bar{position:absolute;left:10px;bottom:10px;display:flex;flex-wrap:wrap;gap:6px;max-width:calc(100% - 20px)}
       .bar button{font:500 13px system-ui,sans-serif;color:#e6ebf2;background:rgba(38,45,56,.86);border:1px solid #4a5569;border-radius:16px;padding:7px 13px;cursor:pointer}
       .bar button.on{background:#e8b04a;border-color:#e8b04a;color:#1d1a12}
+      .bar button{align-self:center}
       .bar button[hidden],.room[hidden]{display:none}
       .room{align-self:center;margin-left:6px;pointer-events:none;font:600 17px system-ui,sans-serif;color:#e6ebf2;text-shadow:0 1px 4px #000}
       .bar .back{font-size:16px;padding:11px 20px;border-radius:22px}${POPUP_CSS}${PROBLEMS_CSS}${HIVE_CSS}${BADGES_CSS}
@@ -81,6 +86,12 @@ class Floorplan3dCard extends HTMLElement {
     this._backButton.className = 'back';
     this._roomTitle = bar.appendChild(Object.assign(document.createElement('div'), { className: 'room' }));
     this._viewButton = button('', () => { this._outside = !this._outside; this._showView(); });
+    this._styleButton = button('Komiks', () => {
+      this._comic = !this._comic;
+      try { localStorage.setItem(STYLE_KEY, this._comic ? 'comic' : 'normal'); } catch { /* bez pamięci: do odświeżenia strony */ }
+      this._showView();
+    });
+    this._styleButton.hidden = c.style_switch === false;
     this._chips = OUTDOOR.filter(id => c.outdoor?.[id]?.entity).map(id => [id, button(CHIPS[id], () => this._toggle(c.outdoor[id]))]);
     const warn = button(''); warn.className = 'warn'; warn.hidden = true;
     this._problems = createProblems(root.querySelector('ha-card'), warn);
@@ -176,6 +187,8 @@ class Floorplan3dCard extends HTMLElement {
 
   _showView() {
     this._scene.setOutside(this._outside);
+    this._scene.setComic(this._comic);
+    this._styleButton.classList.toggle('on', this._comic); this._styleButton.setAttribute('aria-pressed', this._comic);
     this._backButton.hidden = this._roomTitle.hidden = !this._zoom;
     this._roomTitle.textContent = this._zoom ? this._config.rooms?.[this._zoom]?.name || ROOMS.find(r => r.id === this._zoom).name : '';
     this._viewButton.hidden = !!this._zoom || this._config.view_switch === false;

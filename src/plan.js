@@ -321,7 +321,7 @@ export const LIVING_ROOM = {
   clock: { y: 186, z: 172, r: 40 },
   ac: { y0: 246, y1: 346, z0: 214, z1: 244 },
   strip: { x: 1279, y: 37, h: 200, power: 6 },          // pasek w narożniku, 5 cm od ścian, świeci w róg; pierwsza dioda na dole
-  under: { power: 4 },                                  // pasek pod szafką RTV; pierwsza dioda z lewej (patrząc na telewizor)
+  under: { power: 4 },                                  // pasek pod szafką RTV; pierwsza dioda od strony okna tarasowego
   tree: { x: 1010, y: 92, r: 50, h: 165 },
   moose: [[932, 61], [949, 73]],                        // dwa łosie na wysokich nogach, między szafką a choinką
   gift: { x: 938, y: 104, w: 21, h: 21 },

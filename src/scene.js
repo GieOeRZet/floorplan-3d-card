@@ -35,6 +35,8 @@ export async function loadPicture(url) {
   return t;
 }
 
+import { createComic } from './comic.js';
+
 export function createScene(container, opts) {
   const { wallHeight, elevation, azimuth, labels, names = {}, mirror, interactive, onTap, onZoom, orientation } = opts;
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
@@ -180,7 +182,7 @@ export function createScene(container, opts) {
              grain: ['#86837f', '#e5e3df'], fine: 380, knots: 0.55, joint: '#3b3a3b', jointPx: 4 },
   };
   const PATTERN = 240;                               // bok powtarzalnego wzoru w cm (12 x 2 deski albo 4 x 4 płytki)
-  const plankCanvas = o => {
+  const plankCanvas = (o, plain) => {
     const N = 2048, k = N / PATTERN, cv = document.createElement('canvas'); cv.width = cv.height = N;
     const g = cv.getContext('2d');
     let seed = o.seed; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -189,19 +191,19 @@ export function createScene(container, opts) {
     const t = plank.getContext('2d');
     for (let c = 0; c < 12; c++) for (let n = 0; n < 2; n++) {
       t.globalAlpha = 1; t.fillStyle = tones[Math.floor(rnd() * tones.length)]; t.fillRect(0, 0, W, L);
-      for (let i = 0; i < 9; i++) {               // miękkie, ciemniejsze i jaśniejsze smugi
+      for (let i = 0; i < (plain ? 0 : 9); i++) {               // miękkie, ciemniejsze i jaśniejsze smugi
         const x = rnd() * W, y = rnd() * L, rx = W * (0.08 + rnd() * 0.2), ry = L * (0.12 + rnd() * 0.3);
         t.save(); t.translate(x, y); t.scale(rx, ry);
         const q = t.createRadialGradient(0, 0, 0, 0, 0, 1), dark = rnd() < 0.62;
         q.addColorStop(0, `rgba(${dark ? o.dark : o.light},.22)`); q.addColorStop(1, `rgba(${dark ? o.dark : o.light},0)`);
         t.fillStyle = q; t.fillRect(-1, -1, 2, 2); t.restore();
       }
-      for (let i = 0; i < (o.fine || 170); i++) {   // drobne słoje wzdłuż płytki
+      for (let i = 0; i < (plain ? 0 : o.fine || 170); i++) {   // drobne słoje wzdłuż płytki
         const x = rnd() * W, y = rnd() * L, l = L * (0.05 + rnd() * 0.3), w = rnd() * 6 - 3;
         t.globalAlpha = 0.08 + rnd() * 0.18; t.strokeStyle = o.grain[rnd() < 0.7 ? 0 : 1]; t.lineWidth = 0.6 + rnd() * 1.1;
         t.beginPath(); t.moveTo(x, y); t.quadraticCurveTo(x + w, y + l / 2, x, y + l); t.stroke();
       }
-      if (rnd() < o.knots) {                         // sęk
+      if (!plain && rnd() < o.knots) {                         // sęk
         const x = W * (0.25 + rnd() * 0.5), y = L * (0.1 + rnd() * 0.8);
         for (let i = 4; i > 0; i--) { t.globalAlpha = 0.08; t.fillStyle = '#5d524b'; t.beginPath(); t.ellipse(x, y, i * 2.2, i * 5, 0, 0, 7); t.fill(); }
       }
@@ -223,7 +225,7 @@ export function createScene(container, opts) {
     jasny:  { seed: 13, origin: [152, 312], base: ['#d8d2c9', '#d5cfc6', '#dbd5cc'], joint: '#5a5048', jointPx: 5 },
     bialy:  { seed: 7,  origin: [872, 675.5], base: ['#e8e5e0'], joint: '#4a3a30', jointPx: 5 },
   };
-  const slabCanvas = (kind, o) => {
+  const slabCanvas = (kind, o, plain) => {
     const N = 2048, W = N / 4, cv = document.createElement('canvas'); cv.width = cv.height = N;
     const g = cv.getContext('2d');
     let seed = o.seed; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -251,7 +253,7 @@ export function createScene(container, opts) {
       const X = c * W, Y = n * W;
       g.save(); g.beginPath(); g.rect(X, Y, W, W); g.clip();
       g.fillStyle = o.base[Math.floor(rnd() * o.base.length)]; g.fillRect(X, Y, W, W);
-      if (kind === 'marmur') {
+      if (plain) { /* sama barwa i fuga */ } else if (kind === 'marmur') {
         const a = (rnd() < 0.7 ? 0.95 : 2.2) + (rnd() - 0.5) * 0.4;   // zwykle po skosie, czasem w drugą stronę
         vein(X + rnd() * W * 0.45, Y - 10, a, W * (0.8 + rnd() * 0.6), 13);
         if (rnd() < 0.75) vein(X + rnd() * W, Y + rnd() * W * 0.4, a + 0.3, W * (0.4 + rnd() * 0.5), 7);
@@ -268,8 +270,9 @@ export function createScene(container, opts) {
     for (let i = 0; i <= 4; i++) { g.fillRect(i * W - o.jointPx / 2, 0, o.jointPx, N); g.fillRect(0, i * W - o.jointPx / 2, N, o.jointPx); }
     return cv;
   };
+  const floorCanvas = (kind, plain) => PLANKS[kind] ? plankCanvas(PLANKS[kind], plain) : slabCanvas(kind, SLABS[kind], plain);
   const floorTexture = kind => {
-    const t = new THREE.CanvasTexture(PLANKS[kind] ? plankCanvas(PLANKS[kind]) : slabCanvas(kind, SLABS[kind]));
+    const t = new THREE.CanvasTexture(floorCanvas(kind));
     t.colorSpace = THREE.SRGBColorSpace;
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
     t.anisotropy = 8;
@@ -339,11 +342,13 @@ export function createScene(container, opts) {
     }
     return cv;
   };
+  const arctic = [];
   const decor = (canvas, repeat) => {
     const t = new THREE.CanvasTexture(canvas);
     t.colorSpace = THREE.SRGBColorSpace;
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
     t.repeat.set(...repeat);
+    if (canvas === arcticOak) arctic.push(t);
     return new THREE.MeshStandardMaterial({ map: t, roughness: 0.6 });
   };
   const goldenOak = grain('#b57d35', ['#8a5418', '#d29c4e', '#70420f']);
@@ -813,14 +818,15 @@ export function createScene(container, opts) {
     for (const [m, s] of saved) Object.assign(m, s);
     camera.layers.set(0);
   };
-  const draw = () => {
+  const paint = shape => {                    // shape: materiał kształtów dla stylu komiksowego zamiast kolorów
+    scene.overrideMaterial = capScene.overrideMaterial = shape ?? null;
     renderer.render(scene, camera);
-    if (!zoom || !blend) return;
+    if (!zoom || !blend) { scene.overrideMaterial = null; return; }
     aimCuts();
     const auto = renderer.shadowMap.autoUpdate;
     renderer.autoClear = false; renderer.shadowMap.autoUpdate = false;
     veil.material.uniforms.a.value = 0.74 * blend;
-    renderer.render(veilScene, camera);
+    if (!shape) renderer.render(veilScene, camera);
     renderer.clearDepth();
     renderer.clippingPlanes = cuts;
     const gone = hung.filter(o => o.visible && nearWall(o));
@@ -839,13 +845,31 @@ export function createScene(container, opts) {
     const ghost = ghosts();
     ghost.forEach(o => o.layers.set(1));
     renderer.render(scene, camera);
-    if (ghost.size) drawGhosts(ghost);
+    if (ghost.size && !shape) drawGhosts(ghost);
     ghost.forEach(o => o.layers.set(0));
     for (const o of gone) o.visible = true;
     renderer.clippingPlanes = [];
     renderer.render(capScene, camera);
     for (const c of caps) c.visible = false;
     renderer.autoClear = true; renderer.shadowMap.autoUpdate = auto;
+    scene.overrideMaterial = capScene.overrideMaterial = null;
+  };
+  let comic = null, plainOn = false;
+  const draw = () => {
+    if (!comic) return paint();
+    const half = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.position.distanceTo(controls.target);
+    comic.draw(paint, { target: tween ? target : controls.target, roofless: !outside, cm: height => 2 * half / height });
+  };
+  // czyste podłogi i drzwi, bez słojów, żył i plam; malowane dopiero przy pierwszym włączeniu stylu
+  let surfaces = null;
+  const setPlain = on => {
+    if (on === plainOn) return;
+    plainOn = on;
+    surfaces ??= [...Object.entries(textures).map(([kind, t]) => [[t], t.image, floorCanvas(kind, true)]), [arctic, arcticOak, (() => {
+      const cv = document.createElement('canvas'); cv.width = cv.height = arcticOak.width;
+      const g = cv.getContext('2d'); g.fillStyle = '#e4e4e2'; g.fillRect(0, 0, cv.width, cv.height); return cv;
+    })()]];
+    for (const [list, rich, plain] of surfaces) for (const t of list) { t.image = on ? plain : rich; t.needsUpdate = true; }
   };
 
   const controls = new OrbitControls(camera, renderer.domElement);
@@ -1037,6 +1061,13 @@ export function createScene(container, opts) {
     },
     setPicture(id, texture) { southRoom.setPicture(id, texture); render(); },
     setOutside,
+    /** Styl komiksowy: filtr na gotowym obrazie. */
+    setComic(on) {
+      if (on === !!comic) return;
+      if (on) comic = createComic({ renderer, scene, camera, wallHeight, overlays: labelSprites }); else { comic.dispose(); comic = null; }
+      renderer.setPixelRatio(Math.min(on ? Math.max(window.devicePixelRatio, 1.5) : window.devicePixelRatio, 2));      // cienkie kreski potrzebują gęstszego obrazu
+      setPlain(on); render();
+    },
     /** Zbliżenie na pomieszczenie; null = powrót do całego domu. */
     zoomTo(id) { if (!outside) flyTo(id); },
     setNight(on) { if (on !== night) { night = on; daylight(); render(); } },
@@ -1051,6 +1082,6 @@ export function createScene(container, opts) {
     setAquarium(on, brightness) { livingRoom.setAquarium(on, brightness); render(); },
     setTime(h, m) { for (const room of [livingRoom, northRoom, southRoom, bedroom]) room.setTime(h, m); render(); },
     setSeason(on) { exterior.setSeason(on); livingRoom.setSeason(on); render(); },
-    dispose() { observer.disconnect(); cancelAnimationFrame(pending); cancelAnimationFrame(pendingLight); cancelAnimationFrame(tween); controls.dispose(); renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove(); },
+    dispose() { observer.disconnect(); cancelAnimationFrame(pending); cancelAnimationFrame(pendingLight); cancelAnimationFrame(tween); controls.dispose(); comic?.dispose(); renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove(); },
   };
 }
