@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { tvApp, screenOf } from '../src/tv.js';
 import { blurLeds } from '../src/glow.js';
-import { SCONCES, WINDOWS, ROOF } from '../src/plan.js';
+import { SCONCES, WINDOWS, ROOF, GROUND_Z, PORCH, OUTSIDE, DEFAULT_WALL_H } from '../src/plan.js';
 
 test('telewizor: wyłączony, aplikacja, źródło', () => {
   assert.equal(tvApp(undefined), null);
@@ -33,4 +33,13 @@ test('kinkiety: 30 cm od okna tarasu, góra lampy równo z górą okna, całoś�
   const w = WINDOWS.find(q => q.id === 'salon'), xs = SCONCES.filter(s => s.id === 'taras').map(s => s.x);
   assert.deepEqual(xs, [w.rect[0] - 30, w.rect[2] + 30]);
   for (const s of SCONCES) { assert.equal(s.top, w.z1); assert.ok(s.top < ROOF.soffit); }
+});
+
+test('wysokości: zero = podłoga, podbitka 260 cm, cokół 28 cm = dwie deski po 14 cm', () => {
+  assert.equal(DEFAULT_WALL_H, 260);
+  assert.equal(ROOF.soffit, 260);
+  assert.equal(GROUND_Z, -28);
+  assert.deepEqual(PORCH.levels.map(l => l[2] - l[3]), [14, 14]);
+  assert.equal(PORCH.levels[0][2], 0);
+  assert.equal(OUTSIDE[0][4], 0);
 });

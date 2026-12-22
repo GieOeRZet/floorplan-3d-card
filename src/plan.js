@@ -2,9 +2,9 @@
 // x: na wschód (w prawo na rzucie), y: na południe (w dół, w stronę wejścia), z: w górę.
 
 export const SIZE = { w: 1316, d: 944 };
-export const GROUND_Z = -31;          // poziom gruntu: podest i stopień wejścia mają po jednej desce (14,5 cm) wysokości
+export const GROUND_Z = -28;          // zero = podłoga w domu; grunt niżej o dwie deski po 14 cm (podest i stopień wejścia)
 export const DOOR_H = 205;            // światło 200 + ościeżnica
-export const DEFAULT_WALL_H = 260;    // rzut nie podaje wysokości - założenie
+export const DEFAULT_WALL_H = 260;    // wysokość pomieszczeń; na zewnątrz tyle samo do podbitki
 
 // Prostokąty ścian [x0, y0, x1, y1]. Mogą się nakładać - i tak powstaje z nich JEDNA bryła.
 export const WALLS = [
@@ -284,17 +284,17 @@ export const LAMPS = ['lustro_wc', 'sypialnia_2', 'sypialnia_1', 'panele_pn', 'p
 // Zewnętrze: tylko taras i schody [x0, y0, x1, y1, z_góry]
 export const OUTSIDE = [
   // taras północny 440 x 190 + 2 stopnie po 35
-  [826, -190, 1266, 0, -2], [826, -225, 1266, -190, -11.5], [826, -260, 1266, -225, -21],
+  [826, -190, 1266, 0, 0], [826, -225, 1266, -190, -9.3], [826, -260, 1266, -225, -18.7],
   // rdzeń ganku wejściowego i stopnia; deski kompozytowe leżą na nim (PORCH)
-  [383.5, 894, 932.5, 951, -4.5], [383.5, 951, 932.5, 979, -19],
+  [383.5, 894, 932.5, 951, -2.5], [383.5, 951, 932.5, 979, -16.5],
 ];
 
 // Ganek wejściowy wg zdjęć: podest z 4 desek i stopień z 2, każdy wysoki na jedną deskę; [y0, y1, z góry, spód czoła, liczba desek]
-export const PORCH = { x: [383.5, 932.5], levels: [[894, 952, -2, -16.5, 4], [952, 981, -16.5, GROUND_Z, 2]], skirting: 8 };
+export const PORCH = { x: [383.5, 932.5], levels: [[894, 952, 0, -14, 4], [952, 981, -14, GROUND_Z, 2]], skirting: 8 };
 
 // --- z zewnątrz: dach kopertowy, podbitka, oświetlenie ---
 // over: wysięg od elewacji; soffit: spód podbitki; fascia: góra deski czołowej; pitch: spadek połaci (przekrój A-A)
-export const ROOF = { over: 60, soffit: 233, fascia: 270, pitch: 30, chimney: [551, 575, 613, 620], chimneyTop: 596 };
+export const ROOF = { over: 60, soffit: DEFAULT_WALL_H, fascia: 297, pitch: 30, chimney: [551, 575, 613, 620], chimneyTop: 596 };
 export const RECESS = { x0: 383.5, x1: 932.5, y: 894 };   // cofnięta ściana przy wejściu
 
 const spread = (a, b, n) => Array.from({ length: n }, (_, i) => a + (b - a) * i / (n - 1));

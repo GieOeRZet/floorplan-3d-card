@@ -73,7 +73,7 @@ class Floorplan3dCard extends HTMLElement {
     this._chips = OUTDOOR.filter(id => c.outdoor?.[id]?.entity).map(id => [id, button(CHIPS[id], () => this._toggle(c.outdoor[id]))]);
     try {
       this._scene = createScene(root.querySelector('.view'), {
-        wallHeight: Math.max(235, c.wall_height ?? DEFAULT_WALL_H),
+        wallHeight: Math.max(DEFAULT_WALL_H, c.wall_height ?? DEFAULT_WALL_H),
         elevation: c.elevation ?? 70,
         azimuth: c.azimuth ?? 0,
         labels: c.labels ?? true,

@@ -41,7 +41,7 @@ export function createWash(root) {
               sum += uLampCol[i] * smoothstep(0.70, 0.97, l.y) * max(dot(n, l), 0.0) / (d + 25.0);
             }
             sum *= n.y > 0.5 ? 0.4 : 1.0;          // posadzka tarasu i ganku
-            sum += vec3(0.62, 0.8, 1.0) * uIcicles * smoothstep(60.0, 225.0, vPlan.y) * (1.0 - abs(n.y));
+            sum += vec3(0.62, 0.8, 1.0) * uIcicles * smoothstep(${(ZS - 173).toFixed(1)}, ${(ZS - 8).toFixed(1)}, vPlan.y) * (1.0 - abs(n.y));
             totalEmissiveRadiance += diffuseColor.rgb * sum;
           }
           // kinkiety: miękka plama na ścianie i na deskach przed nią, widoczna też w widoku wnętrza

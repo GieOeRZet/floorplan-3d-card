@@ -643,8 +643,8 @@ export function createScene(container, opts) {
   const outsideBounds = [];
   {
     const w = SIZE.w / 2 + ROOF.over + 5, d = SIZE.d / 2 + ROOF.over + 5;
-    for (const x of [-w, w]) for (const z of [-d, d]) for (const y of [-47, 270]) outsideBounds.push(new V(x, y, z));
-    for (const x of [-190, 190]) outsideBounds.push(new V(x, 600, 0));
+    for (const x of [-w, w]) for (const z of [-d, d]) for (const y of [-47, ROOF.fascia]) outsideBounds.push(new V(x, y, z));
+    for (const x of [-190, 190]) outsideBounds.push(new V(x, 627, 0));
   }
   let outside = false, night = false;
   const target = new V(0, 0, -50);
