@@ -323,6 +323,7 @@ export const LIVING_ROOM = {
   strip: { x: 1279, y: 37, h: 200, power: 6 },          // pasek w narożniku, 5 cm od ścian, świeci w róg; pierwsza dioda na dole
   under: { power: 4 },                                  // pasek pod szafką RTV; pierwsza dioda od strony okna tarasowego
   tree: { x: 1010, y: 92, r: 50, h: 165 },
+  plant: { x: 1010, y: 92, r: 42, h: 82, leaves: 34, blooms: 4 },   // duży kwiat w miejscu choinki, poza świętami
   moose: [[932, 61], [949, 73]],                        // dwa łosie na wysokich nogach, między szafką a choinką
   gift: { x: 938, y: 104, w: 21, h: 21 },
   bauble: { x: 1000, y: 176, r: 27 },                   // wielka przezroczysta bombka z reniferem przed choinką
@@ -338,7 +339,6 @@ export const DINING_ROOM = {
   table: { x: 1196, y: 471.75, l: 160, w: 80, h: 76 },
   chairs: [1157, 1235], seat: 48,                       // seat: środek siedziska od osi stołu
   plant: { x: 1196, y: 471.75, r: 21, h: 27, leaves: 22, blooms: 1 },
-  floorPlant: { x: 1200, y: 624, r: 42, h: 82, leaves: 34, blooms: 4 },
   pendants: { step: 32, z: 186, power2: 0.62, power1: 0.31 },   // trzy kule wzdłuż stołu, co 32 cm
 };
 // Kuchnia wg zdjęć (ok. +-5 cm); blat jest zarazem parapetem, wierzch 94,5 cm. t: wzdłuż ściany (y dla wschodu i zachodu, x dla południa)

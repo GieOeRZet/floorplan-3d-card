@@ -234,7 +234,8 @@ export function furnishLivingRoom({ root, mat: shared, wallHeight, ambient, floo
 
   // --- święta: choinka, domki, skrzaty i prezenty na szafce, wysokie skrzaty przy choince, gwiazdy w oknie ---
   const season = new THREE.Group(); season.visible = false; group.add(season);
-  const xmas = {};
+  const everyday = new THREE.Group(); group.add(everyday);      // to, co w święta ustępuje ozdobom
+  const xmas = {}, xmasOn = {};
   {
     const T0 = R.tree, g = lampGroup('lamp', 'choinka', season), needles = mat(0x28483a, { roughness: 1, side: THREE.DoubleSide, flatShading: true });
     cyl(13, 10, 22, mat(0x8c1c24, { roughness: 0.6 }), T0.x, 0.4, T0.y, g); cyl(2.5, 3, 30, mat(0x5a4230), T0.x, 20, T0.y, g);
@@ -357,7 +358,7 @@ export function furnishLivingRoom({ root, mat: shared, wallHeight, ambient, floo
     }
   }
 
-  const dining = furnishDiningRoom({ root, kit, season, wallHeight });
+  const dining = furnishDiningRoom({ root, kit, season, everyday, plant: R.plant, wallHeight });
   const kitchen = furnishKitchen({ root, kit, season, wallHeight });
 
   // --- światła ---
@@ -403,7 +404,7 @@ export function furnishLivingRoom({ root, mat: shared, wallHeight, ambient, floo
     setLamp(id, on, rgb, brightness = 1) {
       if (DINING_LAMPS.includes(id)) { dining.setLamp(id, on, rgb, brightness); expose(); }
       else if (KITCHEN_LAMPS.includes(id)) { kitchen.setLamp(id, on, rgb, brightness); expose(); }
-      else if (xmas[id]) xmas[id](on);
+      else if (xmas[id]) { xmasOn[id] = on; xmas[id](on && season.visible); }
       else lightStrip(id, on ? Array(24).fill((rgb ?? [255, 255, 255]).map(v => v * (0.35 + 0.65 * brightness))) : null);
     },
     setLeds(id, colors) { lightStrip(id, colors); },
@@ -437,7 +438,7 @@ export function furnishLivingRoom({ root, mat: shared, wallHeight, ambient, floo
       tube.emissiveIntensity = k; leaf.emissiveIntensity = 0.7 * k;
       aquaGlow.show(on ? Array(8).fill([190, 235, 240].map(v => v * k)) : null);
     },
-    setSeason(on) { if (season.visible === on) return false; season.visible = on; ceiling.bulb.refresh(); return true; },
+    setSeason(on) { if (season.visible === on) return false; season.visible = on; everyday.visible = !on; for (const id in xmas) xmas[id](on && !!xmasOn[id]); ceiling.bulb.refresh(); return true; },
     setTime(hour, m) {
       const h = hour % 12 + m / 60;
       hands.m.rotation.x = m * Math.PI / 30; hands.h.rotation.x = h * Math.PI / 6;      // na ścianie zwróconej na zachód w prawo znaczy dodatni kąt

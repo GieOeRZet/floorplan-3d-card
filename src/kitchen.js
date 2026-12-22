@@ -50,6 +50,7 @@ export function furnishKitchen({ root, kit, season, wallHeight }) {
   const E = K.east, W = K.west, S = K.south, corner = Y1 - D;
   base('s', X0 + D - 2, X1 - D + 2); base('e', E.tower[1], Y1 - 0.5); base('w', W.end, W.bowl[1] - 2); base('w', W.bowl[1] - 2, W.bowl[3] + 2, 76); base('w', W.bowl[3] + 2, Y1 - 0.5);
   low(box(rect.w(W.bowl[1] - 2, W.bowl[3] + 2, 0.5, 3), 76, under, body, 0, room));       // plecy szafki za komorą zlewu
+  low(box(rect.w(W.bowl[1] - 2, W.bowl[3] + 2, D - 6, D - 2), 76, under, body, 0, room));    // i listwa przed nią, żeby szpara nad frontem nie była na wylot
   // południe: pięć drzwiczek; po bokach blendy narożne
   const doorZ = [plinth + 0.3, under - 2];
   { let x = X1 - D - S.filler; for (const w of S.doors) { low(front('s', x - w, x, ...doorZ, D)); x -= w; } for (const [a, b] of [[X1 - D - S.filler, X1 - D], [X0 + D, x]]) low(front('s', a, b, ...doorZ, D - 0.6)); }
@@ -65,7 +66,7 @@ export function furnishKitchen({ root, kit, season, wallHeight }) {
     return new THREE.ExtrudeGeometry(s, { depth: thick, bevelEnabled: false }).rotateX(Math.PI / 2).translate(0, TOP, 0);
   };
   const quad = ([a, b, c, d]) => [[a, b], [c, b], [c, d], [a, d]], back = Y1 - 0.5;
-  low(plank(slab(quad([X0 + 0.5, W.end - 1.8, X0 + over, back]), quad([B[0] + 1, B[1] + 1, B[2] - 1, B[3] - 1])), 1));
+  low(plank(slab(quad([X0 + 0.5, W.end - 1.8, X0 + over, back]), quad([B[0] - 0.4, B[1] - 0.4, B[2] + 0.4, B[3] + 0.4])), 1));      // otwór szerszy od komory, krawędź kryje zlew
   low(plank(slab(quad([X1 - over, E.tower[1], X1 - 0.5, back])), 1));
   low(plank(slab(quad([X0 + over + 0.1, Y1 - over, X1 - over - 0.1, back])), 0));
   plank(slab(quad([win.rect[0] + 0.2, back, win.rect[2] - 0.2, win.rect[3] - win.depth - 3.6])), 0);

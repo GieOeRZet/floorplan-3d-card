@@ -8,7 +8,7 @@ import { createLocalLamp } from './local-lamp.js';
 export const DINING_LAMPS = ['jadalnia_2', 'jadalnia_1'];
 
 /** kit: klocki salonu - wspólne materiały, bo to jedna otwarta przestrzeń ze wspólną przysłoną. */
-export function furnishDiningRoom({ root, kit, season, wallHeight }) {
+export function furnishDiningRoom({ root, kit, season, everyday, plant: F, wallHeight }) {
   const { mat, textured, add, box, cyl, rod, paintWalls } = kit;
   let seed = 77; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const tapped = (kind, id, parent = root) => { const g = new THREE.Group(); g.userData.tap = [kind, id]; parent.add(g); return g; };
@@ -40,7 +40,7 @@ export function furnishDiningRoom({ root, kit, season, wallHeight }) {
 
   // --- skrzydłokwiat: łukowate liście na ogonkach i białe kwiaty ---
   const green = mat(0x2f6a35, { roughness: 0.55, side: THREE.DoubleSide }), light = mat(0x4b8a3f, { roughness: 0.55, side: THREE.DoubleSide }), bloom = mat(0xf3f1e2, { roughness: 0.7, side: THREE.DoubleSide });
-  const blades = (list, material, x, z, y) => {        // wszystkie liście jednej barwy w jednej siatce
+  const blades = (list, material, x, z, y, parent) => {        // wszystkie liście jednej barwy w jednej siatce
     const pos = [], index = [], N = 9;
     for (const { a, reach, rise, sag, width, from } of list) {
       const c = Math.cos(a), s = Math.sin(a), at = t => [reach * t ** 1.25, rise * Math.sin(t * sag) / Math.sin(Math.min(sag, Math.PI / 2))];
@@ -52,23 +52,23 @@ export function furnishDiningRoom({ root, kit, season, wallHeight }) {
       }
     }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(index); g.computeVertexNormals();
-    return add(g, material, x, z, y, room);
+    return add(g, material, x, z, y, parent);
   };
-  const lily = ({ x, y, r, h: tall, leaves, blooms }, z) => {
+  const lily = ({ x, y, r, h: tall, leaves, blooms }, z, parent = room) => {
     const list = Array.from({ length: leaves }, (_, i) => {
       const k = (i + 0.5) / leaves;                    // środkowe liście stoją, zewnętrzne opadają
       return { a: i * 2.4 + rnd() * 0.3, reach: r * (0.3 + 0.7 * k) * (0.88 + rnd() * 0.12), rise: tall * (1 - 0.5 * k) * (0.88 + rnd() * 0.12), sag: 1.45 + k * 0.95, width: r * (0.27 + rnd() * 0.07), from: 0.4 };
     });
-    blades(list.filter((_, i) => i % 3), green, x, z, y); blades(list.filter((_, i) => i % 3 === 0), light, x, z, y);
-    blades(Array.from({ length: blooms }, (_, i) => ({ a: 0.6 + i * 2.3, reach: r * 0.5, rise: tall * 1.12, sag: 1.5, width: r * 0.2, from: 0.8 })), bloom, x, z, y);
+    blades(list.filter((_, i) => i % 3), green, x, z, y, parent); blades(list.filter((_, i) => i % 3 === 0), light, x, z, y, parent);
+    blades(Array.from({ length: blooms }, (_, i) => ({ a: 0.6 + i * 2.3, reach: r * 0.5, rise: tall * 1.12, sag: 1.5, width: r * 0.2, from: 0.8 })), bloom, x, z, y, parent);
   };
   {
     const P = D.plant, gold = mat(0xc9a04a, { roughness: 0.25, metalness: 0.45 });
     cyl(5.6, 5, 7.5, black, P.x, h, P.y, room); cyl(5.7, 5.6, 4, gold, P.x, h + 7.5, P.y, room);
     lily(P, h + 10);
-    const F = D.floorPlant;                            // duży, w donicy na podłodze przy kuchni
-    cyl(17, 13, 28, mat(0x8d9094, { roughness: 0.6 }), F.x, 0.4, F.y, room); cyl(15.5, 15.5, 0.6, mat(0x3a2c22, { roughness: 1 }), F.x, 28, F.y, room);
-    lily(F, 27);
+    // duży, w donicy na podłodze w salonie; w święta ustępuje choince
+    cyl(17, 13, 28, mat(0x8d9094, { roughness: 0.6 }), F.x, 0.4, F.y, everyday); cyl(15.5, 15.5, 0.6, mat(0x3a2c22, { roughness: 1 }), F.x, 28, F.y, everyday);
+    lily(F, 27, everyday);
   }
 
   // --- krzesła: czarna tapicerka z przeszyciami, białe plecy, chromowany uchwyt, noga w Z na płozie ---
