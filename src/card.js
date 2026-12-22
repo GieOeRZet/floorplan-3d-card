@@ -1,6 +1,7 @@
 import { createScene } from './scene.js';
 import { ROOMS, WINDOWS, LAMPS, OUTDOOR, DEFAULT_WALL_H } from './plan.js';
-import { OPENINGS, SHUTTERS, openingValue, shutterClosed, lampColor, seasonOn, outdoorLit, isNight } from './states.js';
+import { OPENINGS, SHUTTERS, openingValue, lampColor, seasonOn, outdoorLit, isNight } from './states.js';
+import { ShutterMotion } from './shutter.js';
 import { watchLeds, parseLeds } from './live.js';
 
 const CHIPS = { halogen_rogi: 'Rogi', halogen_srodki: 'Środki', led_front: 'LED front', sople: 'Sople' };
@@ -14,6 +15,8 @@ class Floorplan3dCard extends HTMLElement {
         if (!OPENINGS.some(o => o.id === id && o.kind === kind)) throw new Error(`Nieznane ${key}: ${id}`);
     for (const id of Object.keys(config.shutters || {}))
       if (!SHUTTERS.includes(id)) throw new Error(`Nieznana roleta: ${id}`);
+    for (const [id, s] of Object.entries(config.shutters || {}))
+      if (s.travel_time !== undefined && !(s.travel_time > 0)) throw new Error(`travel_time rolety ${id}: podaj sekundy`);
     for (const id of Object.keys(config.lamps || {}))
       if (!LAMPS.includes(id)) throw new Error(`Nieznana lampa: ${id}`);
     for (const id of Object.keys(config.outdoor || {}))
@@ -33,7 +36,10 @@ class Floorplan3dCard extends HTMLElement {
   getGridOptions() { return { columns: 'full', rows: 8 }; }
   static getStubConfig() { return {}; }
 
-  _destroy() { this._stopLive(); this._scene?.dispose(); this._scene = null; this._last = null; }
+  _destroy() {
+    cancelAnimationFrame(this._frame); this._frame = 0; this._shutters = null;
+    this._stopLive(); this._scene?.dispose(); this._scene = null; this._last = null;
+  }
 
   _build() {
     const c = this._config;
@@ -154,7 +160,27 @@ class Floorplan3dCard extends HTMLElement {
       const cfg = (o.kind === 'door' ? c.doors : c.windows)?.[o.id];
       this._scene.set(o.id, openingValue(o, cfg, states[cfg?.entity]));
     }
-    for (const id of SHUTTERS) this._scene.set(`roleta:${id}`, shutterClosed(states[c.shutters?.[id]?.entity]));
+    this._shutters ||= SHUTTERS.map(id => [id, new ShutterMotion(c.shutters?.[id]?.travel_time)]);
+    for (const [id, m] of this._shutters) m.update(states[c.shutters?.[id]?.entity], performance.now() / 1000);
+    this._moveShutters();
+  }
+
+  // Klatki tylko w czasie jazdy rolet, ok. 30 na sekundę (tablet ścienny)
+  _moveShutters() {
+    if (this._frame) return;
+    let last = 0;
+    const tick = () => {
+      const now = performance.now() / 1000;
+      if (now - last < 0.03) { this._frame = requestAnimationFrame(tick); return; }
+      last = now;
+      let moving = false;
+      for (const [id, m] of this._shutters) {
+        if (m.step(now)) moving = true;
+        if (m.drawn !== m.value) { m.drawn = m.value; this._scene.set(`roleta:${id}`, m.value); }
+      }
+      this._frame = moving ? requestAnimationFrame(tick) : 0;
+    };
+    tick();
   }
 }
 

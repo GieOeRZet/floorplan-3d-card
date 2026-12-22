@@ -27,7 +27,7 @@ windows:               # otwarte = uchył skrzydła
   salon:       { entity: binary_sensor.okno_tarasowe }
   sypialnia_l: { entity: binary_sensor.okno_sypialnia_lewe }
 shutters:              # cover z current_position (100 = podniesiona)
-  salon: { entity: cover.roleta_salon }
+  salon: { entity: cover.roleta_salon, travel_time: 26 }   # sekundy pełnego przejazdu; tempo animacji (domyślnie 20)
 lamps:                 # dodatkowe lampy; efekt = pierścień wielobarwny, bez efektu = rgb_color
   lustro_wc: { entity: light.lustro_wc }
 view: inside           # inside / outside: widok na start; przycisk w rogu karty przełącza

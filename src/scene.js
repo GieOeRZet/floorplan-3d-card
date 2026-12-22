@@ -665,7 +665,7 @@ export function createScene(container, opts) {
   renderer.domElement.addEventListener('dblclick', () => { moved = false; resize(); });
 
   return {
-    set(id, value) { movers.get(id)?.(value); wc.refreshShadows(); render(); },
+    set(id, value) { movers.get(id)?.(value); if (!id.startsWith('roleta:')) wc.refreshShadows(); render(); },
     setRoomLight(id, on, rgb = [255, 196, 110], brightness = 1) {
       const m = rooms.get(id)?.material;
       if (!m) return;
