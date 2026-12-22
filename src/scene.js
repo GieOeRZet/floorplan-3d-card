@@ -18,6 +18,7 @@ import { layTerrace } from './terrace.js';
 import { houseFaces } from './house.js';
 import { buildExterior, createWash } from './exterior.js';
 import { roomAt, roomBox } from './zoom.js';
+import { openingSpot } from './states.js';
 import { SIZE, ROOMS, DOORS, DOORWAYS, WINDOWS, SLIDING_PANTRY, DOOR_H, WALL_TILES, CISTERN, ROOF, SCONCES, LAMP_ROOMS } from './plan.js';
 
 const V = THREE.Vector3;
@@ -780,7 +781,29 @@ export function createScene(container, opts) {
     for (const [m, s] of saved) Object.assign(m, s);
     camera.layers.set(0);
   };
-  const draw = () => {
+  // --- znaczniki otwartych okien i drzwi: kropki HTML nad widokiem, pulsują bez przerysowywania sceny ---
+  const marks = new Map(), OUT = { n: [0, -1], s: [0, 1], w: [-1, 0], e: [1, 0] };
+  const placeMarks = () => {
+    if (!marks.size) return;
+    const eye = root.worldToLocal(camera.position.clone()), { clientWidth: w, clientHeight: h } = renderer.domElement;
+    for (const { el, spot: s } of marks.values()) {
+      const out = OUT[s.outer];
+      // z zewnątrz tylko te na ścianach zwróconych do widza; w zbliżeniu tylko z tego pomieszczenia
+      const shown = outside ? out && (eye.x - s.x) * out[0] + (eye.z - s.y) * out[1] > 0 : !zoom || s.room === zoom.id;
+      const p = root.localToWorld(outside ? new V(s.x, s.z, s.y) : new V(s.x, zoom ? s.z : wallHeight + 6, s.y)).project(camera);
+      el.hidden = !shown || Math.abs(p.x) > 1 || Math.abs(p.y) > 1;
+      if (!el.hidden) el.style.transform = `translate(${(p.x + 1) / 2 * w}px,${(1 - p.y) / 2 * h}px)`;
+    }
+  };
+  const setMarks = openings => {
+    const keys = openings.map(o => o.key);
+    for (const [key, m] of marks) if (!keys.includes(key)) { m.el.remove(); marks.delete(key); }
+    for (const o of openings) if (!marks.has(o.key)) marks.set(o.key, { spot: openingSpot(o), el: container.appendChild(Object.assign(document.createElement('div'), { className: 'open-mark', hidden: true })) });
+    render();
+  };
+
+  const draw = () => { drawScene(); placeMarks(); };
+  const drawScene = () => {
     renderer.render(scene, camera);
     if (!zoom || !blend) return;
     aimCuts();
@@ -993,6 +1016,8 @@ export function createScene(container, opts) {
     },
     setPicture(id, texture) { southRoom.setPicture(id, texture); render(); },
     setOutside,
+    /** Otwarte okna i drzwi (wpisy z OPENINGS) dostają pulsującą czerwoną kropkę. */
+    setMarks,
     /** Zbliżenie na pomieszczenie; null = powrót do całego domu. */
     zoomTo(id) { if (!outside) flyTo(id); },
     setNight(on) { if (on !== night) { night = on; daylight(); render(); } },

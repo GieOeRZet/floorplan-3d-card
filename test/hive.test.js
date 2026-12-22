@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { layout, withNav, cellOf, groupCell } from '../src/hive.js';
-import { chipVisible, activeMembers } from '../src/chips.js';
+import { layout, withNav, cellOf, groupCell, menuCell, openAlerts } from '../src/hive.js';
+import { OPENINGS, openingSpot } from '../src/states.js';
+import { ROOMS } from '../src/plan.js';
 import { kindOf } from '../src/popup.js';
 import { usedEntities } from '../src/problems.js';
 
@@ -30,13 +31,19 @@ test('panel: rodzaj sterowania', () => {
   assert.equal(kindOf({ entity: 'climate.a', modes: true }), 'modes'); assert.equal(kindOf({ entity: 'cover.a' }), 'cover');
   assert.equal(kindOf({ entity: 'cover.a', hold: true, modes: true }), 'gate'); assert.equal(kindOf({ entity: 'script.a', hold: true }), 'gate');
 });
-test('chipsy: alarmowe tylko poza stanem spoczynku, lista z grup zagnieżdżonych', () => {
-  const s = { 'light.g': { state: 'on', attributes: { entity_id: ['light.h', 'light.a', 'light.b'] } }, 'light.h': { state: 'on', attributes: { entity_id: ['light.c', 'light.g'] } }, 'light.a': { state: 'on' }, 'light.b': { state: 'off' }, 'light.c': { state: 'on' }, 'cover.x': { state: 'unavailable' } };
-  assert.deepEqual(activeMembers('light.g', s, ['light.a']), ['light.c']);
-  assert.ok(chipVisible({ entity: 'light.g', normal: 'off' }, s)); assert.ok(!chipVisible({ entity: 'light.b', normal: 'off' }, s));
-  assert.ok(!chipVisible({ entity: 'cover.x', normal: 'closed' }, s)); assert.ok(chipVisible({ icon: 'mdi:fan' }, s));
+test('ostrzeżenia: spokojne menu, jedna rzecz z nazwą, kilka z liczbą; brak odczytu nie alarmuje', () => {
+  const alerts = [{ entity: 'cover.g', name: 'Brama' }, { entity: 'binary_sensor.o', name: 'Okno' }, 'binary_sensor.x'];
+  const s = { 'cover.g': { state: 'closed' }, 'binary_sensor.o': { state: 'off' }, 'binary_sensor.x': { state: 'unavailable' } };
+  assert.deepEqual(menuCell(alerts, s), { label: 'Menu', icon: 'mdi:menu', tone: '' }); assert.equal(menuCell(undefined, s).tone, '');
+  s['cover.g'] = { state: 'open' }; const one = menuCell(alerts, s); assert.equal(one.label, 'Brama'); assert.equal(one.sub, 'otwarta'); assert.equal(one.tone, 'bad');
+  s['binary_sensor.o'] = { state: 'on' }; assert.equal(menuCell(alerts, s).sub, 'otwarte: 2'); assert.equal(openAlerts(alerts, s).length, 2);
 });
-test('panel nieznanych encji obejmuje menu i chipsy', () => {
-  const ids = usedEntities({ menu: { groups: [{ name: 'A', all: 'cover.a', items: ['cover.b', { entity: 'cover.c', name: 'x' }] }], rooms: { salon: ['light.a'] } }, chips: [{ entity: 'light.g', exclude: ['light.z'], navigate: '/a/b' }] }).map(u => u.entity);
-  assert.deepEqual(ids, ['cover.a', 'cover.b', 'cover.c', 'light.a', 'light.g']);
+test('znaczniki: każdy otwór ma miejsce i istniejące pomieszczenie', () => {
+  for (const o of OPENINGS) { const p = openingSpot(o); assert.ok([p.x, p.y, p.z].every(Number.isFinite), o.key); assert.ok(ROOMS.some(r => r.id === p.room), `${o.key}: ${p.room}`); if (o.kind === 'window') assert.ok(p.outer); }
+  const room = key => openingSpot(OPENINGS.find(o => o.key === key)).room;
+  assert.equal(room('okno:kuchnia_p'), 'kuchnia'); assert.equal(room('okno:salon'), 'salon'); assert.equal(room('okno:jadalnia'), 'jadalnia'); assert.equal(room('wejsciowe'), 'wiatrolap');
+});
+test('panel nieznanych encji obejmuje menu', () => {
+  const ids = usedEntities({ menu: { groups: [{ name: 'A', all: 'cover.a', items: ['cover.b', { entity: 'cover.c', name: 'x' }, { name: 'y', navigate: '/a/b' }] }], alerts: ['cover.g'], rooms: { salon: ['light.a'] } } }).map(u => u.entity);
+  assert.deepEqual(ids, ['cover.a', 'cover.b', 'cover.c', 'cover.g', 'light.a']);
 });

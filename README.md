@@ -67,13 +67,12 @@ menu:                  # plaster miodu przy prawej krawędzi
     - { name: Światła, icon: mdi:lightbulb-group-outline, off: true, items: [light.salon] }                             # off: "Zgaś te światła"
     - { name: Bramy, icon: mdi:garage-variant, hold: true, items: [cover.brama, script.furtka] }                        # hold: polecenie po sekundzie przytrzymania
     - { name: Rekuperacja, icon: mdi:fan, popup: ventilation, entity: select.reku_tryb }                                # popup: ventilation albo aquarium
+    - { name: Więcej, icon: mdi:dots-horizontal, items: [{ name: Akwarium, popup: aquarium }, { name: Serwis, icon: mdi:wrench, navigate: /pulpit/serwis }] }
+  alerts:              # gdy coś z tej listy jest otwarte: czerwony przycisk Menu, wpis na początku menu i kropka na modelu (okna i drzwi z sekcji windows, doors)
+    - { entity: cover.brama, name: Brama }
+    - { entity: binary_sensor.okno_kuchnia, name: Okno w kuchni }
   rooms:               # zawartość menu w przybliżonym pomieszczeniu; bez wpisu - grupy
     salon: [cover.salon, climate.salon, { entity: light.led, master: light.led_main }]
-chips:                 # ikony u góry; z normal widoczne tylko w innym stanie (czerwone), bez normal zawsze (szare)
-  - { entity: light.wszystkie, icon: mdi:lightbulb-group, name: Włączone światła, normal: "off", list: true, exclude: [light.akwarium] }   # lista włączonych z grupy
-  - { entity: cover.rolety, icon: mdi:window-shutter-alert, name: Rolety otwarte, normal: closed, group: Rolety }                          # otwiera grupę menu
-  - { icon: mdi:fan, name: Rekuperacja, open: ventilation }                                                                                # otwiera okienko
-  - { icon: mdi:wrench, name: Serwis, navigate: /pulpit/serwis }
 pictures_key: "..."    # klucz, gdy plik jest zaszyfrowany (tools/pack-pictures.mjs)
 room_zoom: true        # dotknięcie pomieszczenia przybliża je; false = bez zbliżania, dotyk od razu działa na lampy i drzwi
 pictures: /local/obrazy.json   # prywatne obrazy w pokoju południowym: { "plakat_1": "data:image/webp;base64,...", ... }
