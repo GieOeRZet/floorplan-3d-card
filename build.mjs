@@ -14,7 +14,7 @@ writeFileSync(process.env.FLOORPLAN_PREVIEW || 'dist/podglad.html', `<!doctype h
 nav{position:fixed;top:0;left:0;right:0;z-index:1;pointer-events:none;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:8px}
 button{pointer-events:auto;font:inherit;color:inherit;background:#2c333f;border:1px solid #465064;border-radius:8px;padding:7px 14px;cursor:pointer}
 p{margin:0;height:36px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:12px;line-height:1.2;opacity:.75}</style></head>
-<body><nav><button data-k="door">Drzwi</button><button data-k="window">Okna</button><button data-k="shutter">Rolety</button><button data-k="light">Światła</button><button data-k="outdoor">Podbitka</button><button data-k="season">Święta</button><button data-k="night">Noc</button></nav>
+<body><nav><button data-k="door">Drzwi</button><button data-k="window">Okna</button><button data-k="shutter">Rolety</button><button data-k="light">Światła</button><button data-k="outdoor">Podbitka</button><button data-k="season">Święta</button><button id="niebo"></button></nav>
 <div id="card"></div><p>Przeciągnij: obrót · kółko/szczypnięcie: zoom · dotknij pokój, aby go przybliżyć · dwuklik: reset widoku</p>
 <script>${js}</script>
 <script>
@@ -24,7 +24,7 @@ const windows = ['sypialnia_l','sypialnia_p','pokoj_pn_l','pokoj_pn_p','salon','
 const shutters = ['sypialnia','pokoj_pn','salon','jadalnia','lazienka','pokoj_pd','kotlownia','kuchnia'];
 const ids = { light: [...rooms, 'lustro_wc', 'sypialnia_2', 'sypialnia_1', 'panele_pn', 'pasek_pd'].map(i => 'light.' + i), door: doors.map(i => 'binary_sensor.drzwi_' + i),
   window: windows.map(i => 'binary_sensor.okno_' + i), shutter: shutters.map(i => 'cover.' + i),
-  outdoor: ['light.halogen_rogi', 'light.halogen_srodki', 'light.led_front', 'light.sople'], season: ['input_boolean.swieta'], night: ['input_boolean.noc'] };
+  outdoor: ['light.halogen_rogi', 'light.halogen_srodki', 'light.led_front', 'light.sople'], season: ['input_boolean.swieta'] };
 const pictures = ${process.env.FLOORPLAN_PICTURES ? readFileSync(process.env.FLOORPLAN_PICTURES, 'utf8') : 'undefined'};   // prywatne obrazy, tylko w lokalnym buildzie
 const names = ${process.env.FLOORPLAN_NAMES || '{}'};   // prywatne nazwy pokoi, tylko w lokalnym buildzie
 const q = new URLSearchParams(location.search);
@@ -51,7 +51,16 @@ window.WebSocket = FakeWled;
 ids.door.forEach(e => states[e] = { state: 'on', attributes: {} });
 ids.window.forEach(e => states[e] = { state: 'off', attributes: {} });
 ['light.sople', 'input_boolean.swieta'].forEach(e => states[e] = { state: 'on', attributes: {} });
-states['input_boolean.noc'] = { state: 'off', attributes: {} };
+// atrapa nieba: przycisk zmienia porę dnia i pogodę
+const skies = [['Zima, słońce', 180, 16.5, 'sunny'], ['Lato, słońce', 180, 63, 'sunny'], ['Pochmurno', 180, 30, 'cloudy'], ['Zachód', 240, 4, 'sunny'], ['Zmierzch, deszcz', 235, -1, 'rainy'], ['Noc', 330, -40, 'clear-night']];
+let sky = +(q.get('niebo') || 0);
+const showSky = () => {
+  const [text, azimuth, elevation, weather] = skies[sky];
+  states['sun.sun'] = { state: elevation > 0 ? 'above_horizon' : 'below_horizon', attributes: { azimuth, elevation } };
+  states['weather.dom'] = { state: weather, attributes: {} };
+  document.getElementById('niebo').textContent = 'Niebo: ' + text;
+};
+showSky();
 ids.shutter.forEach(e => states[e] = { state: 'open', attributes: { current_position: 100 } });
 const set = (e, on) => {
   if (e === 'light.sypialnia') ['light.sypialnia_2', 'light.sypialnia_1'].forEach(i => set(i, on));     // grupa
@@ -62,9 +71,9 @@ const isOn = e => e.startsWith('cover.') ? states[e].attributes.current_position
 const hass = () => ({ states: { ...states }, callService: (d, s, { entity_id }) => { set(entity_id, s === 'toggle' ? !isOn(entity_id) : s === 'turn_on'); card.hass = hass(); } });
 const map = (list, entities, key) => Object.fromEntries(list.map((i, n) => [i, { [key]: entities[n] }]));
 card.setConfig({ aspect_ratio: 'auto', elevation: +(q.get('el') || 70), azimuth: +(q.get('az') || 0), mirror: q.has('mirror'), labels: !q.has('bez-nazw'),
-  rooms: Object.fromEntries(rooms.map((i, n) => [i, { light: ids.light[n], name: names[i], color: i === 'wc' || i.startsWith('pokoj_') || i === 'lazienka' || i === 'wiatrolap' ? [255, 253, 250] : undefined }])), doors: map(doors, ids.door, 'entity'),
+  rooms: Object.fromEntries(rooms.map((i, n) => [i, { light: ids.light[n], name: names[i], color: i === 'wc' || i.startsWith('pokoj_') || i === 'lazienka' || i === 'wiatrolap' || i === 'garderoba' ? [255, 253, 250] : undefined }])), doors: map(doors, ids.door, 'entity'),
   windows: map(windows, ids.window, 'entity'), shutters: map(shutters, ids.shutter, 'entity'), lamps: { lustro_wc: { entity: 'light.lustro_wc' }, sypialnia_2: { entity: 'light.sypialnia_2' }, sypialnia_1: { entity: 'light.sypialnia_1' }, panele_pn: { entity: 'light.panele_pn', color: [255, 120, 190] }, pasek_pd: { entity: 'light.pasek_pd', live: 'sensor.wlvp', color: [150, 170, 255] } },
-  pictures, view: q.has('zewnatrz') ? 'outside' : 'inside', night: { entity: 'input_boolean.noc' },
+  pictures, view: q.has('zewnatrz') ? 'outside' : 'inside', night: { entity: 'sun.sun' }, daylight: q.has('bez-dnia') ? undefined : { orientation: ${+(process.env.FLOORPLAN_ORIENTATION || 180)}, sun: 'sun.sun', weather: 'weather.dom' },
   outdoor: { halogen_rogi: { entity: 'light.halogen_rogi' }, halogen_srodki: { entity: 'light.halogen_srodki' }, led_front: { entity: 'light.led_front', live: 'sensor.wlvp' },
     sople: { entity: 'light.sople', season: 'input_boolean.swieta' } } });
 card.addEventListener('hass-more-info', e => {
@@ -73,7 +82,8 @@ card.addEventListener('hass-more-info', e => {
   else set(id, !isOn(id));
   card.hass = hass();
 });
-for (const b of document.querySelectorAll('button')) b.onclick = () => {
+document.getElementById('niebo').onclick = () => { sky = (sky + 1) % skies.length; showSky(); card.hass = hass(); };
+for (const b of document.querySelectorAll('button[data-k]')) b.onclick = () => {
   const list = ids[b.dataset.k], on = !list.some(isOn);
   list.forEach(e => set(e, on));
   card.hass = hass();

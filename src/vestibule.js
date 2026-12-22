@@ -5,7 +5,7 @@ import { VESTIBULE as R } from './plan.js';
 import { bounceOf, canvas, createKit } from './room-kit.js';
 import { createBulb } from './bulb.js';
 
-export function furnishVestibule({ root, mat: shared, wallHeight, floor }) {
+export function furnishVestibule({ root, mat: shared, wallHeight, ambient, floor }) {
   let seed = 87; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const { mat, textured, add, box, cyl, rod, paintWalls, respond } = createKit({ root, mat: shared, wallHeight, room: 'wiatrolap' });
   const [X0, , X1, Y1] = R.room;
@@ -86,7 +86,7 @@ export function furnishVestibule({ root, mat: shared, wallHeight, floor }) {
       const power = L.power * (0.3 + 0.7 * brightness);
       bulb.set(on, rgb, power);
       opal.emissive.setRGB(...rgb.map(v => v / 255), THREE.SRGBColorSpace); opal.emissiveIntensity = on ? 0.5 + 0.5 * brightness : 0; opal.opacity = on ? 0.75 : 0.4;
-      respond(on ? 1 / (1 + power * L.adapt) : 1, bounceOf([{ on, rgb, power }], 0.005), [floor]);
+      respond(on ? ambient.eye('wiatrolap', power * L.adapt) : 1, bounceOf([{ on, rgb, power }], 0.005), [floor]);
     },
   };
 }

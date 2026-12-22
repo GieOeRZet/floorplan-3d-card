@@ -15,7 +15,7 @@ export function openingValue(o, cfg, state) {
   const s = state?.state;
   if (s === 'on' || s === 'open') return cfg?.open_angle ?? cfg?.tilt_angle ?? o.open;
   if (s === 'off' || s === 'closed') return 0;
-  return o.idle;
+  return cfg?.entity ? 0 : o.idle;            // czujnik bez odczytu: przyjmujemy, że zamknięte
 }
 
 /** 0 = roleta zwinięta, 1 = opuszczona. W HA current_position 100 = otwarta. */

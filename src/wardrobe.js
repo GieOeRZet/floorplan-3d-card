@@ -1,0 +1,48 @@
+// Garderoba wg zdjęć: szafa na wprost drzwi (lustro + biały mat) i szafa po lewej (fioletowy połysk), lampa z mlecznym kloszem.
+import * as THREE from 'three';
+import { WARDROBE as R } from './plan.js';
+import { bounceOf, createKit } from './room-kit.js';
+import { createBulb } from './bulb.js';
+
+export function furnishWardrobe({ root, mat: shared, wallHeight, floor, ambient }) {
+  const { mat, add, box, cyl, rod, paintWalls, respond } = createKit({ root, mat: shared, wallHeight, room: 'garderoba' });
+  const white = mat(0xe9e6e1, { roughness: 0.85 }), violet = mat(0x43173f, { roughness: 0.12, metalness: 0.15 });
+  const steel = mat(0xb9bcc0, { roughness: 0.3, metalness: 0.4 }), plinth = mat(0xcfcac3, { roughness: 0.8 });
+  paintWalls(R.walls);
+
+  // --- na wprost drzwi: lewe skrzydło lustro, prawe białe matowe z długim uchwytem ---
+  {
+    const { rect: [x0, y0, x1, y1], h } = R.facing, c = (y0 + y1) / 2;
+    box([x0, y0, x1 - 6, y1], 0.3, 7, plinth);
+    box([x0, y0, x1 - 2, y1], 7, h, white);
+    box([x1 - 1.8, y0 + 0.2, x1, c - 0.2], 7.4, h - 0.2, white);
+    box([x1 - 1.8, c + 0.2, x1 - 0.4, y1 - 0.2], 7.4, h - 0.2, steel);
+    box([x1 - 0.4, c + 0.5, x1, y1 - 0.5], 7.8, h - 0.6, mat(0xa9c0cb, { roughness: 0.08 }));
+    box([x1 + 1.6, c - 5, x1 + 2.8, c - 3.6], 78, 146, steel);
+    for (const z of [82, 142]) rod([x1, z, c - 4.3], [x1 + 2, z, c - 4.3], 0.5, steel);
+  }
+
+  // --- po lewej: dwa skrzydła w fioletowym połysku między białymi bokami ---
+  {
+    const { rect: [x0, y0, x1, y1], h } = R.left, c = (x0 + x1) / 2;
+    box([x0, y0 + 6, x1, y1], 0.3, 7, plinth);
+    box([x0, y0 + 2, x1, y1], 7, h, white);
+    for (const [a, b] of [[x0, x0 + 1.8], [x1 - 1.8, x1]]) box([a, y0, b, y0 + 2], 7, h, white);
+    for (const [a, b] of [[x0 + 2, c - 0.2], [c + 0.2, x1 - 2]]) box([a, y0 + 0.2, b, y0 + 2], 7.4, h - 0.2, violet);
+  }
+
+  const L = R.lamp, opal = new THREE.MeshStandardMaterial({ color: 0xf6f3ee, roughness: 0.4, emissive: 0, side: THREE.DoubleSide });
+  cyl(5, 5, 3, white, L.x, wallHeight - 4, L.y).castShadow = false;
+  rod([L.x, L.z + 24, L.y], [L.x, wallHeight - 4, L.y], 0.3, steel).castShadow = false;
+  add(new THREE.LatheGeometry([[2.2, 24], [3.6, 23], [6.4, 16], [8.4, 8], [9, 2], [8.4, 0]].map(p => new THREE.Vector2(...p)), 40), opal, L.x, L.z, L.y).castShadow = false;
+  const bulb = createBulb(root, L.x, L.z + 2, L.y);
+  return {
+    refreshShadows: bulb.refresh,
+    setCeiling(on, rgb, brightness = 1) {
+      const power = L.power * (0.3 + 0.7 * brightness);
+      bulb.set(on, rgb, power);
+      opal.emissive.setRGB(...rgb.map(v => v / 255), THREE.SRGBColorSpace); opal.emissiveIntensity = on ? 0.5 + 0.5 * brightness : 0;
+      respond(on ? ambient.eye('garderoba', power * L.adapt) : 1, bounceOf([{ on, rgb, power }], 0.005), [floor]);
+    },
+  };
+}

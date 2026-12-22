@@ -63,9 +63,9 @@ export function createKit({ root, mat: shared, wallHeight, room }) {
       return s;
     };
     const solid = (shape, a, b) => add(new THREE.ExtrudeGeometry(shape, { depth: b - a, bevelEnabled: false, curveSegments: 10 }).rotateX(Math.PI / 2), material, 0, b, 0);
-    solid(round(THREE.Shape, 0, r), z0, floor);
+    solid(round(THREE.Shape, 0.4, r), z0, floor);
     const ring = round(THREE.Shape, 0, r); ring.holes.push(round(THREE.Path, rim, Math.max(r - rim * 0.4, 1)));
-    solid(ring, floor, z1);
+    solid(ring, z0, z1);                             // płaszcz od dołu do góry w jednym kawałku, bez łączenia
   };
 
   /** Ściany: farba albo płytki (tile: materiał z userData w, h = wymiar wzoru w cm) z wycięciami na okno i drzwi, biała listwa pod sufitem, listwa przypodłogowa. */

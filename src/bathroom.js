@@ -5,7 +5,7 @@ import { BATHROOM as R } from './plan.js';
 import { bounceOf, canvas, createKit } from './room-kit.js';
 import { createBulb } from './bulb.js';
 
-export function furnishBathroom({ root, mat: shared, wallHeight, floor }) {
+export function furnishBathroom({ root, mat: shared, wallHeight, ambient, floor }) {
   let seed = 53; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const { mat, textured, add, tub, box, cyl, rod, paintWalls, respond } = createKit({ root, mat: shared, wallHeight, room: 'lazienka' });
   const [X0, Y0, X1, Y1] = R.room;
@@ -166,7 +166,7 @@ export function furnishBathroom({ root, mat: shared, wallHeight, floor }) {
       const power = L.power * (0.3 + 0.7 * brightness);
       bulb.set(on, rgb, power);
       glow.emissive.setRGB(...rgb.map(v => v / 255), THREE.SRGBColorSpace); glow.emissiveIntensity = on ? 0.4 + 0.6 * brightness : 0;
-      respond(on ? 1 / (1 + power * L.adapt) : 1, bounceOf([{ on, rgb, power }], 0.005), [floor]);
+      respond(on ? ambient.eye('lazienka', power * L.adapt) : 1, bounceOf([{ on, rgb, power }], 0.005), [floor]);
     },
   };
 }

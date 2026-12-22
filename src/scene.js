@@ -6,6 +6,9 @@ import { furnishNorthRoom } from './north-room.js';
 import { furnishSouthRoom } from './south-room.js';
 import { furnishBathroom } from './bathroom.js';
 import { furnishVestibule } from './vestibule.js';
+import { furnishWardrobe } from './wardrobe.js';
+import { createDaymap } from './daylight-shader.js';
+import { averageLevel, skyOf, spreadDaylight, sunDirection } from './daylight.js';
 import { layPorch } from './porch.js';
 import { houseFaces } from './house.js';
 import { buildExterior, createWash } from './exterior.js';
@@ -26,7 +29,7 @@ export async function loadPicture(url) {
 }
 
 export function createScene(container, opts) {
-  const { wallHeight, elevation, azimuth, labels, names = {}, mirror, interactive, onTap, onZoom } = opts;
+  const { wallHeight, elevation, azimuth, labels, names = {}, mirror, interactive, onTap, onZoom, orientation } = opts;
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
@@ -43,6 +46,8 @@ export function createScene(container, opts) {
   scene.add(world);
   const wash = createWash(root);            // światło podbitki na elewacji (działa tylko w widoku z zewnątrz)
 
+  // jasność pokoju bez lamp (1 = pełny dzień); od niej zależy, jak bardzo "oko" przymyka się po zapaleniu światła
+  const dim = {}, ambient = { eye: (id, lamp) => Math.min(1, 1 / ((dim[id] ?? 1) + lamp)) };
   const cache = new Map();
   const mat = (color, extra = {}) => {
     const key = color + JSON.stringify(extra);
@@ -156,7 +161,7 @@ export function createScene(container, opts) {
     trim.position.set(x0, h, (y0 + y1) / 2);        // listwa narożna na krawędzi półki
   }
 
-  const wc = furnishWc({ root, mat, wallHeight, surfaces: wcSurfaces });
+  const wc = furnishWc({ root, mat, wallHeight, ambient, surfaces: wcSurfaces });
 
   // --- podłogi ---
   // Deski 20 x 120 cm wzdłuż osi północ-południe (taras -> kuchnia). Rzędy przesunięte o 1/3
@@ -284,13 +289,14 @@ export function createScene(container, opts) {
     if (labels) root.add(label(names[r.id] || r.name, ...(r.label || [(x0 + x1) / 2, (y0 + y1) / 2])));
   }
 
-  const bedroom = furnishBedroom({ root, mat, wallHeight, floor: rooms.get('sypialnia').material });
-  const northRoom = furnishNorthRoom({ root, mat, wallHeight, floor: rooms.get('pokoj_pn').material });
-  const southRoom = furnishSouthRoom({ root, mat, wallHeight, floor: rooms.get('pokoj_pd').material });
-  const bathroom = furnishBathroom({ root, mat, wallHeight, floor: rooms.get('lazienka').material });
-  const vestibule = furnishVestibule({ root, mat, wallHeight, floor: rooms.get('wiatrolap').material });
+  const bedroom = furnishBedroom({ root, mat, wallHeight, ambient, floor: rooms.get('sypialnia').material });
+  const northRoom = furnishNorthRoom({ root, mat, wallHeight, ambient, floor: rooms.get('pokoj_pn').material });
+  const southRoom = furnishSouthRoom({ root, mat, wallHeight, ambient, floor: rooms.get('pokoj_pd').material });
+  const bathroom = furnishBathroom({ root, mat, wallHeight, ambient, floor: rooms.get('lazienka').material });
+  const vestibule = furnishVestibule({ root, mat, wallHeight, ambient, floor: rooms.get('wiatrolap').material });
+  const wardrobe = furnishWardrobe({ root, mat, wallHeight, ambient, floor: rooms.get('garderoba').material });
   layPorch(mesh, wash);
-  const refreshShadows = () => { wc.refreshShadows(); bedroom.refreshShadows(); northRoom.refreshShadows(); southRoom.refreshShadows(); bathroom.refreshShadows(); vestibule.refreshShadows(); };
+  const refreshShadows = () => { wc.refreshShadows(); bedroom.refreshShadows(); northRoom.refreshShadows(); southRoom.refreshShadows(); bathroom.refreshShadows(); vestibule.refreshShadows(); wardrobe.refreshShadows(); };
 
   function label(text, x, y) {
     const cv = document.createElement('canvas'), g = cv.getContext('2d');
@@ -604,6 +610,24 @@ export function createScene(container, opts) {
     if (mirror) { ceiling.scale.x = -1; ceiling.position.x *= -1; }
     ceiling.castShadow = true;
     scene.add(ceiling);
+    if (orientation !== undefined) {          // okap dachu: latem zasłania okna przed wysokim słońcem
+      const o = ROOF.over, eaves = new THREE.Shape([[-o, -o], [SIZE.w + o, -o], [SIZE.w + o, SIZE.d + o], [-o, SIZE.d + o]].map(([x, y]) => new THREE.Vector2(x, -y)));
+      eaves.holes.push(new THREE.Path(outline.map(([x, y]) => new THREE.Vector2(x, -y))));
+      const ring = new THREE.Mesh(new THREE.ShapeGeometry(eaves).rotateX(-Math.PI / 2), ceiling.material);
+      ring.position.copy(ceiling.position).setY(ROOF.soffit); ring.scale.copy(ceiling.scale);
+      ring.castShadow = true;
+      // przegroda dla słońca 4 cm pod elewacją (z otworami okien): meble przy samym murze nie łapią promieni przez ścianę
+      const pos = [];
+      for (const { dir, pts } of houseFaces(wallHeight)) {
+        const [x, y] = [0, 1].map(k => (pts[0][k] + pts[2][k]) / 2), at = [x + dir[0] * 5, y + dir[1] * 5];
+        const outer = !dir[2] && pts.some(p => p[2] > 0) && (at[0] < 0 || at[1] < 0 || at[0] > SIZE.w || at[1] > SIZE.d || (at[0] > 383.5 && at[0] < 932.5 && at[1] > 894));
+        if (outer) for (const i of [0, 1, 2, 0, 2, 3]) pos.push(pts[i][0] - dir[0] * 4, pts[i][2], pts[i][1] - dir[1] * 4);
+      }
+      const skin = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)), ceiling.material);
+      skin.position.copy(ceiling.position).setY(0); skin.scale.copy(ceiling.scale);
+      skin.castShadow = true;
+      scene.add(ring, skin);
+    }
   }
 
   // --- kamera: widok 2,5D z góry ---
@@ -693,16 +717,18 @@ export function createScene(container, opts) {
     };
     tag(root);
   }
-  // zaślepki: przekrój ściany w miejscu cięcia
-  const caps = [0, 1, 2, 3].map(() => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, wallHeight), new THREE.MeshBasicMaterial({ color: 0x3f454d, side: THREE.DoubleSide })); m.visible = false; root.add(m); return m; });
+  // zaślepki: przekrój ściany w miejscu cięcia; osobna scena, bo leżą tuż przed płaszczyzną cięcia i zakrywają krawędź farby
+  const capScene = new THREE.Scene(), capRoot = capScene.add(new THREE.Group()).children[0];
+  capRoot.matrixAutoUpdate = false; capRoot.matrix.copy(root.matrixWorld);
+  const caps = [0, 1, 2, 3].map(() => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, wallHeight), new THREE.MeshBasicMaterial({ color: 0x3f454d, side: THREE.DoubleSide })); m.visible = false; capRoot.add(m); return m; });
   const nearWall = o => { const w = o.userData.wall; return w && [w[0], w[0] + 2].some(i => zoom.near[i] && Math.abs(w[1] - zoom.rect[i]) < 40); };
   const aimCuts = () => {
     const eye = root.worldToLocal(camera.position.clone()), { rect, walls } = zoom;
     zoom.near = []; zoom.at = [];
     cuts.forEach((p, i) => {
       const sign = i < 2 ? -1 : 1, near = sign * ((i % 2 ? eye.z : eye.x) - rect[i]) > 0;
-      // od strony widza tniemy 2 mm przed licem ściany, żeby meble zachowały plecy; po przeciwnej zostaje cały mur
-      const at = rect[i] + sign * (near ? (walls[i] ? -0.2 : 0) : walls[i]);
+      // od strony widza tniemy 2 mm przed licem ściany, żeby meble zachowały plecy; po przeciwnej zostaje mur bez ostatnich 3 mm (lico sąsiada nie może leżeć na płaszczyźnie cięcia)
+      const at = rect[i] + sign * (near ? (walls[i] ? -0.2 : 0) : walls[i] && walls[i] - 0.3);
       zoom.near[i] = near; zoom.at[i] = at;
       p.normal.set(i % 2 ? 0 : -sign, 0, i % 2 ? -sign : 0); p.constant = sign * at;
       p.applyMatrix4(root.matrixWorld);
@@ -723,15 +749,17 @@ export function createScene(container, opts) {
     let used = 0;
     for (let i = 0; i < 4; i++) for (const j of [(i + 1) % 4, (i + 3) % 4]) {
       if (zoom.near[i] || !zoom.walls[i] || !zoom.near[j] || !zoom.walls[j]) continue;
-      const cap = caps[used++], out = i < 2 ? -1 : 1, across = zoom.rect[i] + out * (zoom.walls[i] - 0.8) / 2, along = zoom.at[j] + (j < 2 ? 0.02 : -0.02);
+      const cap = caps[used++], out = i < 2 ? -1 : 1, across = zoom.rect[i] + out * (zoom.walls[i] - 0.8) / 2, along = zoom.at[j] + (j < 2 ? -0.05 : 0.05);
       cap.scale.x = zoom.walls[i] + 0.8; cap.rotation.y = i % 2 ? Math.PI / 2 : 0;
       cap.position.set(i % 2 ? along : across, wallHeight / 2, i % 2 ? across : along);
       cap.visible = true;
     }
     renderer.render(scene, camera);
     for (const o of gone) o.visible = true;
+    renderer.clippingPlanes = [];
+    renderer.render(capScene, camera);
     for (const c of caps) c.visible = false;
-    renderer.clippingPlanes = []; renderer.autoClear = true; renderer.shadowMap.autoUpdate = auto;
+    renderer.autoClear = true; renderer.shadowMap.autoUpdate = auto;
   };
 
   const controls = new OrbitControls(camera, renderer.domElement);
@@ -756,7 +784,7 @@ export function createScene(container, opts) {
     zoom = id ? { id, ...roomBox(id) } : null;
     moved = false;
     fit();
-    const to = { t: target.clone(), r: dist, el: id ? ZOOM_EL : elevation, az: id ? from.az : azimuth };
+    const to = { t: target.clone(), r: dist, el: id ? ZOOM_EL : elevation, az: id ? ROOMS.find(r => r.id === id).view ?? from.az : azimuth };
     to.az = from.az + ((to.az - from.az + 540) % 360 + 360) % 360 - 180;
     zoom ??= last;                            // przy powrocie zasłona schodzi jeszcze z tego samego pokoju
     labelSprites.forEach(s => { s.visible = !id && !outside; });
@@ -774,6 +802,7 @@ export function createScene(container, opts) {
     step(start);
   };
 
+  let pendingLight = 0;
   let moved = false;                          // po obrocie przez użytkownika zmiana rozmiaru nie resetuje widoku
   controls.addEventListener('start', () => { moved = true; });
   const resize = () => {
@@ -787,7 +816,36 @@ export function createScene(container, opts) {
   };
   // --- widok z zewnątrz ---
   const exterior = buildExterior({ wash, oak: goldenOak, wallHeight });
+  // Światło z zewnątrz: mapa liczona z okien, rolet i drzwi; słońce świeci przez prawdziwe otwory.
+  const daymap = orientation === undefined ? null : createDaymap(root, wallHeight);
+  const shade = {}, gaps = {}, lights = new Map();
+  let nature = null, spread = null, stale = true;
+  if (daymap) { daymap.cover(root); daymap.cover(exterior.group); Object.assign(sun.shadow.camera, { left: -1010, right: 1010, top: 1010, bottom: -1010 }); }
+  const NIGHT = new THREE.Color(0x9db4dc), WHITE = new THREE.Color(0xffffff), GREY = new THREE.Color(0xdfe6ee), COLD = new THREE.Color(0xf0f5ff);
+  const relight = () => {
+    const { azimuth: az, elevation: el, weather } = nature, sky0 = skyOf(el, weather), u = daymap.uniforms;
+    if (stale) { spread = spreadDaylight(shade, gaps); daymap.fill(spread); stale = false; }
+    const tint = COLD.clone().lerp(GREY, weather.clouds);
+    // noc: czytelny, chłodny półmrok; w dzień ten sam poziom ma pokój z opuszczoną roletą, tylko bez granatu
+    u.uDark.value.copy(NIGHT).lerp(WHITE, sky0.dusk * 0.6).multiplyScalar(0.33);
+    u.uDayIn.value.copy(tint).multiplyScalar(sky0.day * 0.78);
+    u.uDayOut.value.copy(NIGHT).multiplyScalar(0.263 * (1 - sky0.dusk)).add(tint.multiplyScalar(sky0.day));
+    sky.intensity = 1.9; sky.color.set(0xffffff); fill.intensity = 0.75;
+    milk.emissiveIntensity = 0.32 * (0.35 + 0.65 * sky0.day);
+    if (el > -0.6) {
+      const [x, z, y] = sunDirection(az, Math.max(el, 0.5), orientation);
+      sun.position.set(mirror ? -x : x, z, y).multiplyScalar(1700);
+      sun.color.set(0xfff3e2).lerp(new THREE.Color(0xff9c52), sky0.warm ** 2); sun.intensity = 2.3 * sky0.direct;
+    } else { sun.position.set(-600, 1400, 700); sun.color.set(0xaec4ee); sun.intensity = 0.22 * (1 - sky0.dusk); }
+    for (const [id, replay] of lights) {      // zapalone lampy dopasowują się do nowej jasności otoczenia
+      const r = ROOMS.find(q => q.id === id), now = 0.33 + 0.78 * sky0.day * averageLevel(spread, r.rect);
+      if (Math.abs((dim[id] ?? 1) - now) > 0.02) { dim[id] = now; for (const f of replay.values()) f(); }
+    }
+  };
+  const remember = (room, key, f) => { if (daymap) { if (!lights.has(room)) lights.set(room, new Map()); lights.get(room).set(key, f); } f(); };
+  const LAMP_ROOM = { lustro_wc: 'wc', sypialnia_1: 'sypialnia', sypialnia_2: 'sypialnia', panele_pn: 'pokoj_pn', pasek_pd: 'pokoj_pd' };
   const daylight = () => {
+    if (nature) return relight();
     const dark = outside && night;
     sky.intensity = dark ? 0.5 : 1.9; sky.color.set(dark ? 0x9db4dc : 0xffffff);
     sun.intensity = dark ? 0.22 : 1.15; sun.color.set(dark ? 0xaec4ee : 0xfff4e6);
@@ -838,7 +896,20 @@ export function createScene(container, opts) {
   renderer.domElement.addEventListener('dblclick', () => { moved = false; resize(); });
 
   return {
-    set(id, value) { movers.get(id)?.(value); refreshShadows(); render(); },
+    set(id, value) {
+      movers.get(id)?.(value); refreshShadows();
+      if (daymap && !id.startsWith('okno:')) {
+        const roller = id.startsWith('roleta:'), door = DOORS.find(d => d.id === id);
+        if (roller) shade[id.slice(7)] = value;
+        // światło przechodzi przez szparę i mleczne szybki
+        else gaps[id] = Math.min(1, 0.015 * ((door ?? SLIDING_PANTRY).glass ?? 0) + (door ? value / 60 : value));
+        stale = true;
+        if (nature && !pendingLight) pendingLight = requestAnimationFrame(() => { pendingLight = 0; daylight(); render(); });
+      }
+      render();
+    },
+    /** Słońce i pogoda: { azimuth, elevation, weather: { clouds, wet } }. */
+    setNature(value) { if (daymap) { nature = value; daylight(); render(); } },
     setRoomLight(id, on, rgb = [255, 196, 110], brightness = 1) {
       const m = rooms.get(id)?.material;
       if (!m) return;
@@ -846,20 +917,16 @@ export function createScene(container, opts) {
       m.emissiveMap = m.map;
       const power = on ? 0.25 + 0.55 * brightness : 0;
       // te pomieszczenia mają prawdziwe źródła światła; tu zostaje tylko lekkie odbicie od podłogi
-      m.emissiveIntensity = power * (['wc', 'sypialnia', 'pokoj_pn', 'pokoj_pd', 'lazienka', 'wiatrolap'].includes(id) ? 0.08 : 1);
-      if (id === 'wc') wc.setPlafon(on, rgb, brightness);
-      if (id === 'lazienka') bathroom.setCeiling(on, rgb, brightness);
-      if (id === 'wiatrolap') vestibule.setCeiling(on, rgb, brightness);
-      if (id === 'pokoj_pd') southRoom.setCeiling(on, rgb, brightness);
-      if (id === 'pokoj_pn') northRoom.setCeiling(on, rgb, brightness);
+      m.emissiveIntensity = power * (['wc', 'garderoba', 'sypialnia', 'pokoj_pn', 'pokoj_pd', 'lazienka', 'wiatrolap'].includes(id) ? 0.08 : 1);
+      const lamp = { wc: wc.setPlafon, lazienka: bathroom.setCeiling, wiatrolap: vestibule.setCeiling, garderoba: wardrobe.setCeiling, pokoj_pd: southRoom.setCeiling, pokoj_pn: northRoom.setCeiling }[id];
+      if (lamp) remember(id, 'sufit', () => lamp(on, rgb, brightness));
       render();
     },
     // rgb = null: tryb wielobarwny
     setLamp(id, on, rgb, brightness) {
-      if (id === 'lustro_wc') wc.setLamp(on, rgb, brightness);
-      else if (BEDROOM_LAMPS.includes(id)) bedroom.setLamp(id, on, rgb, brightness);
-      else if (id === 'panele_pn') northRoom.setTiles(on, rgb, brightness);
-      else if (id === 'pasek_pd') southRoom.setStrip(on, rgb, brightness);
+      const lamp = { lustro_wc: wc.setLamp, panele_pn: northRoom.setTiles, pasek_pd: southRoom.setStrip }[id] ?? (BEDROOM_LAMPS.includes(id) && ((...a) => bedroom.setLamp(id, ...a)));
+      if (id === 'pasek_pd') { lamp(on, rgb, brightness); remember('pokoj_pd', id, southRoom.adapt); }     // ponowne ustawienie skasowałoby kolory na żywo
+      else if (lamp) remember(LAMP_ROOM[id], id, () => lamp(on, rgb, brightness));
       render();
     },
     setPicture(id, texture) { southRoom.setPicture(id, texture); render(); },
@@ -871,6 +938,6 @@ export function createScene(container, opts) {
     // rzeczywiste kolory kolejnych diod paska: 'led_front' (podbitka) albo 'pasek_pd'
     setLeds(id, colors) { (id === 'pasek_pd' ? southRoom : exterior).setLeds(colors); render(); },
     setSeason(on) { exterior.setSeason(on); render(); },
-    dispose() { observer.disconnect(); cancelAnimationFrame(pending); cancelAnimationFrame(tween); controls.dispose(); renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove(); },
+    dispose() { observer.disconnect(); cancelAnimationFrame(pending); cancelAnimationFrame(pendingLight); cancelAnimationFrame(tween); controls.dispose(); renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove(); },
   };
 }

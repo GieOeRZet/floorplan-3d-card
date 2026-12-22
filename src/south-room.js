@@ -4,7 +4,7 @@ import { SOUTH_ROOM as R } from './plan.js';
 import { bounceOf, canvas, createKit } from './room-kit.js';
 import { createBulb } from './bulb.js';
 
-export function furnishSouthRoom({ root, mat: shared, wallHeight, floor }) {
+export function furnishSouthRoom({ root, mat: shared, wallHeight, ambient, floor }) {
   let seed = 77; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const { group, mat, textured, add, box, cyl, rod, prism, picture, blind, pixelClock, starBase, paintWalls, respond } = createKit({ root, mat: shared, wallHeight, room: 'pokoj_pd' });
   const [X0, Y0, X1, Y1] = R.room;
@@ -178,7 +178,7 @@ export function furnishSouthRoom({ root, mat: shared, wallHeight, floor }) {
   };
   const expose = () => {
     const lit = [ceiling, strip].reduce((s, q) => s + (q.on ? q.power : 0), 0);
-    respond(1 / (1 + lit * L.adapt), bounceOf([ceiling, strip], 0.004), [floor]);
+    respond(lit ? ambient.eye('pokoj_pd', lit * L.adapt) : 1, bounceOf([ceiling, strip], 0.004), [floor]);
   };
   // kolory kolejnych diod jako tekstura 1 x n: wiersz 0 to dolna krawędź paska, czyli pierwsza dioda
   let leds = null;
@@ -203,6 +203,7 @@ export function furnishSouthRoom({ root, mat: shared, wallHeight, floor }) {
     },
     refreshShadows() { ceiling.bulb.refresh(); strip.bulb.refresh(); },
     setCeiling(on, rgb, brightness = 1) { apply(ceiling, glow, L.power, on, rgb, brightness); },
+    adapt: expose,
     setStrip(on, rgb, brightness = 1) { showLeds(null); apply(strip, stripMat, R.strip.power, on, rgb, brightness); },
     // rzeczywiste kolory diod (jasność jest już w kolorze); pokój oświetla ich średnia
     setLeds(colors) {

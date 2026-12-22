@@ -1,6 +1,7 @@
 import { createScene, loadPicture } from './scene.js';
 import { ROOMS, WINDOWS, LAMPS, PICTURES, OUTDOOR, DEFAULT_WALL_H } from './plan.js';
 import { OPENINGS, SHUTTERS, openingValue, shutterClosed, lampColor, seasonOn, outdoorLit, isNight } from './states.js';
+import { sunPosition, weatherOf } from './daylight.js';
 import { openPictures } from './pictures.js';
 import { watchLeds, parseLeds } from './live.js';
 
@@ -23,6 +24,7 @@ class Floorplan3dCard extends HTMLElement {
     for (const id of Object.keys(config.outdoor || {}))
       if (!OUTDOOR.includes(id)) throw new Error(`Nieznane światło zewnętrzne: ${id}`);
     if (config.view && !['inside', 'outside'].includes(config.view)) throw new Error('view: inside albo outside');
+    if (config.daylight && !Number.isFinite(config.daylight.orientation)) throw new Error('daylight.orientation: azymut (stopnie), w który patrzy górna krawędź rzutu');
     this._config = config;
     this._outside = config.view === 'outside';
     this._zoom = null;
@@ -38,7 +40,7 @@ class Floorplan3dCard extends HTMLElement {
   getGridOptions() { return { columns: 'full', rows: 8 }; }
   static getStubConfig() { return {}; }
 
-  _destroy() { this._zoom = null; this._stopLive(); this._scene?.dispose(); this._scene = null; this._last = null; }
+  _destroy() { this._zoom = null; clearInterval(this._clock); this._nature = null; this._stopLive(); this._scene?.dispose(); this._scene = null; this._last = null; }
 
   _build() {
     const c = this._config;
@@ -75,6 +77,7 @@ class Floorplan3dCard extends HTMLElement {
         labels: c.labels ?? true,
         names: Object.fromEntries(Object.entries(c.rooms || {}).map(([id, r]) => [id, r.name])),
         mirror: c.mirror ?? false,
+        orientation: c.daylight?.orientation,
         interactive: c.interactive ?? true,
         onZoom: c.room_zoom === false ? undefined : id => this._zoomTo(id),
         // pokój i lampa: przełącz światło; drzwi/okno/roleta: okno "więcej informacji" encji
@@ -97,6 +100,7 @@ class Floorplan3dCard extends HTMLElement {
       view.textContent = `Nie udało się uruchomić widoku 3D: ${e.message}`;
       return;
     }
+    if (c.daylight) this._clock = setInterval(() => this._syncNature(), 60000);
     this._sync();
     this._showView();
     this._loadPictures(this._scene);
@@ -172,8 +176,24 @@ class Floorplan3dCard extends HTMLElement {
     this._scene.setLamp(id, s?.state === 'on', color, (s?.attributes?.brightness ?? 255) / 255);
   }
 
+  // Słońce: współrzędne domu z Home Assistanta (hass.config) i bieżący czas; pogoda z encji
+  _syncNature() {
+    const d = this._config.daylight, h = this._hass;
+    if (!d || !h || !this._scene) return;
+    const place = h.config, fixed = h.states[d.sun]?.attributes;
+    const sun = Number.isFinite(place?.latitude) && !d.sun ? sunPosition(new Date(), place.latitude, place.longitude) : fixed;
+    if (!Number.isFinite(sun?.elevation)) return;
+    const next = { azimuth: sun.azimuth, elevation: sun.elevation, weather: weatherOf(h.states[d.weather]) }, last = this._nature;
+    // przerysowujemy dopiero, gdy słońce przesunie się zauważalnie
+    if (last && Math.abs(last.azimuth - next.azimuth) < 0.5 && Math.abs(last.elevation - next.elevation) < 0.15
+      && last.weather.clouds === next.weather.clouds && last.weather.wet === next.weather.wet) return;
+    this._nature = next;
+    this._scene.setNature(next);
+  }
+
   _sync() {
     if (!this._scene) return;
+    this._syncNature();
     const c = this._config, states = this._hass?.states || {};
     // odświeżaj tylko, gdy zmieniła się któraś z naszych encji
     const ids = [...Object.values(c.rooms || {}).map(r => r.light),

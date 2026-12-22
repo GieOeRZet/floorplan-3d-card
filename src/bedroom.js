@@ -5,7 +5,7 @@ import { BEDROOM as B } from './plan.js';
 import { canvas, createKit } from './room-kit.js';
 import { createBulb, createExposure } from './bulb.js';
 
-export function furnishBedroom({ root, mat: shared, wallHeight, floor }) {
+export function furnishBedroom({ root, mat: shared, wallHeight, ambient, floor }) {
   const { onWall, mat, textured, add, box, cyl, rod, cushion, paintWalls, pixelClock, materials } = createKit({ root, mat: shared, wallHeight, room: 'sypialnia' });
   let seed = 23; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const white = mat(0xf1efec, { roughness: 0.45 });
@@ -203,7 +203,7 @@ export function furnishBedroom({ root, mat: shared, wallHeight, floor }) {
       l.glow.emissive.setRGB(...rgb.map(v => v / 255), THREE.SRGBColorSpace); l.cage.emissive.copy(l.glow.emissive);
       l.glow.emissiveIntensity = on ? 1 : 0; l.cage.emissiveIntensity = on ? 0.35 : 0;
       const lit = Object.values(lamps).reduce((s, q) => s + (q.on ? q.power : 0), 0);
-      expose(1 / (1 + lit * B.chandelier.adapt));
+      expose(lit ? ambient.eye('sypialnia', lit * B.chandelier.adapt) : 1);
     },
   };
 }

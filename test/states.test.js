@@ -16,6 +16,7 @@ test('encja steruje uchyleniem', () => {
   assert.equal(openingValue(get('lazienka') && OPENINGS.find(o => o.id === 'lazienka' && o.kind === 'window'), {}, { state: 'on' }), 13);
   assert.equal(openingValue(get('salon'), { tilt_angle: 5 }, { state: 'on' }), 5);
   assert.equal(openingValue(get('wc'), {}, { state: 'unavailable' }), 15);
+  assert.equal(openingValue(get('wejsciowe'), { entity: 'binary_sensor.x' }, { state: 'unavailable' }), 0);
 });
 
 test('sypialnia ma dwa skrzydła, każde okno ma roletę', () => {

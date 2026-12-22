@@ -68,9 +68,10 @@ export const WINDOWS = [
   { id: 'kuchnia', rect: [1054, 912, 1194, 944],   z0: 90,  z1: 230, outer: 's', depth: 19, sashes: ['kuchnia_l', 'kuchnia_p'] },
 ];
 
+// view: kąt, od którego zaczyna się zbliżenie (gdy z domyślnego widać głównie plecy mebli)
 // progi: otwory drzwiowe wykończone podłogą tego pomieszczenia (wzór biegnie przez nie bez przerwy)
 export const ROOMS = [
-  { id: 'garderoba',    name: 'Garderoba',    floor: 'panel', rect: [32, 32, 217, 211.5],
+  { id: 'garderoba',    name: 'Garderoba',    floor: 'panel', rect: [32, 32, 217, 211.5], view: 125,
     progi: [[217, 37, 227, 117]] },
   { id: 'lazienka',     name: 'Łazienka',     floor: 'jasny', rect: [32, 221.5, 217, 552], label: [168, 520],
     progi: [[217, 402, 227, 492]] },
@@ -238,6 +239,19 @@ export const VESTIBULE = {
   switches: [667, 691],
   keys: { y0: 818, y1: 846, z: 152 },
   plafon: { x: 711, y: 712, r: 21, power: 32, adapt: 0.022 },
+};
+// Garderoba wg zdjęć (ok. +-10 cm): szafa na wprost drzwi i szafa po lewej; róg przy drzwiach wolny
+export const WARDROBE = {
+  room: [32, 32, 217, 211.5],
+  walls: [
+    { n: 's', at: 32,    span: [32, 217],   color: 0xb3aea7 },
+    { n: 'n', at: 211.5, span: [32, 217],   color: 0xb3aea7 },
+    { n: 'e', at: 32,    span: [32, 211.5], color: 0xb3aea7 },
+    { n: 'w', at: 217,   span: [32, 211.5], color: 0xb3aea7, open: [37, 117] },
+  ],
+  facing: { rect: [32.5, 33, 91, 133], h: 201 },
+  left: { rect: [32.5, 153, 133, 211], h: 201 },
+  lamp: { x: 146, y: 104, z: 203, power: 26, adapt: 0.02 },
 };
 // Obrazy wczytywane z prywatnego pliku użytkownika (opcja pictures); bez niego gładkie pola
 export const PICTURES = ['plakat_1', 'plakat_2', 'plakat_3', 'obraz', 'szalik', 'koszulka'];

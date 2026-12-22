@@ -9,7 +9,7 @@ const RAINBOW = Array.from({ length: 13 }, (_, i) => new THREE.Color().setHSL(i 
 const EXPOSURE = 0.62;
 const PLAFON_POWER = 34;
 
-export function furnishWc({ root, mat: shared, wallHeight, surfaces = [] }) {
+export function furnishWc({ root, mat: shared, wallHeight, ambient, surfaces = [] }) {
   // własne kopie materiałów, żeby ekspozycja WC nie zmieniała reszty domu
   const own = new Map();
   const mat = (color, extra) => {
@@ -185,7 +185,7 @@ export function furnishWc({ root, mat: shared, wallHeight, surfaces = [] }) {
   const expose = createExposure(() => [...own.values(), ...surfaces]);
   const setPlafon = (on, rgb, brightness = 1) => {
     bulb.set(on, rgb, PLAFON_POWER * (0.3 + 0.7 * brightness));
-    expose(on ? EXPOSURE : 1);
+    expose(on ? ambient.eye('wc', 1 / EXPOSURE - 1) : 1);
     opal.emissive.setRGB(...rgb.map(v => v / 255), THREE.SRGBColorSpace);
     opal.emissiveIntensity = on ? 0.6 + 0.6 * brightness : 0;
     opal.opacity = on ? 0.8 : 0.45;

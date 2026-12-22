@@ -5,7 +5,7 @@ import { NORTH_ROOM as R } from './plan.js';
 import { bounceOf, canvas, createKit } from './room-kit.js';
 import { createBulb } from './bulb.js';
 
-export function furnishNorthRoom({ root, mat: shared, wallHeight, floor }) {
+export function furnishNorthRoom({ root, mat: shared, wallHeight, ambient, floor }) {
   let seed = 41; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const { group, mat, textured, add, box, cyl, rod, cushion, picture, blind, starBase, paintWalls, respond } = createKit({ root, mat: shared, wallHeight, room: 'pokoj_pn' });
   const [X0, Y0, X1, Y1] = R.room;
@@ -225,7 +225,7 @@ export function furnishNorthRoom({ root, mat: shared, wallHeight, floor }) {
     l.bulb.set(on, rgb, l.power);
     m.emissive.setRGB(...rgb.map(v => v / 255), THREE.SRGBColorSpace); m.emissiveIntensity = on ? 0.4 + 0.6 * brightness : 0;
     const lit = [ceiling, panel].reduce((s, q) => s + (q.on ? q.power : 0), 0);
-    respond(1 / (1 + lit * R.lamp.adapt), bounceOf([ceiling, panel], 0.006), [floor]);
+    respond(lit ? ambient.eye('pokoj_pn', lit * R.lamp.adapt) : 1, bounceOf([ceiling, panel], 0.006), [floor]);
   };
   return {
     refreshShadows() { ceiling.bulb.refresh(); panel.bulb.refresh(); },
