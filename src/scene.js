@@ -116,6 +116,7 @@ export function createScene(container, opts) {
     m.userData.tap = ['room', room];
   };
   for (const w of WALL_TILES) tiledFace(w, lightTiles);
+  const topMat = darkTiles.clone();
   {
     const { room, rect: [x0, y0, x1, y1], h } = CISTERN;
     const core = mesh(new THREE.BoxGeometry(x1 - x0, h, y1 - y0), mat(0x9a9691));
@@ -124,7 +125,7 @@ export function createScene(container, opts) {
     tiledFace({ room, n: 'w', at: x0, span: [y0, y1], joint: y1 - 75, z: [0, h], zJoint: h }, darkTiles);
     tiledFace({ room, n: 's', at: y1, span: [x0, x1], joint: x0, z: [0, h], zJoint: h }, darkTiles);
     // wierzch: ta sama płytka co front; ściemniona, bo pozioma płaszczyzna łapie więcej światła
-    const topMat = darkTiles.clone(); topMat.color.setScalar(0.8);
+    topMat.color.setScalar(0.8);
     const top = new THREE.PlaneGeometry(x1 - x0, y1 - y0).rotateX(-Math.PI / 2).translate((x0 + x1) / 2, h + 0.1, (y0 + y1) / 2);
     for (let i = 0, p = top.attributes.position; i < p.count; i++)
       top.attributes.uv.setXY(i, (p.getZ(i) - (y1 - 75)) / 150, (p.getX(i) - x0 + 3) / 250);
@@ -667,8 +668,14 @@ export function createScene(container, opts) {
       if (!m) return;
       m.emissive.setRGB(rgb[0] / 255, rgb[1] / 255, rgb[2] / 255, THREE.SRGBColorSpace);
       m.emissiveMap = m.map;
-      m.emissiveIntensity = on ? 0.25 + 0.55 * brightness : 0;
-      if (id === 'wc') wc.setPlafon(on, rgb, brightness);
+      const power = on ? 0.25 + 0.55 * brightness : 0;
+      m.emissiveIntensity = power * (id === 'wc' ? 0.3 : 1);      // biała podłoga nie może się prześwietlić
+      if (id === 'wc') {
+        wc.setPlafon(on, rgb, brightness);
+        for (const t of [lightTiles, darkTiles, topMat]) {                 // światło sufitowe rozjaśnia też płytki na ścianach
+          t.emissive.copy(m.emissive); t.emissiveMap = t.map; t.emissiveIntensity = power * 0.45;
+        }
+      }
       render();
     },
     // rgb = null: tryb wielobarwny

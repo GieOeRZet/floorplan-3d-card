@@ -58,24 +58,34 @@ class Floorplan3dCard extends HTMLElement {
       // zgaszony segment WLED trzeba zapalić razem z włącznikiem głównym
       if (o.master && this._hass?.states[o.entity]?.state === 'off') this._hass.callService('homeassistant', 'turn_on', { entity_id: o.entity });
     })]);
-    this._scene = createScene(root.querySelector('.view'), {
-      wallHeight: Math.max(235, c.wall_height ?? DEFAULT_WALL_H),
-      elevation: c.elevation ?? 70,
-      azimuth: c.azimuth ?? 0,
-      labels: c.labels ?? true,
-      names: Object.fromEntries(Object.entries(c.rooms || {}).map(([id, r]) => [id, r.name])),
-      mirror: c.mirror ?? false,
-      interactive: c.interactive ?? true,
-      // pokój i lampa: przełącz światło; drzwi/okno/roleta: okno "więcej informacji" encji
-      onTap: (kind, id) => {
-        const cfg = this._config;
-        const entity = { room: cfg.rooms?.[id]?.light, door: cfg.doors?.[id]?.entity,
-          window: cfg.windows?.[id]?.entity, shutter: cfg.shutters?.[id]?.entity, lamp: cfg.lamps?.[id]?.entity }[kind];
-        if (!entity) return;
-        if (kind === 'room' || kind === 'lamp') this._hass?.callService('homeassistant', 'toggle', { entity_id: entity });
-        else this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: entity }, bubbles: true, composed: true }));
-      },
-    });
+    try {
+      this._scene = createScene(root.querySelector('.view'), {
+        wallHeight: Math.max(235, c.wall_height ?? DEFAULT_WALL_H),
+        elevation: c.elevation ?? 70,
+        azimuth: c.azimuth ?? 0,
+        labels: c.labels ?? true,
+        names: Object.fromEntries(Object.entries(c.rooms || {}).map(([id, r]) => [id, r.name])),
+        mirror: c.mirror ?? false,
+        interactive: c.interactive ?? true,
+        // pokój i lampa: przełącz światło; drzwi/okno/roleta: okno "więcej informacji" encji
+        onTap: (kind, id) => {
+          const cfg = this._config;
+          const entity = { room: cfg.rooms?.[id]?.light, door: cfg.doors?.[id]?.entity,
+            window: cfg.windows?.[id]?.entity, shutter: cfg.shutters?.[id]?.entity, lamp: cfg.lamps?.[id]?.entity }[kind];
+          if (!entity) return;
+          if (kind === 'room' || kind === 'lamp') this._hass?.callService('homeassistant', 'toggle', { entity_id: entity });
+          else this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: entity }, bubbles: true, composed: true }));
+        },
+      });
+    } catch (e) {
+      // np. przeglądarka bez WebGL: powiedz dlaczego, zamiast zostawić pusty ekran
+      console.error('floorplan-3d-card', e);
+      bar.remove();
+      const view = root.querySelector('.view');
+      view.style.cssText = 'display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box;text-align:center;color:var(--primary-text-color,#cfd6df)';
+      view.textContent = `Nie udało się uruchomić widoku 3D: ${e.message}`;
+      return;
+    }
     this._sync();
     this._showView();
   }

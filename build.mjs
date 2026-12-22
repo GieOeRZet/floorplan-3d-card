@@ -60,7 +60,7 @@ const isOn = e => e.startsWith('cover.') ? states[e].attributes.current_position
 const hass = () => ({ states: { ...states }, callService: (d, s, { entity_id }) => { set(entity_id, s === 'toggle' ? !isOn(entity_id) : s === 'turn_on'); card.hass = hass(); } });
 const map = (list, entities, key) => Object.fromEntries(list.map((i, n) => [i, { [key]: entities[n] }]));
 card.setConfig({ aspect_ratio: 'auto', elevation: +(q.get('el') || 70), azimuth: +(q.get('az') || 0), mirror: q.has('mirror'), labels: !q.has('bez-nazw'),
-  rooms: Object.fromEntries(rooms.map((i, n) => [i, { light: ids.light[n], name: names[i], color: i === 'wc' ? [255, 246, 235] : undefined }])), doors: map(doors, ids.door, 'entity'),
+  rooms: Object.fromEntries(rooms.map((i, n) => [i, { light: ids.light[n], name: names[i], color: i === 'wc' ? [255, 253, 250] : undefined }])), doors: map(doors, ids.door, 'entity'),
   windows: map(windows, ids.window, 'entity'), shutters: map(shutters, ids.shutter, 'entity'), lamps: { lustro_wc: { entity: 'light.lustro_wc' } },
   view: q.has('zewnatrz') ? 'outside' : 'inside', night: { entity: 'input_boolean.noc' },
   outdoor: { halogen_rogi: { entity: 'light.halogen_rogi' }, halogen_srodki: { entity: 'light.halogen_srodki' }, led_front: { entity: 'light.led_front', live: 'sensor.wlvp' },
