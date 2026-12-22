@@ -116,6 +116,7 @@ export const WC = {
   shelf: { rect: [920, 687, 951, 713], h: 78, trays: [10, 38, 66] },
   mirror: { x: 851, z: 171, r: 24, hook: 221, wall: 715.5 },
   plafon: { x: 884, y: 647, r: 15 },
+  wallArt: { y: 637, z: 172, w: 26, h: 28 },         // ozdoba na ścianie zachodniej, obok lustra
 };
 // Dodatkowe lampy (poza światłem pokoju)
 export const LAMPS = ['lustro_wc'];

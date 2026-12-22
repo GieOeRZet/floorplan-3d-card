@@ -36,7 +36,7 @@ Okna (skrzydła): `sypialnia_l sypialnia_p pokoj_pn_l pokoj_pn_p salon jadalnia 
 Rolety: `sypialnia pokoj_pn salon jadalnia lazienka pokoj_pd kotlownia kuchnia`.
 Bez encji: drzwi uchylone, okna zamknięte, rolety podniesione. Dotknięcie drzwi, okna lub rolety otwiera okno encji.
 
-Wykończenie: okna i rolety złoty dąb, drzwi wewnętrzne dąb arctic, wejściowe antracyt. Taras: PSK, uchylne lewe skrzydło. Bez mebli, wyjątkiem jest WC (`src/wc.js`); jego plafon świeci razem ze światłem pokoju `wc`.
+Wykończenie: okna i rolety złoty dąb, drzwi wewnętrzne dąb arctic, wejściowe antracyt. Taras: PSK, uchylne lewe skrzydło. Bez mebli, wyjątkiem jest WC (`src/wc.js`, ozdoby w `src/wc-decor.js`); jego plafon świeci razem ze światłem pokoju `wc`.
 Przedpokój, salon, jadalnia, kuchnia (jedna ciągła podłoga) i łazienka: gres drewnopodobny 20 x 120 cm, wzdłuż osi taras-kuchnia, przesunięcie 1/3 na przemian.
 Sypialnia z garderobą i oba pokoje: panele w tym samym układzie (wymiar deski przyjęty 20 x 120 cm).
 Wiatrołap ze spiżarnią: biały gres "marmur" 60 x 60 cm; kotłownia: gres "beton" 60 x 60 cm; WC: gładki biały 60 x 60 cm, ściany w płytkach 25 x 75 cm; wszystkie fuga na fugę.

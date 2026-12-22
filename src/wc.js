@@ -1,6 +1,7 @@
 // Wyposażenie WC wg zdjęć: miska podwieszana, szafka z umywalką, regał w rogu, lustro z pierścieniem RGBIC, plafon.
 import * as THREE from 'three';
 import { WC } from './plan.js';
+import { decorateWc } from './wc-decor.js';
 
 const RAINBOW = Array.from({ length: 13 }, (_, i) => new THREE.Color().setHSL(i / 12, 1, 0.55));
 
@@ -160,6 +161,7 @@ export function furnishWc({ root, mat, wallHeight }) {
     map.needsUpdate = true;
   };
   setLamp(false);
+  decorateWc({ add, box, rod, mat });
 
   // --- plafon na wysokości sufitu; półprzezroczysty, żeby nie zasłaniał wnętrza z góry ---
   const { x: px, y: py, r: pr } = WC.plafon;
