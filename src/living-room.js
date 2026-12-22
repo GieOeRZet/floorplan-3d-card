@@ -226,7 +226,7 @@ export function furnishLivingRoom({ root, mat: shared, wallHeight, ambient, floo
     for (const m of parts) m.castShadow = false;
   }
 
-  // --- święta: choinka, domki i skrzaty na szafce, gwiazdy w oknie, obrus ---
+  // --- święta: choinka, domki i skrzaty na szafce, gwiazdy w oknie ---
   const season = new THREE.Group(); season.visible = false; group.add(season);
   const xmas = {};
   {
@@ -284,13 +284,6 @@ export function furnishLivingRoom({ root, mat: shared, wallHeight, ambient, floo
       add(new THREE.ExtrudeGeometry(star, { depth: 1, bevelEnabled: true, bevelThickness: 3.5, bevelSize: 0.1, bevelOffset: -4, bevelSegments: 1 }), mat(color, { roughness: 0.9, flatShading: true }), sx, sz, Y0 + 20, hang);
       rod([sx, sz + 24, Y0 + 20.5], [sx, 228, Y0 + 20.5], 0.2, snow, hang);
     }
-    // obrus ułożony w karo, rogi zwisają za krawędź szkła
-    const { x: tx, y: ty, w, h } = R.table, geo = new THREE.PlaneGeometry(74, 74, 36, 36).rotateX(-Math.PI / 2).rotateY(Math.PI / 4), p = geo.attributes.position;
-    for (let i = 0; i < p.count; i++) for (const [get, set] of [['getX', 'setX'], ['getZ', 'setZ']]) {
-      const q = p[get](i), over = Math.abs(q) - w / 2 - 0.6;
-      if (over > 0) { p[set](i, Math.sign(q) * (w / 2 + 0.6 + over * 0.12)); p.setY(i, -over * 0.98); }
-    }
-    geo.computeVertexNormals(); add(geo, mat(0xa3182c, { roughness: 0.95, side: THREE.DoubleSide }), tx, h + 0.4, ty, season);
   }
 
   // --- światła ---

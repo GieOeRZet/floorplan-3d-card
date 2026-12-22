@@ -34,16 +34,17 @@ export function layTerrace(mesh, wash) {
     const w = bx1 - bx0, d = by1 - by0, h = z1 - z0, geo = new RoundedBoxGeometry(w, h, d, 2, r), { position: p, normal: n, uv } = geo.attributes;
     const tone = Math.floor(rnd() * TONES), off = rnd();
     for (let i = 0; i < p.count; i++) {
-      const top = n.getY(i) > 0.9 && d > 5, t = top ? 0.02 + (p.getZ(i) / d + 0.5) * 0.46 : 0.6 + (p.getY(i) / h + 0.5) * 0.3;
+      const deck = d > 5 && w > 5, ribbed = deck ? n.getY(i) > 0.9 : Math.abs(n.getY(i)) < 0.5;      // opaska: ryfle na zewnątrz
+      const t = ribbed ? 0.02 + (deck ? p.getZ(i) / d + 0.5 : p.getY(i) / h + 0.5) * 0.46 : 0.6 + (p.getY(i) / h + 0.5) * 0.3;
       uv.setXY(i, (w > d ? p.getX(i) : p.getZ(i)) / 200 + off, 1 - (tone + t) / TONES);
     }
     parts.push(geo.translate((bx0 + bx1) / 2, (z0 + z1) / 2, (by0 + by1) / 2));
   };
   TERRACE_ROWS.forEach(([a, b]) => board(x0, a, T.top - T.thick, x1, b, T.top));
-  // obudowa boków do gruntu, cofnięta pod deski
-  const front = TERRACE_ROWS.at(-1)[0], z = T.top - T.thick - 0.2;
-  board(x0 + 1, front + 1, GROUND_Z, x1 - 1, front + 3.5, z);
-  for (const x of [x0 + 1, x1 - 3.5]) board(x, front + 3.5, GROUND_Z, x + 2.5, -0.5, z);
+  // opaska z jednej deski na całą wysokość, równo z wierzchem; zakrywa końce desek
+  const front = TERRACE_ROWS.at(-1)[0], g = T.gap, k = T.thick;
+  board(x0 - g - k, front - g - k, GROUND_Z, x1 + g + k, front - g, T.top);
+  for (const x of [x0 - g - k, x1 + g]) board(x, front - g, GROUND_Z, x + k, -0.2, T.top);
   mesh(mergeGeometries(parts), wood);
-  mesh(new THREE.BoxGeometry(len - 8, 1, -front - 5), under).position.set((x0 + x1) / 2, z - 3, front / 2);
+  mesh(new THREE.BoxGeometry(len + 2 * g, 1, g - front), under).position.set((x0 + x1) / 2, T.top - k - 3, (front - g) / 2);
 }

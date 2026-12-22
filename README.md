@@ -90,7 +90,7 @@ Skrzydła wewnętrzne mają 5 pasków: `glass` w `src/plan.js` mówi, ile z nich
 
 ## Założenia (rzut ich nie podaje)
 Sufit jest niewidoczny, ale zatrzymuje słońce: światło dzienne wpada tylko przez okna.
-Zero to podłoga w domu: ściany i podbitka na zewnątrz 260 cm, grunt 28 cm niżej. Ganek (`src/porch.js`): podest z 4 desek i stopień z 2, każdy wysoki na jedną deskę 14 cm. Taras (`src/terrace.js`): 4 x 4 m, 5 cm poniżej podłogi, okno tarasowe na środku, całe ryflowane deski 14 cm wzdłuż domu co 5 mm.
+Zero to podłoga w domu: ściany i podbitka na zewnątrz 260 cm, grunt 28 cm niżej. Ganek (`src/porch.js`): podest z 4 desek i stopień z 2, każdy wysoki na jedną deskę 14 cm. Taras (`src/terrace.js`): 4 x 4 m, wysoki na jedną deskę (14 cm nad gruntem), okno tarasowe na środku, całe ryflowane deski 14 cm wzdłuż domu co 5 mm, dookoła opaska z deski.
 Salon: opis na rzucie 422 cm, rysunek (i suma 1316) daje 407 cm - przyjęto rysunek.
 Z zewnątrz (`src/exterior.js`): dach kopertowy 30° (przekrój A-A), okap 60 cm, spód podbitki 233 cm nad podłogą;
 komin antracytowy. Pominięto okna dachowe, rynny, donice i zieleń.

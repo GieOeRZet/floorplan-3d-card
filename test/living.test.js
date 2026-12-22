@@ -41,7 +41,7 @@ test('wysokości: zero = podłoga, podbitka 260 cm, cokół 28 cm = dwie deski p
   assert.equal(GROUND_Z, -28);
   assert.deepEqual(PORCH.levels.map(l => l[2] - l[3]), [14, 14]);
   assert.equal(PORCH.levels[0][2], 0);
-  assert.equal(TERRACE.top, -5);
+  assert.equal(TERRACE.top - GROUND_Z, 14);
 });
 
 test('taras: 4 m szerokości, okno na środku, całe deski 14 cm z odstępem 5 mm', () => {
@@ -52,7 +52,7 @@ test('taras: 4 m szerokości, okno na środku, całe deski 14 cm z odstępem 5 m
     assert.ok(Math.abs(b - a - 14) < 1e-9);
     if (i) assert.ok(Math.abs(TERRACE_ROWS[i - 1][0] - b - 0.5) < 1e-9);
   });
-  assert.ok(-TERRACE_ROWS.at(-1)[0] <= 400 && -TERRACE_ROWS.at(-1)[0] > 385);
+  assert.equal(TERRACE_ROWS.length, 27);
 });
 
 test('stolik 80 x 80 na środku dywanu 100 cm, po 20 cm od obu ramion sofy', () => {
