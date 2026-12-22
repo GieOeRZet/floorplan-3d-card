@@ -15,7 +15,7 @@ export function createWash(root) {
     uLampPos: { value: LAMPS.map(l => new THREE.Vector3(l.x, ZS, l.y)) },
     uLampCol: { value: LAMPS.map(() => new THREE.Color(0, 0, 0)) },
     uIcicles: { value: 0 },
-    uSconcePos: { value: SCONCES.map(s => new THREE.Vector3(s.x, s.top - 7.5, s.y + s.dir * 16)) },
+    uSconcePos: { value: SCONCES.map(s => new THREE.Vector4(s.x, s.top - 22.1, s.y, s.dir)) },      // spód lampy przy ścianie i strona, w którą świeci
     uSconceCol: { value: SCONCES.map(() => new THREE.Color(0, 0, 0)) },
   };
   const apply = material => {
@@ -29,7 +29,7 @@ export function createWash(root) {
       s.fragmentShader = s.fragmentShader
         .replace('#include <common>', `#include <common>
           uniform float uOutside, uIcicles; uniform vec3 uLampPos[${N}]; uniform vec3 uLampCol[${N}];
-          uniform vec3 uSconcePos[${SCONCES.length}]; uniform vec3 uSconceCol[${SCONCES.length}];
+          uniform vec4 uSconcePos[${SCONCES.length}]; uniform vec3 uSconceCol[${SCONCES.length}];
           varying vec3 vPlan; varying vec3 vPlanN;`)
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
           bool inRecess = vPlan.x > ${(RECESS.x0 - 1).toFixed(1)} && vPlan.x < ${(RECESS.x1 + 1).toFixed(1)} && vPlan.z > ${(RECESS.y - 20).toFixed(1)};
@@ -44,12 +44,17 @@ export function createWash(root) {
             sum += vec3(0.62, 0.8, 1.0) * uIcicles * smoothstep(${(ZS - 173).toFixed(1)}, ${(ZS - 8).toFixed(1)}, vPlan.y) * (1.0 - abs(n.y));
             totalEmissiveRadiance += diffuseColor.rgb * sum;
           }
-          // kinkiety: miękka plama na ścianie i na deskach przed nią, widoczna też w widoku wnętrza
+          // kinkiety: świeci tylko mleczny klosz - licem do przodu i w dół, brzegami słabiej na boki; tył i górę zasłania korpus
           if (outer && vPlan.y < ${ZS.toFixed(1)}) {
             vec3 n = normalize(vPlanN);
             for (int i = 0; i < ${SCONCES.length}; i++) {
-              vec3 l = uSconcePos[i] - vPlan; float d = length(l) + 0.001;
-              totalEmissiveRadiance += diffuseColor.rgb * uSconceCol[i] * max(dot(n, l / d), 0.0) / (d + 25.0) / (1.0 + d * d / 32000.0);
+              vec4 s = uSconcePos[i];
+              for (int k = 0; k < 2; k++) {        // dolna, prawie pionowa część klosza i górna, wychylona nad ziemię
+                vec3 l = s.xyz + (k == 0 ? vec3(0.0, 9.0, 8.5 * s.w) : vec3(0.0, 18.7, 17.0 * s.w)) - vPlan; float d = length(l) + 0.001; l /= d;
+                vec3 face = k == 0 ? vec3(0.0, -0.47, 0.88 * s.w) : vec3(0.0, -0.91, 0.42 * s.w);
+                float out1 = max(dot(face, -l), 0.0) + 0.22 * abs(l.x) * smoothstep(0.75, 0.1, -l.y);
+                totalEmissiveRadiance += diffuseColor.rgb * uSconceCol[i] * out1 * max(dot(n, l), 0.0) / (d + 25.0) / (1.0 + d * d / 32000.0);
+              }
             }
           }`);
     };
