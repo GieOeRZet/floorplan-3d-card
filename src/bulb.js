@@ -1,0 +1,35 @@
+import * as THREE from 'three';
+
+/** Prawdziwe źródło światła z cieniami: ściany, meble i skrzydła drzwi je zatrzymują, szpary i szybki przepuszczają.
+ *  Spadek łagodniejszy niż fizyczny, bo obraz nie ma tone mappingu i powierzchnie przy lampie by się prześwietliły. */
+export function createBulb(root, x, z, y) {
+  const bulb = new THREE.PointLight(0xffffff, 0, 1100, 0.45);
+  bulb.position.set(x, z, y);
+  bulb.castShadow = true;
+  bulb.shadow.mapSize.set(1024, 1024);
+  Object.assign(bulb.shadow.camera, { near: 10, far: 1100 });
+  bulb.shadow.bias = -0.0001;                      // głębia jest nieliniowa: większa wartość przepuszcza światło pod ścianą
+  bulb.shadow.normalBias = 1;
+  bulb.shadow.radius = 3;
+  bulb.shadow.autoUpdate = false;                  // cienie liczone tylko, gdy coś się zmieni, nie przy obracaniu widoku
+  bulb.visible = false;
+  root.add(bulb);
+  return {
+    refresh() { bulb.shadow.needsUpdate = true; },
+    set(on, rgb, power) {
+      bulb.visible = on;
+      bulb.color.setRGB(...rgb.map(v => v / 255), THREE.SRGBColorSpace);
+      bulb.intensity = power;
+      bulb.shadow.needsUpdate = true;
+    },
+  };
+}
+
+/** Jak przysłona w oku: przy zapalonym świetle jasne powierzchnie nie wypalają się do bieli. */
+export function createExposure(materials) {
+  let toned;
+  return factor => {
+    toned ??= [...new Set(materials())].map(m => [m, m.color.clone()]);
+    for (const [m, c] of toned) m.color.copy(c).multiplyScalar(factor);
+  };
+}

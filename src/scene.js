@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { furnishWc } from './wc.js';
+import { furnishBedroom, BEDROOM_LAMPS } from './bedroom.js';
 import { houseFaces } from './house.js';
 import { buildExterior, createWash } from './exterior.js';
 import { SIZE, ROOMS, DOORS, DOORWAYS, WINDOWS, SLIDING_PANTRY, DOOR_H, WALL_TILES, CISTERN, ROOF } from './plan.js';
@@ -263,6 +264,9 @@ export function createScene(container, opts) {
     if (r.id === 'wc') wcSurfaces.push(m.material);
     if (labels) root.add(label(names[r.id] || r.name, ...(r.label || [(x0 + x1) / 2, (y0 + y1) / 2])));
   }
+
+  const bedroom = furnishBedroom({ root, mat, wallHeight, floor: rooms.get('sypialnia').material });
+  const refreshShadows = () => { wc.refreshShadows(); bedroom.refreshShadows(); };
 
   function label(text, x, y) {
     const cv = document.createElement('canvas'), g = cv.getContext('2d');
@@ -640,7 +644,7 @@ export function createScene(container, opts) {
     labelSprites.forEach(s => { s.visible = !on; });
     wash.uniforms.uOutside.value = on ? 1 : 0;
     controls.maxPolarAngle = on ? THREE.MathUtils.degToRad(99) : Math.PI / 2.6;   // z zewnątrz można zajrzeć pod podbitkę
-    wc.refreshShadows();
+    refreshShadows();
     daylight();
     moved = false;                            // każdy widok wraca do swojego kadru
     resize();
@@ -665,20 +669,24 @@ export function createScene(container, opts) {
   renderer.domElement.addEventListener('dblclick', () => { moved = false; resize(); });
 
   return {
-    set(id, value) { movers.get(id)?.(value); wc.refreshShadows(); render(); },
+    set(id, value) { movers.get(id)?.(value); refreshShadows(); render(); },
     setRoomLight(id, on, rgb = [255, 196, 110], brightness = 1) {
       const m = rooms.get(id)?.material;
       if (!m) return;
       m.emissive.setRGB(rgb[0] / 255, rgb[1] / 255, rgb[2] / 255, THREE.SRGBColorSpace);
       m.emissiveMap = m.map;
       const power = on ? 0.25 + 0.55 * brightness : 0;
-      // WC ma prawdziwe źródło światła (plafon); tu zostaje tylko lekkie odbicie od podłogi
-      m.emissiveIntensity = power * (id === 'wc' ? 0.08 : 1);
+      // WC i sypialnia mają prawdziwe źródła światła; tu zostaje tylko lekkie odbicie od podłogi
+      m.emissiveIntensity = power * (id === 'wc' || id === 'sypialnia' ? 0.08 : 1);
       if (id === 'wc') wc.setPlafon(on, rgb, brightness);
       render();
     },
     // rgb = null: tryb wielobarwny
-    setLamp(id, on, rgb, brightness) { if (id === 'lustro_wc') { wc.setLamp(on, rgb, brightness); render(); } },
+    setLamp(id, on, rgb, brightness) {
+      if (id === 'lustro_wc') wc.setLamp(on, rgb, brightness);
+      else if (BEDROOM_LAMPS.includes(id)) bedroom.setLamp(id, on, rgb, brightness);
+      render();
+    },
     setOutside,
     setNight(on) { if (on !== night) { night = on; daylight(); render(); } },
     setOutdoor(id, on, rgb, brightness) { exterior.set(id, on, rgb, brightness); render(); },

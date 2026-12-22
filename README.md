@@ -30,6 +30,8 @@ shutters:              # cover z current_position (100 = podniesiona)
   salon: { entity: cover.roleta_salon }
 lamps:                 # dodatkowe lampy; efekt = pierścień wielobarwny, bez efektu = rgb_color
   lustro_wc: { entity: light.lustro_wc }
+  sypialnia_2: { entity: light.sypialnia_podwojne }    # żyrandol 2+1: dwa klosze
+  sypialnia_1: { entity: light.sypialnia_pojedyncze }  # i trzeci osobno; bez encji świecą razem ze światłem pokoju
 view: inside           # inside / outside: widok na start; przycisk w rogu karty przełącza
 view_switch: true      # false chowa przycisk
 outdoor:               # oświetlenie podbitki (widok z zewnątrz)
@@ -50,7 +52,7 @@ Rolety: `sypialnia pokoj_pn salon jadalnia lazienka pokoj_pd kotlownia kuchnia`.
 Bez `live` pasek LED ma jeden kolor i jasność z encji. Bez `season` sopli nie ma.
 Bez encji: drzwi uchylone, okna zamknięte, rolety podniesione. Dotknięcie drzwi, okna lub rolety otwiera okno encji; okno bez własnej encji otwiera swoją roletę. Plafon WC rzuca prawdziwe światło z cieniami, więc przez uchylone drzwi wpada ono do przedpokoju.
 
-Wykończenie: okna i rolety złoty dąb, drzwi wewnętrzne dąb arctic, wejściowe antracyt. Taras: PSK, uchylne lewe skrzydło. Bez mebli, wyjątkiem jest WC (`src/wc.js`, ozdoby w `src/wc-decor.js`); jego plafon świeci razem ze światłem pokoju `wc`.
+Wykończenie: okna i rolety złoty dąb, drzwi wewnętrzne dąb arctic, wejściowe antracyt. Taras: PSK, uchylne lewe skrzydło. Umeblowane są tylko sypialnia (`src/bedroom.js`) i WC (`src/wc.js`, ozdoby w `src/wc-decor.js`); jego plafon świeci razem ze światłem pokoju `wc`.
 Przedpokój, salon, jadalnia, kuchnia (jedna ciągła podłoga) i łazienka: gres drewnopodobny 20 x 120 cm, wzdłuż osi taras-kuchnia, przesunięcie 1/3 na przemian.
 Sypialnia z garderobą i oba pokoje: panele w tym samym układzie (wymiar deski przyjęty 20 x 120 cm).
 Wiatrołap ze spiżarnią: biały gres "marmur" 60 x 60 cm; kotłownia: gres "beton" 60 x 60 cm; WC: gładki biały 60 x 60 cm, ściany w płytkach 25 x 75 cm; wszystkie fuga na fugę.

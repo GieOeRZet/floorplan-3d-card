@@ -74,7 +74,7 @@ export const ROOMS = [
     progi: [[217, 37, 227, 117]] },
   { id: 'lazienka',     name: 'Łazienka',     floor: 'gres', rect: [32, 221.5, 217, 552],
     progi: [[217, 402, 227, 492]] },
-  { id: 'sypialnia',    name: 'Sypialnia',    floor: 'panel', rect: [227, 32, 557, 364.5] },
+  { id: 'sypialnia',    name: 'Sypialnia',    floor: 'panel', rect: [227, 32, 557, 364.5], label: [318, 335] },
   { id: 'pokoj_pn',     name: 'Pokój',        floor: 'panel', rect: [567, 32, 867, 364.5] },
   { id: 'salon',        name: 'Salon', floor: 'gres', rect: [877, 32, 1284, 364.5] },
   // strefa dzienna jest otwarta; granice wg linii właściciela: x = 877 oraz zewnętrzne lica
@@ -118,8 +118,31 @@ export const WC = {
   plafon: { x: 884, y: 647, r: 15 },
   wallArt: { y: 637, z: 172, w: 26, h: 28 },         // ozdoba na ścianie zachodniej, obok lustra
 };
+// Sypialnia (łóżko 180 x 200 podał właściciel, reszta odczytana ze zdjęć, ok. +-10 cm).
+// walls: n = kierunek lica do wnętrza, open = [od, do, wysokość] otworu (bez wysokości = drzwi)
+export const BEDROOM = {
+  room: [227, 32, 557, 364.5],
+  walls: [
+    { n: 's', at: 32,    span: [227, 557],  open: [297, 437, 230] },
+    { n: 'n', at: 364.5, span: [227, 557],  open: [261.5, 351] },
+    { n: 'e', at: 227,   span: [32, 364.5], open: [37, 117] },
+    { n: 'w', at: 557,   span: [32, 364.5] },
+  ],
+  bed: { y: 212, w: 180, len: 200, head: 6 },
+  stand: { w: 45, d: 38, h: 42 },
+  stands: [[336, 1], [88, -1]],                       // [środek y, strona kwiatów: 1 = południe]
+  chest: { y0: 146, y1: 282, d: 40, h: 86 },
+  tv: { w: 110, h: 63 },
+  rug: [274, 150, 338, 290],
+  curtains: { rod: [250, 492], z: 244, panels: [[256, 312], [424, 486]] },
+  picture: { x: 462, z: 165, w: 23, h: 31 },
+  switches: [[362, 378], [388, 396]],
+  // pendants: [dx, dy, odległość środka klosza od sufitu]
+  chandelier: { x: 392, y: 198, canopy: 19, power2: 25, power1: 14, adapt: 0.02,
+    pendants: { sypialnia_2: [[-11, 8, 82], [12, 5, 52]], sypialnia_1: [[0, -12, 68]] } },
+};
 // Dodatkowe lampy (poza światłem pokoju)
-export const LAMPS = ['lustro_wc'];
+export const LAMPS = ['lustro_wc', 'sypialnia_2', 'sypialnia_1'];
 
 // Zewnętrze: tylko taras i schody [x0, y0, x1, y1, z_góry]
 export const OUTSIDE = [

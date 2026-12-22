@@ -3,6 +3,7 @@ import { ROOMS, WINDOWS, LAMPS, OUTDOOR, DEFAULT_WALL_H } from './plan.js';
 import { OPENINGS, SHUTTERS, openingValue, shutterClosed, lampColor, seasonOn, outdoorLit, isNight } from './states.js';
 import { watchLeds, parseLeds } from './live.js';
 
+const NEUTRAL = [255, 253, 250];
 const CHIPS = { halogen_rogi: 'Rogi', halogen_srodki: 'Środki', led_front: 'LED front', sople: 'Sople' };
 
 class Floorplan3dCard extends HTMLElement {
@@ -72,7 +73,7 @@ class Floorplan3dCard extends HTMLElement {
           const cfg = this._config;
           const entity = { room: cfg.rooms?.[id]?.light, door: cfg.doors?.[id]?.entity,
             // okno bez własnej encji otwiera swoją roletę (zwinięta jest trudna do trafienia)
-            window: cfg.windows?.[id]?.entity ?? cfg.shutters?.[WINDOWS.find(w => w.sashes.includes(id))?.id]?.entity, shutter: cfg.shutters?.[id]?.entity, lamp: cfg.lamps?.[id]?.entity }[kind];
+            window: cfg.windows?.[id]?.entity ?? cfg.shutters?.[WINDOWS.find(w => w.sashes.includes(id))?.id]?.entity, shutter: cfg.shutters?.[id]?.entity, lamp: cfg.lamps?.[id]?.entity ?? (id === 'lustro_wc' ? undefined : cfg.rooms?.sypialnia?.light) }[kind];
           if (!entity) return;
           if (kind === 'room' || kind === 'lamp') this._hass?.callService('homeassistant', 'toggle', { entity_id: entity });
           else this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: entity }, bubbles: true, composed: true }));
@@ -136,8 +137,11 @@ class Floorplan3dCard extends HTMLElement {
       this._scene.setRoomLight(id, s?.state === 'on', s?.attributes?.rgb_color ?? color, (s?.attributes?.brightness ?? 255) / 255);
     }
     for (const id of LAMPS) {
-      const s = states[c.lamps?.[id]?.entity];
-      this._scene.setLamp(id, s?.state === 'on', lampColor(s), (s?.attributes?.brightness ?? 255) / 255);
+      const lamp = c.lamps?.[id];
+      // żyrandol w sypialni bez własnych encji świeci razem ze światłem pokoju
+      const s = states[lamp?.entity ?? (id === 'lustro_wc' ? undefined : c.rooms?.sypialnia?.light)];
+      const color = id === 'lustro_wc' ? lampColor(s) : s?.attributes?.rgb_color ?? lamp?.color ?? NEUTRAL;
+      this._scene.setLamp(id, s?.state === 'on', color, (s?.attributes?.brightness ?? 255) / 255);
     }
     const outdoorOn = OUTDOOR.map(id => {
       const s = states[c.outdoor?.[id]?.entity], on = outdoorLit(c.outdoor?.[id], states);
