@@ -1,9 +1,10 @@
-// Kotłownia wg zdjęć, posprzątana: kocioł na pellet, bojler, dwa naczynia przeponowe, puste regały i listwy na narzędzia,
+// Kotłownia wg zdjęć, posprzątana: kocioł na pellet, bojler, dwa naczynia przeponowe, regały i listwy z równo poukładanymi narzędziami,
 // skrzynka rozdzielcza, stojak na worki do segregacji i lampa wisząca na środku.
 import * as THREE from 'three';
 import { ConvexGeometry } from 'three/addons/geometries/ConvexGeometry.js';
 import { BOILER_ROOM as R, CHIMNEY } from './plan.js';
 import { canvas, createKit } from './room-kit.js';
+import { hangTools } from './tools.js';
 import { createLocalLamp } from './local-lamp.js';
 
 export function furnishBoilerRoom({ root, mat: shared, wallHeight, floor }) {
@@ -140,7 +141,7 @@ export function furnishBoilerRoom({ root, mat: shared, wallHeight, floor }) {
     cyl(r + 0.3, r + 0.3, 1.2, grey, x, 5 + (h - 5) * 0.5, y); cyl(1.4, 1.4, 6, brass, x, h - 0.5, y);
   }
 
-  // --- puste regały z tworzywa: cztery półki w sześciokąty na okrągłych słupkach ---
+  // --- regały z tworzywa: cztery półki w sześciokąty na okrągłych słupkach ---
   const levels = [], pvc = mat(0x232427, { roughness: 0.65 });
   {
     const { x: [x0, x1], y, h } = R.racks, stands = m => { m.userData.stands = 0; return m; };
@@ -163,7 +164,7 @@ export function furnishBoilerRoom({ root, mat: shared, wallHeight, floor }) {
     }
   }
 
-  // --- puste listwy magnetyczne nad regałami ---
+  // --- listwy magnetyczne nad regałami i narzędzia ---
   {
     const g = onWall(0, 361.5), bar = mat(0x1c1d20, { roughness: 0.5 }), rim = mat(0x0f1012, { roughness: 0.5 });
     for (const [z, from, parts] of R.strips) {
@@ -174,6 +175,44 @@ export function furnishBoilerRoom({ root, mat: shared, wallHeight, floor }) {
         y -= len;
       }
     }
+  }
+
+  hangTools({ add, mat, group: onWall(0, 361.5), x: 363.75, rows: R.strips.map(q => q[0]), from: R.strips[0][1] });
+
+  // --- porządek na regałach: skrzynki narzędziowe, pudełka i organizery ---
+  {
+    const { x: [x0, x1], y: [[n0, n1], [s0, s1]] } = R.racks, keep = m => { m.userData.stands = 0; return m; };
+    const b = (r, z0, z1, m, q = 0) => keep(box(r, z0, z1, m, q)), F = x1 - 1.5;                                        // F: przednia krawędź rzeczy
+    const lime = mat(0x87983a, { roughness: 0.55 }), clear = mat(0xdfe8ee, { roughness: 0.25, transparent: true, opacity: 0.42 }), navy = mat(0x1f3353, { roughness: 0.5 }), green = mat(0x1d4436, { roughness: 0.55 }), dim = mat(0x34373b, { roughness: 0.6 }), latch = mat(0x8c8f93, { roughness: 0.35, metalness: 0.4 }), brick = mat(0x8a2420, { roughness: 0.5 }), grey = mat(0x8d949b, { roughness: 0.6 }), card = mat(0xc19a68, { roughness: 0.9 });
+    /** Skrzynka narzędziowa z pokrywą, klamrami i rączką. */
+    const toolbox = (y0, y1, z, h, body, lid, deep = 24) => {
+      const a = F - deep, c = (y0 + y1) / 2, k = z + h * 0.66, mid = F - deep / 2;
+      b([a, y0, F, y1], z + 0.2, k, body, 1.2); b([a - 0.4, y0 - 0.4, F + 0.4, y1 + 0.4], k, z + h, lid, 1.4);
+      for (const t of [c - (y1 - y0) * 0.28, c + (y1 - y0) * 0.28]) b([F, t - 2, F + 1, t + 2], k - 3.4, k + 2.6, latch, 0.4);
+      for (const t of [c - 7, c + 7]) b([mid - 1, t - 1, mid + 1, t + 1], z + h - 0.3, z + h + 3, body); b([mid - 1.3, c - 8, mid + 1.3, c + 8], z + h + 2.4, z + h + 4.4, body, 0.9);
+    };
+    /** Walizka na elektronarzędzie leżąca płasko, rączką do przodu. */
+    const flat = (y0, y1, z, h, m) => { b([x0 + 2.5, y0, F - 1, y1], z + 0.2, z + h, m, 1.1); b([x0 + 2.3, y0 - 0.1, F - 0.9, y1 + 0.1], z + h / 2 - 0.3, z + h / 2 + 0.3, black); const c = (y0 + y1) / 2; b([F - 1.2, c - 6, F + 0.8, c + 6], z + h / 2 - 1.2, z + h / 2 + 1.2, black, 0.6); for (const t of [y0 + 5, y1 - 5]) b([F - 1.2, t - 1.6, F - 0.4, t + 1.6], z + h / 2 - 2, z + h / 2 + 2, grey); };
+    const bin = (y0, y1, z, h) => { b([x0 + 3, y0 + 0.6, F - 0.8, y1 - 0.6], z + 0.2, z + h - 2, lime, 1.2); b([x0 + 2.4, y0, F, y1], z + h - 2.4, z + h, lime, 0.8); b([F - 0.9, (y0 + y1) / 2 - 5, F - 0.4, (y0 + y1) / 2 + 5], z + h * 0.45, z + h * 0.45 + 5, white); };
+    const tub = (y0, y1, z, h, fill) => { b([x0 + 4, y0 + 1.6, F - 2.2, y1 - 1.6], z + 0.8, z + h * 0.6, fill); b([x0 + 3, y0 + 0.6, F - 1, y1 - 0.6], z + 0.2, z + h - 1.8, clear, 1); b([x0 + 2.4, y0, F - 0.4, y1], z + h - 1.8, z + h, navy, 0.8); };
+    /** Szafka z szufladkami na drobiazgi. */
+    const drawers = (y0, y1, z, cols, rows, h) => {
+      b([x0 + 6, y0, F - 2, y1], z + 0.2, z + h, black, 0.5);
+      const w = (y1 - y0 - 1.2) / cols, k = (h - 1.4) / rows, tone = [grey, latch, dim, card, grey, latch];
+      for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) { const t = y0 + 0.6 + i * w, v = z + 0.8 + j * k; b([F - 2.6, t + 0.6, F - 1.9, t + w - 0.6], v + 0.6, v + k * 0.55, tone[(i * 2 + j) % 6]); b([F - 2, t + 0.3, F - 1.2, t + w - 0.3], v + 0.3, v + k - 0.3, clear); b([F - 1.2, t + w / 2 - 1.2, F - 0.5, t + w / 2 + 1.2], v + k * 0.62, v + k * 0.62 + 0.8, white); }
+    };
+    const can = (cx, y, z, r, h, m, lid) => { keep(cyl(r, r, h, m, cx, z + 0.2, y)); keep(cyl(r * 0.92, r, 1.2, lid, cx, z + h, y)); };
+    // góra
+    toolbox(s0 + 6, s1 - 6, 130, 21, dim, black); drawers(n0 + 5, n1 - 5, 130, 5, 3, 17);
+    // druga półka
+    bin(s0 + 4, s0 + 29, 90, 22); bin(s0 + 31, s0 + 56, 90, 22); tub(n0 + 4, n0 + 29, 90, 23, card); tub(n0 + 31, n0 + 56, 90, 23, grey);
+    // trzecia
+    flat(s0 + 8, s1 - 8, 50, 11, green); flat(s0 + 8, s1 - 8, 61.2, 11, dim);
+    for (let i = 0; i < 5; i++) can(F - 6, n0 + 7 + i * 7.6, 50, 3.1, 17, [grey, dim, brick, dim, grey][i], i % 2 ? brick : black);
+    b([F - 20, n1 - 17, F - 1, n1 - 4], 50.2, 72, card, 0.4);
+    // dół
+    toolbox(s0 + 5, s1 - 5, 10, 25, black, brick, 26);
+    for (let i = 0; i < 3; i++) can(F - 9, n0 + 12 + i * 18, 10, 7.6, 17, white, grey);
   }
 
   // --- skrzynka rozdzielcza na ścianie okna ---

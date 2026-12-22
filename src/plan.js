@@ -290,8 +290,8 @@ export const BOILER_ROOM = {
   blue: { x: 380, y: 598, r: 16, z: [151, 188] },                         // naczynie przeponowe c.w.u. za bojlerem
   grey: { x: 584, y: 636, r: 18, h: 52 },                                 // naczynie przeponowe CO przy kominie
   racks: { x: [363.5, 393.5], y: [[706, 766], [766, 826]], h: 130 },
-  // puste listwy magnetyczne: [wysokość, od y (na północ), długości odcinków]
-  strips: [[205, 822.5, [47, 20, 30, 30, 20]], [180, 820, [47]], [184, 773, [20]], [180, 754, [30, 47]]],
+  // listwy magnetyczne w dwóch prostych rzędach: [wysokość, od y (na północ), długości odcinków]
+  strips: [[207, 839.5, [47, 20, 30, 30, 20]], [180, 839.5, [47, 20, 30, 30, 20]]],
   fuses: { x: [408.5, 437.5], z: [129, 229] },                            // skrzynka rozdzielcza
   // komin systemowy: wyczystka z drzwiczkami na środku, 30 cm od podłogi, kratka wentylacyjna u góry
   soot: { x: [543.5, 563.5], z: [30, 60] },
