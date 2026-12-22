@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { HALOGENS, FRONT_LEDS, ICICLES, SIZE } from '../src/plan.js';
-import { seasonOn, isNight } from '../src/states.js';
+import { seasonOn, outdoorLit, isNight } from '../src/states.js';
+import { parseLeds } from '../src/live.js';
 
 const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
@@ -31,9 +32,25 @@ test('sople zależą od encji świąt, zmrok od encji nocy', () => {
   const on = { state: 'on' }, off = { state: 'off' }, cfg = { entity: 'a', season: 's' };
   assert.equal(seasonOn(cfg, { a: on, s: off }), false);
   assert.equal(seasonOn(cfg, { a: off, s: on }), true);
-  assert.equal(seasonOn({ entity: 'a' }, { a: on }), true);
+  assert.equal(seasonOn({ entity: 'a' }, { a: on }), false);   // bez encji świąt sopli nie ma nigdy
   assert.equal(seasonOn(undefined, {}), false);
   assert.equal(isNight({ entity: 'sun.sun' }, { 'sun.sun': { state: 'below_horizon' } }, false), true);
   assert.equal(isNight({ entity: 'sun.sun' }, { 'sun.sun': { state: 'above_horizon' } }, true), false);
   assert.equal(isNight(undefined, {}, true), true);
+});
+
+test('LED świeci tylko przy włączonym segmencie i włączniku głównym', () => {
+  const s = (a, m) => ({ a: { state: a }, m: { state: m } }), cfg = { entity: 'a', master: 'm' };
+  assert.equal(outdoorLit(cfg, s('on', 'off')), false);
+  assert.equal(outdoorLit(cfg, s('off', 'on')), false);
+  assert.equal(outdoorLit(cfg, s('on', 'on')), true);
+  assert.equal(outdoorLit({ entity: 'a' }, s('on', 'off')), true);
+  assert.equal(outdoorLit(undefined, {}), false);
+});
+
+test('podgląd na żywo: dioda na diodę, także przy innej liczbie diod', () => {
+  const text = Array.from({ length: 30 }, (_, i) => `rgb(${i},0,255)`).join(',');
+  assert.deepEqual(parseLeds(text, 30).map(c => c[0]), Array.from({ length: 30 }, (_, i) => i));
+  assert.equal(parseLeds('rgb(1,2,3),rgb(4,5,6)', 30).filter(c => c[0] === 1).length, 15);
+  assert.equal(parseLeds('', 30), null);
 });

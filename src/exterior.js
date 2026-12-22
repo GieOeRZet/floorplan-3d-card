@@ -106,7 +106,7 @@ export function buildExterior({ wash, oak, wallHeight }) {
     }
     const [cx0, cy0, cx1, cy1] = ROOF.chimney, top = Math.max(ROOF.chimneyTop, zr + 15);
     const box = (g, h, z, m) => add(new THREE.BoxGeometry(cx1 - cx0 + g, h, cy1 - cy0 + g), m).position.set((cx0 + cx1) / 2, z, (cy0 + cy1) / 2);
-    box(0, 200, top - 106, new THREE.MeshStandardMaterial({ color: 0xe6e3dd, roughness: 0.9 }));
+    box(0, 200, top - 106, anthracite);
     box(8, 6, top - 3, anthracite);
   }
 
@@ -196,6 +196,7 @@ export function buildExterior({ wash, oak, wallHeight }) {
     const c = on ? color : new THREE.Color(0, 0, 0);
     glow.geometry.attributes.color.setXYZ(i, c.r, c.g, c.b);
   };
+  const repaint = () => { discs.instanceColor.needsUpdate = true; glow.geometry.attributes.color.needsUpdate = true; };
   const state = { season: false, sople: false };
   const icicles = () => {
     season.visible = state.season;
@@ -206,18 +207,19 @@ export function buildExterior({ wash, oak, wallHeight }) {
 
   return {
     group,
-    // rgb = null: efekt wielobarwny
     set(id, on, rgb = [255, 214, 165], brightness = 1) {
       if (id === 'sople') { state.sople = on; icicles(); return; }
       LAMPS.forEach((l, i) => {
         const halogen = i < HALOGENS.length;
         if (halogen ? l.group !== id : id !== 'led_front') return;
-        const k = i - HALOGENS.length;
-        const color = rgb ? srgb(rgb) : new THREE.Color().setHSL(k / FRONT_LEDS.length, 1, 0.5);
-        paint(i, on, color, (halogen ? 190 : 260) * (0.25 + 0.75 * brightness));
+        paint(i, on, srgb(rgb), (halogen ? 190 : 260) * (0.25 + 0.75 * brightness));
       });
-      discs.instanceColor.needsUpdate = true;
-      glow.geometry.attributes.color.needsUpdate = true;
+      repaint();
+    },
+    // rzeczywiste kolory 30 diod, jasność jest już w kolorze
+    setLeds(colors) {
+      colors.forEach((c, k) => paint(HALOGENS.length + k, Math.max(...c) > 6, srgb(c), 260));
+      repaint();
     },
     setSeason(on) { state.season = on; icicles(); },
   };

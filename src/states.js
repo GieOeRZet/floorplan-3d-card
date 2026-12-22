@@ -31,9 +31,14 @@ export function lampColor(state) {
   return a.rgb_color ?? [255, 214, 170];
 }
 
-/** Sople wiszą, gdy encja okresu świątecznego jest włączona; bez niej - gdy same świecą. */
+/** Sople istnieją na modelu tylko wtedy, gdy encja okresu świątecznego jest włączona. */
 export function seasonOn(cfg, states) {
-  return states[cfg?.season || cfg?.entity]?.state === 'on';
+  return states[cfg?.season]?.state === 'on';
+}
+
+/** Światło z osobnym włącznikiem głównym (WLED: segment bywa "on" przy zgaszonym pasku) świeci, gdy oba są włączone. */
+export function outdoorLit(cfg, states) {
+  return states[cfg?.entity]?.state === 'on' && (!cfg.master || states[cfg.master]?.state === 'on');
 }
 
 /** Zmrok w widoku z zewnątrz: sun.sun albo przełącznik; bez encji - gdy świeci cokolwiek na zewnątrz. */

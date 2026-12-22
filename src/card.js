@@ -1,6 +1,7 @@
 import { createScene } from './scene.js';
 import { ROOMS, LAMPS, OUTDOOR, DEFAULT_WALL_H } from './plan.js';
-import { OPENINGS, SHUTTERS, openingValue, shutterClosed, lampColor, seasonOn, isNight } from './states.js';
+import { OPENINGS, SHUTTERS, openingValue, shutterClosed, lampColor, seasonOn, outdoorLit, isNight } from './states.js';
+import { watchLeds, parseLeds } from './live.js';
 
 const CHIPS = { halogen_rogi: 'Rogi', halogen_srodki: 'Środki', led_front: 'LED front', sople: 'Sople' };
 
@@ -32,7 +33,7 @@ class Floorplan3dCard extends HTMLElement {
   getGridOptions() { return { columns: 'full', rows: 8 }; }
   static getStubConfig() { return {}; }
 
-  _destroy() { this._scene?.dispose(); this._scene = null; this._last = null; }
+  _destroy() { this._stopLive(); this._scene?.dispose(); this._scene = null; this._last = null; }
 
   _build() {
     const c = this._config;
@@ -51,8 +52,12 @@ class Floorplan3dCard extends HTMLElement {
     const button = (text, onclick) => bar.appendChild(Object.assign(document.createElement('button'), { type: 'button', textContent: text, onclick }));
     this._viewButton = button('', () => { this._outside = !this._outside; this._showView(); });
     this._viewButton.hidden = c.view_switch === false;
-    this._chips = OUTDOOR.filter(id => c.outdoor?.[id]?.entity).map(id => [id, button(CHIPS[id], () =>
-      this._hass?.callService('homeassistant', 'toggle', { entity_id: c.outdoor[id].entity }))]);
+    this._chips = OUTDOOR.filter(id => c.outdoor?.[id]?.entity).map(id => [id, button(CHIPS[id], () => {
+      const o = c.outdoor[id];
+      this._hass?.callService('homeassistant', outdoorLit(o, this._hass.states) ? 'turn_off' : 'turn_on', { entity_id: o.master || o.entity });
+      // zgaszony segment WLED trzeba zapalić razem z włącznikiem głównym
+      if (o.master && this._hass?.states[o.entity]?.state === 'off') this._hass.callService('homeassistant', 'turn_on', { entity_id: o.entity });
+    })]);
     this._scene = createScene(root.querySelector('.view'), {
       wallHeight: Math.max(235, c.wall_height ?? DEFAULT_WALL_H),
       elevation: c.elevation ?? 70,
@@ -79,6 +84,29 @@ class Floorplan3dCard extends HTMLElement {
     this._scene.setOutside(this._outside);
     this._viewButton.textContent = this._outside ? 'Pokaż wnętrze' : 'Pokaż z zewnątrz';
     for (const [id, b] of this._chips) b.hidden = !this._outside || (id === 'sople' && !this._season);
+    this._syncLive();
+  }
+
+  // Podgląd LED na żywo: tylko gdy widać dom z zewnątrz i pasek świeci
+  _syncLive() {
+    const led = this._config.outdoor?.led_front, states = this._hass?.states || {};
+    const id = this._outside && outdoorLit(led, states) ? states[led.live]?.attributes?.entry_id : undefined;
+    if ((id || null) === (this._liveId || null)) return;
+    this._stopLive();
+    if (!id) return;
+    this._liveId = id;
+    this._endLive = watchLeds(id, text => {
+      this._leds = text && parseLeds(text, 30);
+      if (this._leds) this._scene.setLeds(this._leds); else this._plainLeds();
+    });
+  }
+
+  _stopLive() { this._endLive?.(); this._endLive = this._liveId = this._leds = null; }
+
+  // bez podglądu na żywo: jeden kolor i jasność z encji
+  _plainLeds() {
+    const led = this._config.outdoor?.led_front, states = this._hass?.states || {}, a = states[led?.entity]?.attributes;
+    this._scene.setOutdoor('led_front', outdoorLit(led, states), a?.rgb_color ?? undefined, (a?.brightness ?? 255) / 255);
   }
 
   _sync() {
@@ -86,7 +114,7 @@ class Floorplan3dCard extends HTMLElement {
     const c = this._config, states = this._hass?.states || {};
     // odświeżaj tylko, gdy zmieniła się któraś z naszych encji
     const ids = [...Object.values(c.rooms || {}).map(r => r.light),
-      ...['doors', 'windows', 'shutters', 'lamps', 'outdoor'].flatMap(k => Object.values(c[k] || {}).map(x => x.entity)),
+      ...['doors', 'windows', 'shutters', 'lamps', 'outdoor'].flatMap(k => Object.values(c[k] || {}).flatMap(x => [x.entity, x.master, x.live])),
       c.outdoor?.sople?.season, c.night?.entity];
     const last = ids.map(id => states[id]);
     if (this._last && last.every((s, i) => s === this._last[i])) return;
@@ -101,8 +129,9 @@ class Floorplan3dCard extends HTMLElement {
       this._scene.setLamp(id, s?.state === 'on', lampColor(s), (s?.attributes?.brightness ?? 255) / 255);
     }
     const outdoorOn = OUTDOOR.map(id => {
-      const s = states[c.outdoor?.[id]?.entity], on = s?.state === 'on';
-      this._scene.setOutdoor(id, on, id === 'led_front' ? lampColor(s) : s?.attributes?.rgb_color, (s?.attributes?.brightness ?? 255) / 255);
+      const s = states[c.outdoor?.[id]?.entity], on = outdoorLit(c.outdoor?.[id], states);
+      if (id === 'led_front') { if (!on || !this._leds) this._plainLeds(); }
+      else this._scene.setOutdoor(id, on, s?.attributes?.rgb_color ?? undefined, (s?.attributes?.brightness ?? 255) / 255);
       this._chips.find(([k]) => k === id)?.[1].classList.toggle('on', on);
       return on;
     });

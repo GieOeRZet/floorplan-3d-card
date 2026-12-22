@@ -676,6 +676,7 @@ export function createScene(container, opts) {
     setOutside,
     setNight(on) { if (on !== night) { night = on; daylight(); render(); } },
     setOutdoor(id, on, rgb, brightness) { exterior.set(id, on, rgb, brightness); render(); },
+    setLeds(colors) { exterior.setLeds(colors); render(); },
     setSeason(on) { exterior.setSeason(on); render(); },
     dispose() { observer.disconnect(); cancelAnimationFrame(pending); controls.dispose(); renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove(); },
   };

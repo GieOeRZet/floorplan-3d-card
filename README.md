@@ -33,8 +33,11 @@ view_switch: true      # false chowa przycisk
 outdoor:               # oświetlenie podbitki (widok z zewnątrz)
   halogen_rogi:   { entity: light.podbitka_rogi }      # halogeny 1, 4, 6, 9
   halogen_srodki: { entity: light.podbitka_srodki }    # halogeny 2, 3, 5, 7, 8, 10
-  led_front:      { entity: light.led_front }          # 30 punktów RGBIC
-  sople: { entity: switch.sople, season: input_boolean.swieta }   # season: czy wiszą, entity: czy świecą
+  led_front:                                          # 30 punktów RGBIC
+    entity: light.led_front
+    master: light.led_front_main       # włącznik główny WLED, jeśli jest osobną encją
+    live: sensor.wlvp_led_front        # integracja WLED Live View Proxy: prawdziwe kolory każdej diody
+  sople: { entity: switch.sople, season: input_boolean.swieta }   # season: czy w ogóle są, entity: czy świecą
 night: { entity: sun.sun }   # zmrok; bez encji - gdy świeci cokolwiek na zewnątrz
 ```
 
@@ -42,6 +45,7 @@ Pomieszczenia: `garderoba lazienka sypialnia pokoj_pn salon jadalnia kuchnia prz
 Drzwi: `wejsciowe kotlownia wiatrolap wc pokoj_pd sypialnia pokoj_pn garderoba lazienka spizarnia`.
 Okna (skrzydła): `sypialnia_l sypialnia_p pokoj_pn_l pokoj_pn_p salon jadalnia lazienka pokoj_pd_l pokoj_pd_p kotlownia kuchnia_l kuchnia_p`.
 Rolety: `sypialnia pokoj_pn salon jadalnia lazienka pokoj_pd kotlownia kuchnia`.
+Bez `live` pasek LED ma jeden kolor i jasność z encji. Bez `season` sopli nie ma.
 Bez encji: drzwi uchylone, okna zamknięte, rolety podniesione. Dotknięcie drzwi, okna lub rolety otwiera okno encji.
 
 Wykończenie: okna i rolety złoty dąb, drzwi wewnętrzne dąb arctic, wejściowe antracyt. Taras: PSK, uchylne lewe skrzydło. Bez mebli, wyjątkiem jest WC (`src/wc.js`, ozdoby w `src/wc-decor.js`); jego plafon świeci razem ze światłem pokoju `wc`.
@@ -58,7 +62,7 @@ Sufit jest niewidoczny, ale zatrzymuje słońce: światło dzienne wpada tylko p
 Wysokość ścian 260 cm, grunt 47 cm poniżej podłogi (stopnie po 15 cm).
 Salon: opis na rzucie 422 cm, rysunek (i suma 1316) daje 407 cm - przyjęto rysunek.
 Z zewnątrz (`src/exterior.js`): dach kopertowy 30° (przekrój A-A), okap 60 cm, spód podbitki 233 cm nad podłogą;
-komin jasny tynk z antracytową czapą. Pominięto okna dachowe, rynny, donice i zieleń.
+komin antracytowy. Pominięto okna dachowe, rynny, donice i zieleń.
 
 ## Praca nad kodem
 `npm install && npm test && npm run build` - dane domu są w `src/plan.js`.

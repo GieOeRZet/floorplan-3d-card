@@ -29,7 +29,24 @@ const names = ${process.env.FLOORPLAN_NAMES || '{}'};   // prywatne nazwy pokoi,
 const q = new URLSearchParams(location.search);
 const card = document.createElement('floorplan-3d-card');
 // atrapa Home Assistanta: drzwi startują uchylone, okna zamknięte, rolety podniesione
-const states = {};
+const states = { 'sensor.wlvp': { state: '1', attributes: { entry_id: 'podglad' } } };
+// atrapa paska: ten sam format co WLED Live View Proxy, efekt biegnących kolorów
+class FakeWled {
+  constructor(url) {
+    let t = 0;
+    this.url = String(url);
+    this.timer = setInterval(() => {
+      t++;
+      const px = Array.from({ length: 30 }, (_, i) => {
+        const h = ((i * 12 + t * 6) % 360) / 60, x = Math.round(255 * (1 - Math.abs(h % 2 - 1))), gap = (i + t) % 10 < 2 ? 0 : 1;
+        return 'rgb(' + [[255, x, 0], [x, 255, 0], [0, 255, x], [0, x, 255], [x, 0, 255], [255, 0, x]][Math.floor(h)].map(v => v * gap) + ')';
+      });
+      this.onmessage?.({ data: px.join(',') });
+    }, 150);
+  }
+  close() { clearInterval(this.timer); }
+}
+window.WebSocket = FakeWled;
 ids.door.forEach(e => states[e] = { state: 'on', attributes: {} });
 ids.window.forEach(e => states[e] = { state: 'off', attributes: {} });
 ['light.sople', 'input_boolean.swieta'].forEach(e => states[e] = { state: 'on', attributes: {} });
@@ -37,16 +54,16 @@ states['input_boolean.noc'] = { state: 'off', attributes: {} };
 ids.shutter.forEach(e => states[e] = { state: 'open', attributes: { current_position: 100 } });
 const set = (e, on) => {
   if (e.startsWith('cover.')) states[e] = { state: on ? 'closed' : 'open', attributes: { current_position: on ? 0 : 100 } };
-  else states[e] = { state: on ? 'on' : 'off', attributes: ['light.lustro_wc', 'light.led_front'].includes(e) ? { effect: 'RGBIC' } : {} };
+  else states[e] = { state: on ? 'on' : 'off', attributes: e === 'light.lustro_wc' ? { effect: 'RGBIC' } : {} };
 };
 const isOn = e => e.startsWith('cover.') ? states[e].attributes.current_position < 100 : states[e]?.state === 'on';
-const hass = () => ({ states: { ...states }, callService: (d, s, { entity_id }) => { set(entity_id, !isOn(entity_id)); card.hass = hass(); } });
+const hass = () => ({ states: { ...states }, callService: (d, s, { entity_id }) => { set(entity_id, s === 'toggle' ? !isOn(entity_id) : s === 'turn_on'); card.hass = hass(); } });
 const map = (list, entities, key) => Object.fromEntries(list.map((i, n) => [i, { [key]: entities[n] }]));
 card.setConfig({ aspect_ratio: 'auto', elevation: +(q.get('el') || 70), azimuth: +(q.get('az') || 0), mirror: q.has('mirror'), labels: !q.has('bez-nazw'),
   rooms: Object.fromEntries(rooms.map((i, n) => [i, { light: ids.light[n], name: names[i] }])), doors: map(doors, ids.door, 'entity'),
   windows: map(windows, ids.window, 'entity'), shutters: map(shutters, ids.shutter, 'entity'), lamps: { lustro_wc: { entity: 'light.lustro_wc' } },
   view: q.has('zewnatrz') ? 'outside' : 'inside', night: { entity: 'input_boolean.noc' },
-  outdoor: { halogen_rogi: { entity: 'light.halogen_rogi' }, halogen_srodki: { entity: 'light.halogen_srodki' }, led_front: { entity: 'light.led_front' },
+  outdoor: { halogen_rogi: { entity: 'light.halogen_rogi' }, halogen_srodki: { entity: 'light.halogen_srodki' }, led_front: { entity: 'light.led_front', live: 'sensor.wlvp' },
     sople: { entity: 'light.sople', season: 'input_boolean.swieta' } } });
 card.addEventListener('hass-more-info', e => {
   const id = e.detail.entityId, p = states[id].attributes.current_position;
