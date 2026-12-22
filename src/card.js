@@ -7,6 +7,8 @@ import { openPictures } from './pictures.js';
 import { watchLeds, parseLeds } from './live.js';
 import { tvApp } from './tv.js';
 import { createPopup, POPUP_CSS } from './popup.js';
+import { createHive, HIVE_CSS } from './hive.js';
+import { createChips, activeMembers, CHIPS_CSS } from './chips.js';
 import { dropUnknown, usedEntities, missingEntities, createProblems, PROBLEMS_CSS } from './problems.js';
 
 const NEUTRAL = [255, 253, 250];
@@ -36,7 +38,7 @@ class Floorplan3dCard extends HTMLElement {
   getGridOptions() { return { columns: 'full', rows: 8 }; }
   static getStubConfig() { return {}; }
 
-  _destroy() { this._zoom = null; clearInterval(this._clock); this._nature = null; this._stopLive(); this._scene?.dispose(); this._scene = null; this._last = null; this._shownTime = null; }
+  _destroy() { this._zoom = null; clearInterval(this._clock); this._nature = null; this._stopLive(); this._hive?.dispose(); this._hive = this._topChips = this._dock = null; this._scene?.dispose(); this._scene = null; this._last = null; this._shownTime = null; }
 
   _build() {
     const c = this._config;
@@ -45,21 +47,34 @@ class Floorplan3dCard extends HTMLElement {
       :host{display:block;height:100%}
       ha-card,.wrap{display:block;width:100%;height:100%;overflow:hidden}
       .view{width:100%;height:100%;min-height:280px;aspect-ratio:${c.aspect_ratio || '4 / 3'};touch-action:none}
-      ha-card{position:relative}
+      ha-card{position:relative;container-type:inline-size}
       .bar{position:absolute;left:10px;bottom:10px;display:flex;flex-wrap:wrap;gap:6px;max-width:calc(100% - 20px)}
       .bar button{font:500 13px system-ui,sans-serif;color:#e6ebf2;background:rgba(38,45,56,.86);border:1px solid #4a5569;border-radius:16px;padding:7px 13px;cursor:pointer}
       .bar button.on{background:#e8b04a;border-color:#e8b04a;color:#1d1a12}
       .bar button[hidden],.room[hidden]{display:none}
       .room{align-self:center;margin-left:6px;pointer-events:none;font:600 17px system-ui,sans-serif;color:#e6ebf2;text-shadow:0 1px 4px #000}
-      .bar .back{font-size:16px;padding:11px 20px;border-radius:22px}${POPUP_CSS}${PROBLEMS_CSS}
+      .bar .back{font-size:16px;padding:11px 20px;border-radius:22px}${POPUP_CSS}${PROBLEMS_CSS}${HIVE_CSS}${CHIPS_CSS}
     </style><ha-card><div class="view"></div><div class="bar"></div></ha-card>`;
     const bar = root.querySelector('.bar');
-    this._popup = createPopup(root.querySelector('ha-card'), {
+    const box = root.querySelector('ha-card'), actions = {
       onToggle: entity_id => this._hass?.callService('homeassistant', 'toggle', { entity_id }),
       onMore: entityId => this._moreInfo(entityId),
       onCall: (domain, service, data) => this._hass?.callService(domain, service, data),
       onHistory: (id, from, to) => this._hass.callWS({ type: 'history/history_during_period', start_time: from.toISOString(), end_time: to.toISOString(), entity_ids: [id], minimal_response: true, no_attributes: true }),
-    });
+    };
+    if (c.chips?.length) this._topChips = createChips(box, c.chips, chip => this._openChip(chip), id => this._moreInfo(id));
+    if (c.menu) {
+      this._hive = createHive(box, c.menu, {
+        onToggle: item => item.master ? this._toggle(item) : actions.onToggle(item.entity),
+        onOff: items => this._hass?.callService('homeassistant', 'turn_off', { entity_id: items.map(i => i.master || i.entity) }),
+        onMore: id => this._moreInfo(id),
+        onPick: item => { this._dock.open({ title: item.name || this._hass?.states[item.entity]?.attributes?.friendly_name || item.entity, entities: [{ ...item, modes: true }] }); this._hive.dock(this._dock.height()); },
+        onUnpick: () => { this._dock.hide(); this._hive?.dock(0); },
+        onPopup: name => this._openPopup(name),
+      });
+      this._dock = createPopup(box, { ...actions, dock: true, onHide: () => this._hive.dock(0) });
+    }
+    this._popup = createPopup(box, actions);
     const button = (text, onclick) => bar.appendChild(Object.assign(document.createElement('button'), { type: 'button', textContent: text, onclick }));
     this._backButton = button('← Powrót', () => this._zoomTo(null));
     this._backButton.className = 'back';
@@ -131,6 +146,17 @@ class Floorplan3dCard extends HTMLElement {
 
   _moreInfo(entityId) { this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId }, bubbles: true, composed: true })); }
 
+  _openPopup(name) { const p = this._config[name]; if (p) this._popup.open(name === 'ventilation' ? { title: p.title || 'Rekuperacja', entities: [{ ...p, kind: 'ventilation' }] } : p); }
+
+  // chips: okienko (open), grupa menu (group), lista włączonych/otwartych z grupy (list), inny pulpit (navigate) albo okno encji
+  _openChip(chip) {
+    if (chip.open) this._openPopup(chip.open);
+    else if (chip.group && this._hive) this._hive.open(chip.group);
+    else if (chip.list) this._popup.open({ title: chip.name, entities: activeMembers(chip.entity, this._hass?.states || {}, chip.exclude) });
+    else if (chip.navigate) { history.pushState(null, '', chip.navigate); window.dispatchEvent(new CustomEvent('location-changed', { detail: { replace: false } })); }
+    else this._moreInfo(chip.entity);
+  }
+
   // światło z osobnym włącznikiem głównym; zgaszony segment WLED trzeba zapalić razem z nim
   _toggle(o) {
     this._hass?.callService('homeassistant', outdoorLit(o, this._hass.states) ? 'turn_off' : 'turn_on', { entity_id: o.master || o.entity });
@@ -140,6 +166,7 @@ class Floorplan3dCard extends HTMLElement {
   _zoomTo(id) {
     this._popup.hide(); this._problems.hide();
     this._zoom = id;
+    this._hive?.show(id);
     this._scene.zoomTo(id);
     this._showView();
   }
@@ -212,7 +239,7 @@ class Floorplan3dCard extends HTMLElement {
     if (!this._scene) return;
     this._tick();
     this._syncNature();
-    this._popup.update(this._hass);
+    for (const part of [this._popup, this._dock, this._hive, this._topChips]) part?.update(this._hass);
     this._problems.show(this._unknown, this._hass ? missingEntities(this._used, this._hass.states) : []);
     const c = this._config, states = this._hass?.states || {};
     // odświeżaj tylko, gdy zmieniła się któraś z naszych encji

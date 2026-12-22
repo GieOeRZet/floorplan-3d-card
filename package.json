@@ -12,6 +12,7 @@
     "three": "^0.188.0"
   },
   "devDependencies": {
+    "@mdi/js": "^7.4.47",
     "esbuild": "^0.28.2"
   }
 }

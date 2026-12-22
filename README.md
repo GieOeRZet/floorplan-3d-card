@@ -50,6 +50,30 @@ aquarium:              # dotknięcie akwarium otwiera okienko z tą listą
     - { entity: switch.filtr, toggle: true }                                  # bez toggle dotknięcie tylko otwiera okno encji
     - { entity: light.akwarium_bialy, slider: true }                          # suwak jasności
     - climate.akwarium                                                        # termostat z - i +
+ventilation:           # okienko rekuperatora; każde pole poza modes to encja, wszystkie opcjonalne
+  power: switch.reku
+  bypass: switch.reku_bypass
+  winter: switch.reku_zima                 # wyłączony = Lato
+  auto: switch.reku_auto
+  mode: select.reku_tryb
+  modes: [Normalny, { option: Wietrzenie, icon: mdi:fan }]
+  outdoor: sensor.czerpnia                 # tak samo supply (nawiew), extract (wywiew), exhaust (wyrzutnia)
+  supply_flow: sensor.nawiew_m3h           # tak samo extract_flow, supply_speed, extract_speed
+  recovered: sensor.odzyskana_moc          # oraz efficiency, consumption, running, bypass_open, frost
+menu:                  # plaster miodu przy prawej krawędzi
+  groups:
+    - { name: Rolety, icon: mdi:window-shutter, all: cover.rolety, items: [{ entity: cover.salon, name: Salon }] }      # all: "Wszystkie"
+    - { name: Ciepło, icon: mdi:thermometer, items: [climate.salon, input_boolean.poza_domem] }                         # tryby z hvac_modes, preset_modes, fan_modes
+    - { name: Światła, icon: mdi:lightbulb-group-outline, off: true, items: [light.salon] }                             # off: "Zgaś te światła"
+    - { name: Bramy, icon: mdi:garage-variant, hold: true, items: [cover.brama, script.furtka] }                        # hold: polecenie po sekundzie przytrzymania
+    - { name: Rekuperacja, icon: mdi:fan, popup: ventilation, entity: select.reku_tryb }                                # popup: ventilation albo aquarium
+  rooms:               # zawartość menu w przybliżonym pomieszczeniu; bez wpisu - grupy
+    salon: [cover.salon, climate.salon, { entity: light.led, master: light.led_main }]
+chips:                 # ikony u góry; z normal widoczne tylko w innym stanie (czerwone), bez normal zawsze (szare)
+  - { entity: light.wszystkie, icon: mdi:lightbulb-group, name: Włączone światła, normal: "off", list: true, exclude: [light.akwarium] }   # lista włączonych z grupy
+  - { entity: cover.rolety, icon: mdi:window-shutter-alert, name: Rolety otwarte, normal: closed, group: Rolety }                          # otwiera grupę menu
+  - { icon: mdi:fan, name: Rekuperacja, open: ventilation }                                                                                # otwiera okienko
+  - { icon: mdi:wrench, name: Serwis, navigate: /pulpit/serwis }
 pictures_key: "..."    # klucz, gdy plik jest zaszyfrowany (tools/pack-pictures.mjs)
 room_zoom: true        # dotknięcie pomieszczenia przybliża je; false = bez zbliżania, dotyk od razu działa na lampy i drzwi
 pictures: /local/obrazy.json   # prywatne obrazy w pokoju południowym: { "plakat_1": "data:image/webp;base64,...", ... }
