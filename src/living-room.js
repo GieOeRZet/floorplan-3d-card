@@ -225,7 +225,7 @@ export function furnishLivingRoom({ root, mat: shared, wallHeight, ambient, floo
     for (const m of parts) m.castShadow = false;
   }
 
-  // --- święta: choinka, domki na szafce, skrzaty przy choince, gwiazdy w oknie ---
+  // --- święta: choinka, domki, skrzaty i prezenty na szafce, wysokie skrzaty przy choince, gwiazdy w oknie ---
   const season = new THREE.Group(); season.visible = false; group.add(season);
   const xmas = {};
   {
@@ -268,6 +268,29 @@ export function furnishLivingRoom({ root, mat: shared, wallHeight, ambient, floo
     house(x - 1, C.y1 - 36, 15, 11, 8, red); house(x - 4, C.y0 + 12, 9, 8, 7, cream); house(x + 1, C.y0 + 21, 8, 8, 6, red); cyl(0.3, 2, 12, red, x - 4, C.h + 3, C.y0 + 20, g);
     for (const [a, b] of [[x + 6, C.y1 - 27], [x - 5, C.y1 - 46], [x + 6, C.y0 + 9]]) cyl(0.1, 2.6, 9, mat(0x3c5a48), a, C.h + 3, b, g);
     xmas.domki = v => { warm.emissiveIntensity = v ? 1.4 : 0; };
+    // środek szafki: dwa skrzaty, między nimi dwa złote prezenty z gałązkami na złotym liściu
+    const gold = mat(0xb89a5c, { roughness: 0.45, metalness: 0.35 }), ribbon = mat(0xe9dcb4, { roughness: 0.5 }), fluff = mat(0xdedad6, { roughness: 1 }), fir = mat(0x4a6148, { roughness: 1 });
+    const leaf = new THREE.Shape(Array.from({ length: 72 }, (_, i) => {      // liść monstery: owal z wcięciami po bokach
+      const t = i / 72 * Math.PI * 2, cut = i % 6 === 0 && Math.abs(Math.cos(t)) < 0.9 ? 0.6 : 1;
+      return new THREE.Vector2(Math.cos(t) * 19 * cut, Math.sin(t) * 10.5 * cut);
+    }));
+    add(new THREE.ExtrudeGeometry(leaf, { depth: 0.3, bevelEnabled: false }).rotateX(-Math.PI / 2).rotateY(Math.PI / 2), gold, x + 5, C.h + 0.1, 187, season);
+    for (const [y, tilt] of [[210, 1], [163, -1]]) {
+      add(new THREE.SphereGeometry(1, 20, 16).scale(4.6, 5.6, 5), fluff, x, C.h + 5.4, y, season);
+      add(new THREE.SphereGeometry(1.1, 12, 10), mat(0xe2ad96), x + 4.6, C.h + 8.4, y, season);
+      for (const k of [-3, 3]) add(new THREE.SphereGeometry(1.9, 14, 12), snow, x + 6, C.h + 1.9, y + k, season);
+      const hat = new THREE.ConeGeometry(4.9, 20, 20, 8, true), q = hat.attributes.position;
+      for (let i = 0; i < q.count; i++) { const k = (q.getY(i) + 10) / 20; q.setZ(i, q.getZ(i) + tilt * k * k * 1.6); }      // czubek lekko przechylony
+      hat.computeVertexNormals(); add(hat, snow, x, C.h + 18.5, y, season);
+    }
+    for (const [y, w, h] of [[195.5, 9, 9.5], [177, 8.5, 9]]) {
+      const gx = x + 4, z = C.h + 0.4;
+      box([gx - w / 2, y - w / 2, gx + w / 2, y + w / 2], z, z + h, gold, 0.4, season);
+      box([gx - w / 2 - 0.15, y - 0.8, gx + w / 2 + 0.15, y + 0.8], z, z + h + 0.15, ribbon, 0, season);
+      box([gx - 0.8, y - w / 2 - 0.15, gx + 0.8, y + w / 2 + 0.15], z, z + h + 0.15, ribbon, 0, season);
+      for (const k of [-1, 1]) add(new THREE.TorusGeometry(1.5, 0.4, 8, 18).rotateX(k * 0.7), ribbon, gx, z + h + 1.4, y + k * 1.4, season).rotation.y = Math.PI / 2;
+      for (let i = 0; i < 9; i++) { const n = add(new THREE.ConeGeometry(0.9, 8, 6).translate(0, 4, 0), fir, gx - 3, z + h - 0.5, y, season); n.rotation.set((i - 4) * 0.36, 0, 0.25 + (i % 3) * 0.2); }
+    }
     for (const [px, py, hat, leg] of [[1062, 62, 0xb01e2a, 0x7d1820], [1070, 80, 0xb9bcc2, 0x8d8f94]]) {        // wysokie skrzaty obok choinki
       const h = mat(hat, { roughness: 1 }); for (const k of [-4, 4]) cyl(1.6, 1.8, 44, mat(leg), px + k, 0.4, py, season);
       add(new THREE.SphereGeometry(1, 18, 14).scale(9, 13, 8), mat(0x6a6a70), px, 54, py, season); add(new THREE.SphereGeometry(6.5, 16, 12), snow, px, 66, py + 3, season); cyl(0.6, 7.5, 46, h, px, 70, py, season);
