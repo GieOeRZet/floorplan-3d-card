@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { tvApp, screenOf } from '../src/tv.js';
 import { blurLeds } from '../src/glow.js';
-import { SCONCES, WINDOWS, ROOF, GROUND_Z, PORCH, OUTSIDE, DEFAULT_WALL_H } from '../src/plan.js';
+import { SCONCES, WINDOWS, ROOF, GROUND_Z, PORCH, TERRACE, TERRACE_ROWS, DEFAULT_WALL_H } from '../src/plan.js';
 
 test('telewizor: wyłączony, aplikacja, źródło', () => {
   assert.equal(tvApp(undefined), null);
@@ -41,5 +41,16 @@ test('wysokości: zero = podłoga, podbitka 260 cm, cokół 28 cm = dwie deski p
   assert.equal(GROUND_Z, -28);
   assert.deepEqual(PORCH.levels.map(l => l[2] - l[3]), [14, 14]);
   assert.equal(PORCH.levels[0][2], 0);
-  assert.equal(OUTSIDE[0][4], 0);
+  assert.equal(TERRACE.top, -5);
+});
+
+test('taras: 4 m szerokości, okno na środku, całe deski 14 cm z odstępem 5 mm', () => {
+  const [x0, , x1] = WINDOWS.find(w => w.id === 'salon').rect;
+  assert.equal(TERRACE.x[1] - TERRACE.x[0], 400);
+  assert.equal(x0 - TERRACE.x[0], TERRACE.x[1] - x1);
+  TERRACE_ROWS.forEach(([a, b], i) => {
+    assert.ok(Math.abs(b - a - 14) < 1e-9);
+    if (i) assert.ok(Math.abs(TERRACE_ROWS[i - 1][0] - b - 0.5) < 1e-9);
+  });
+  assert.ok(-TERRACE_ROWS.at(-1)[0] <= 400 && -TERRACE_ROWS.at(-1)[0] > 385);
 });

@@ -12,6 +12,7 @@ import { hangSconces } from './sconces.js';
 import { createDaymap } from './daylight-shader.js';
 import { averageLevel, skyOf, spreadDaylight, sunDirection } from './daylight.js';
 import { layPorch } from './porch.js';
+import { layTerrace } from './terrace.js';
 import { houseFaces } from './house.js';
 import { buildExterior, createWash } from './exterior.js';
 import { roomAt, roomBox } from './zoom.js';
@@ -300,6 +301,7 @@ export function createScene(container, opts) {
   const wardrobe = furnishWardrobe({ root, mat, wallHeight, ambient, floor: rooms.get('garderoba').material });
   const livingRoom = furnishLivingRoom({ root, mat, wallHeight, ambient, floors: ['salon', 'jadalnia', 'kuchnia', 'przedpokoj'].map(id => rooms.get(id).material) });   // jedna podłoga: przysłona wspólna, bez widocznej granicy
   layPorch(mesh, wash);
+  layTerrace(mesh, wash);
   const sconces = hangSconces(root, wash);
   const refreshShadows = () => { wc.refreshShadows(); bedroom.refreshShadows(); northRoom.refreshShadows(); southRoom.refreshShadows(); bathroom.refreshShadows(); vestibule.refreshShadows(); wardrobe.refreshShadows(); livingRoom.refreshShadows(); };
 

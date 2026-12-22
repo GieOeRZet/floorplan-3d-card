@@ -281,13 +281,17 @@ export const PICTURES = ['plakat_1', 'plakat_2', 'plakat_3', 'obraz', 'szalik', 
 // Dodatkowe lampy (poza światłem pokoju)
 export const LAMPS = ['lustro_wc', 'sypialnia_2', 'sypialnia_1', 'panele_pn', 'pasek_pd', 'pasek_salon', 'pasek_rtv', 'choinka', 'domki'];
 
-// Zewnętrze: tylko taras i schody [x0, y0, x1, y1, z_góry]
-export const OUTSIDE = [
-  // taras północny 440 x 190 + 2 stopnie po 35
-  [826, -190, 1266, 0, 0], [826, -225, 1266, -190, -9.3], [826, -260, 1266, -225, -18.7],
-  // rdzeń ganku wejściowego i stopnia; deski kompozytowe leżą na nim (PORCH)
-  [383.5, 894, 932.5, 951, -2.5], [383.5, 951, 932.5, 979, -16.5],
-];
+// Zewnętrze: rdzeń ganku wejściowego i stopnia [x0, y0, x1, y1, z_góry]; deski kompozytowe leżą na nim (PORCH)
+export const OUTSIDE = [[383.5, 894, 932.5, 951, -2.5], [383.5, 951, 932.5, 979, -16.5]];
+
+// Taras 4 x 4 m, 5 cm poniżej podłogi, okno tarasowe na jego środku; całe deski 14 cm wzdłuż domu, co 5 mm
+const TERRACE_MID = (([x0, , x1]) => (x0 + x1) / 2)(WINDOWS.find(w => w.id === 'salon').rect);
+export const TERRACE = { x: [TERRACE_MID - 200, TERRACE_MID + 200], depth: 400, top: -5, board: 14, gap: 0.5, thick: 2.5 };
+/** Rzędy desek od ściany w stronę ogrodu: [y0, y1] (y ujemne = na zewnątrz). */
+export const TERRACE_ROWS = Array.from({ length: Math.floor(TERRACE.depth / (TERRACE.board + TERRACE.gap)) }, (_, i) => {
+  const near = -TERRACE.gap - i * (TERRACE.board + TERRACE.gap);
+  return [near - TERRACE.board, near];
+});
 
 // Ganek wejściowy wg zdjęć: podest z 4 desek i stopień z 2, każdy wysoki na jedną deskę; [y0, y1, z góry, spód czoła, liczba desek]
 export const PORCH = { x: [383.5, 932.5], levels: [[894, 952, 0, -14, 4], [952, 981, -14, GROUND_Z, 2]], skirting: 8 };
