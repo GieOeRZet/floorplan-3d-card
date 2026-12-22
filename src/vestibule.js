@@ -1,7 +1,7 @@
 // Wiatrołap wg zdjęć: zabudowa z tapicerowaną ławką, wieszakiem i szafą z lustrem, wazon z trawą pampasową, maty, plafon.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { VESTIBULE as R } from './plan.js';
+import { DOOR_H, VESTIBULE as R } from './plan.js';
 import { bounceOf, canvas, createKit } from './room-kit.js';
 import { createBulb } from './bulb.js';
 
@@ -63,6 +63,8 @@ export function furnishVestibule({ root, mat: shared, wallHeight, ambient, floor
     }), { roughness: 1 });
     const top = ([a, b, c, d], h, m) => { const q = add(new THREE.PlaneGeometry(c - a, d - b).rotateX(-Math.PI / 2), m, (a + c) / 2, h, (b + d) / 2); q.castShadow = false; };
     box(R.mats.leaves, 0.4, 1.2, mat(0xb9a67a, { roughness: 1 })); top(R.mats.leaves, 1.3, leaves);
+    // płytka wnęka przed drzwiami wejściowymi: posadzka i ościeża w kolorze ścian
+    { const [x0, y0, x1, y1] = R.niche, blue = mat(R.walls[1].color, { roughness: 0.9 }); box([x0, y0, x1, y1], 0, 0.35, mat(0xe6e3df, { roughness: 0.4 })); box([x0, y0, x0 + 0.4, y1], 0, DOOR_H, blue); box([x1 - 0.4, y0, x1, y1], 0, DOOR_H, blue); box([x0, y0, x1, y1], DOOR_H - 0.4, DOOR_H, blue); }
     box(R.mats.entrance, 0.4, 1.2, mat(0x202124, { roughness: 1 })); const [a, b, c, d] = R.mats.entrance; box([a + 3, b + 3, c - 3, d - 3], 1, 1.6, mat(0x2c2d31, { roughness: 1 }));
   }
 

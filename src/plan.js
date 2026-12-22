@@ -39,7 +39,7 @@ export const DOORWAYS = [
 // Skrzydła: zawias, kierunek "zamknięte", kierunek otwierania, szerokość skrzydła.
 // glass: ile pasków (od góry, z 5) to mleczna szyba; pozostałe są listwami w kolorze drzwi
 export const DOORS = [
-  { id: 'wejsciowe',   hinge: [792.5, 862], closed: [-1, 0], swing: [0, -1], w: 88.5, exterior: true },
+  { id: 'wejsciowe',   hinge: [792.5, 867], closed: [-1, 0], swing: [0, -1], w: 88.5, exterior: true },
   { id: 'kotlownia',   hinge: [617.5, 852], closed: [0, -1], swing: [1, 0],  w: 80, glass: 0 },
   { id: 'wiatrolap',   hinge: [704, 552],   closed: [1, 0],  swing: [0, -1], w: 89, glass: 0 },
   { id: 'wc',          hinge: [899, 552],   closed: [-1, 0], swing: [0, -1], w: 80.5, glass: 2 },
@@ -234,7 +234,8 @@ export const VESTIBULE = {
   cabinet: { rect: [618.5, 581, 656, 627], h: 206, split: 166 },
   bench: { y1: 731, h: 46, panel: 204, rail: [160, 177] },
   vase: { x: 634, y: 744 },
-  mats: { leaves: [710, 584, 788, 626], entrance: [704, 803, 784, 857] },
+  niche: [698.5, 862, 798, 867],
+  mats: { leaves: [710, 584, 788, 626], entrance: [705.5, 812, 784.5, 866.5] },
   charms: [[684, 168], [658, 163]],
   switches: [667, 691],
   keys: { y0: 818, y1: 846, z: 152 },

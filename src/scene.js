@@ -345,7 +345,28 @@ export function createScene(container, opts) {
     return new THREE.MeshStandardMaterial({ map: t, roughness: 0.6 });
   };
   const goldenOak = grain('#b57d35', ['#8a5418', '#d29c4e', '#70420f']);
-  const arcticOak = grain('#f3f0ec', ['#dfdad4', '#fcfbf9', '#cdc7c0']);
+  // dąb arctic wg wzornika: chłodna, jasna szarość, szerokie smugi, gęste drobne słoje i krótkie pory; 1024 px = 1 m
+  const arcticOak = (() => {
+    const N = 1024, cv = document.createElement('canvas'); cv.width = cv.height = N;
+    const g = cv.getContext('2d'); g.fillStyle = '#d8d8d6'; g.fillRect(0, 0, N, N);
+    let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const wrapX = draw => { for (const dx of [-N, 0, N]) { g.save(); g.translate(dx, 0); draw(); g.restore(); } };
+    for (let i = 0; i < 46; i++) {                     // smugi
+      const x = rnd() * N, w = 14 + rnd() * 60, dark = rnd() < 0.5, a = 0.12 + rnd() * 0.2;
+      wrapX(() => { const q = g.createLinearGradient(x - w, 0, x + w, 0), c = dark ? '188,188,186' : '236,236,234'; q.addColorStop(0, `rgba(${c},0)`); q.addColorStop(0.5, `rgba(${c},${a * 2})`); q.addColorStop(1, `rgba(${c},0)`); g.fillStyle = q; g.fillRect(x - w, 0, 2 * w, N); });
+    }
+    for (let i = 0; i < 2600; i++) {                   // słoje: cienkie, miękkie, lekko pochylone i falujące
+      const x = rnd() * N, y = rnd() * N, l = 60 + rnd() * 260, lean = (rnd() - 0.35) * l * 0.09, bow = (rnd() - 0.5) * 7, k = rnd();
+      g.strokeStyle = k < 0.55 ? 'rgb(182,182,180)' : k < 0.6 ? 'rgb(150,150,149)' : 'rgb(238,238,236)'; g.globalAlpha = 0.1 + rnd() * 0.22; g.lineWidth = 0.8 + rnd() * 1.4;
+      for (const dy of [0, -N]) wrapX(() => { g.beginPath(); g.moveTo(x, y + dy); g.quadraticCurveTo(x + lean / 2 + bow, y + dy + l / 2, x + lean, y + dy + l); g.stroke(); });
+    }
+    g.strokeStyle = 'rgb(160,160,161)'; g.lineWidth = 1;
+    for (let i = 0; i < 70; i++) {                     // pory: krótkie kreski w pasmach
+      const x = rnd() * N, y = rnd() * N, n = 8 + rnd() * 22;
+      for (let k = 0; k < n; k++) { const px = x + (rnd() - 0.5) * 20, py = (y + k * 14 + rnd() * 10) % N; g.globalAlpha = 0.12 + rnd() * 0.2; g.beginPath(); g.moveTo(px, py); g.lineTo(px, py + 4 + rnd() * 9); g.stroke(); }
+    }
+    return cv;
+  })();
   // Extrude ma UV w cm, Box w zakresie 0..1
   const oakWin = wash.apply(decor(goldenOak, [1 / 90, 1 / 90])), oakWinBox = wash.apply(decor(goldenOak, [1, 1]));
   const frameMat = decor(arcticOak, [1 / 100, 1 / 100]);
@@ -374,23 +395,25 @@ export function createScene(container, opts) {
   };
 
   // --- skrzydło wewnętrzne wg zdjęcia: 2 ramiaki, 5 wąskich pasków (szyba mleczna lub listwa) ---
-  const LEAF_H = DOOR_H - 6, STILE = 0.155;      // ramiak jako ułamek szerokości
-  const STRIPS = [[0.179, 0.206], [0.327, 0.353], [0.472, 0.501], [0.619, 0.649], [0.766, 0.797]]; // od góry
+  const LEAF_H = DOOR_H - 6, STILE = 0.161, RAILS = [0.068, 0.911];      // ramiak jako ułamek szerokości
+  const STRIPS = [[0.183, 0.21], [0.331, 0.357], [0.477, 0.502], [0.624, 0.652], [0.769, 0.797]]; // od góry
   const milk = new THREE.MeshStandardMaterial({ color: 0xf2f8fa, emissive: 0xdfeef2, emissiveIntensity: 0.32, transparent: true, opacity: 0.9, roughness: 0.3 });
   const leafCanvas = glassCount => {
-    const W = 512, H = 1280, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
-    const g = cv.getContext('2d'), sx = STILE * W;
-    // panele: słoje poziome
-    for (let y = 0; y < H; y += 160) {
-      g.save(); g.translate(0, y + 160); g.rotate(-Math.PI / 2); g.drawImage(arcticOak, 0, 0, 160, W); g.restore();
+    const W = 768, H = 1920, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const g = cv.getContext('2d'), sx = STILE * W, N = arcticOak.width;
+    // poprzeczki: słoje poziome, każda z innego miejsca dekoru
+    const cuts = [0, RAILS[0], ...STRIPS.map(([a, b]) => (a + b) / 2), RAILS[1], 1].map(v => v * H);
+    for (let i = 0; i + 1 < cuts.length; i++) {
+      const h = cuts[i + 1] - cuts[i];
+      g.save(); g.translate(0, cuts[i + 1]); g.rotate(-Math.PI / 2); g.drawImage(arcticOak, (i * 311) % (N - h), 0, h, N, 0, 0, h, W * 1.3); g.restore();
     }
-    // ramiaki: słoje pionowe
-    for (const x of [0, W - sx]) g.drawImage(arcticOak, 0, 0, 80, 256, x, 0, sx, H);
-    const line = (y, a = 0.45, h = 2) => { g.fillStyle = `rgba(70,64,58,${a})`; g.fillRect(sx, y, W - 2 * sx, h); };
-    line(0.061 * H); line(0.916 * H);
-    g.fillStyle = 'rgba(60,55,50,.7)'; g.fillRect(sx - 1, 0, 3, H); g.fillRect(W - sx - 2, 0, 3, H);
+    // ramiaki: słoje pionowe na całej wysokości
+    [0, W - sx].forEach((x, i) => { for (let y = 0; y < H; y += N) g.drawImage(arcticOak, 90 + i * 480, 0, sx, N, x, y, sx, N); });
+    const line = (y, a = 0.6, h = 3) => { g.fillStyle = `rgba(112,112,114,${a})`; g.fillRect(sx, y, W - 2 * sx, h); };
+    for (const y of RAILS) line(y * H);
+    g.fillStyle = 'rgba(112,112,114,.75)'; g.fillRect(sx - 1, 0, 3, H); g.fillRect(W - sx - 2, 0, 3, H);
     STRIPS.slice(glassCount).forEach(([a, b]) => {      // listwa w kolorze drzwi
-      g.fillStyle = 'rgba(95,86,78,.10)'; g.fillRect(sx, a * H, W - 2 * sx, (b - a) * H);
+      g.fillStyle = 'rgba(96,96,98,.08)'; g.fillRect(sx, a * H, W - 2 * sx, (b - a) * H);
       line(a * H, 0.65, 3); line(b * H, 0.65, 3);
     });
     return cv;
@@ -479,9 +502,15 @@ export function createScene(container, opts) {
     const panel = interiorLeaf(p.y1 - p.y0, p.glass), half = (p.y1 - p.y0) / 2;
     panel.rotation.y = -Math.PI / 2;                   // lokalne x -> południe
     root.add(panel);
-    const handle = mesh(new THREE.BoxGeometry(2, 30, 3), steel);
-    const rail = mesh(new THREE.BoxGeometry(7.5, 13, p.y1 - p.y0 + p.travel + 6), frameMat);        // szyna pod maskownicą
-    rail.position.set(p.x + 0.2, DOOR_H + 6, (p.y0 + p.y1 - p.travel) / 2);
+    // okrągły uchwyt wpuszczany, z obu stron skrzydła
+    const handle = new THREE.Group(); root.add(handle);
+    const disc = (r, h, m) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 28).rotateZ(Math.PI / 2), m); handle.add(o); return o; };
+    disc(2.9, 4.5, steel); disc(2.2, 4.7, mat(0x3a3b3d, { roughness: 0.5 }));
+    for (const k of [-1, 1]) disc(2.2, 0.2, steel).position.set(k * 2.36, 0, 0), handle.children.at(-1).scale.z = 0.35;
+    const railLong = p.y1 - p.y0 + p.travel + 6, railOak = decor(arcticOak, [0.13, railLong / 100]);
+    railOak.map.center.set(0.5, 0.5); railOak.map.rotation = Math.PI / 2;
+    const rail = mesh(new THREE.BoxGeometry(7.5, 13, railLong), railOak);        // szyna pod maskownicą
+    rail.position.set(p.x + 0.2, DOOR_H + 1, (p.y0 + p.y1 - p.travel) / 2);
     tappable(panel, 'door', p.id);
     panel.userData.wall = handle.userData.wall = rail.userData.wall = [0, p.x];
     // wózki, na których skrzydło wisi na szynie
@@ -491,7 +520,7 @@ export function createScene(container, opts) {
       const c = (p.y0 + p.y1) / 2 - open * p.travel;
       panel.position.set(p.x + 1.8, 4, c - half);
       for (const [k, h] of hangers) h.position.set(p.x - 0.7, DOOR_H - 1, c + k * 28);
-      handle.position.set(p.x - 1, 103, c + half - 6);
+      handle.position.set(p.x + 1.8, 103, c + half - 6);
     });
   }
 
