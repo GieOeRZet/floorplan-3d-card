@@ -1,20 +1,10 @@
 // Kotłownia wg zdjęć, posprzątana: kocioł na pellet, bojler, dwa naczynia przeponowe, puste regały i listwy na narzędzia,
 // skrzynka rozdzielcza, stojak na worki do segregacji i lampa wisząca na środku.
 import * as THREE from 'three';
+import { ConvexGeometry } from 'three/addons/geometries/ConvexGeometry.js';
 import { BOILER_ROOM as R, CHIMNEY } from './plan.js';
 import { canvas, createKit } from './room-kit.js';
 import { createLocalLamp } from './local-lamp.js';
-
-/** Czworościenna bryła między dwoma prostokątami: dolnym na z0 i górnym na z1. */
-const frustum = ([a, b, c, d], z0, [e, f, g, h], z1) => {
-  const v = [[a, z0, b], [c, z0, b], [c, z0, d], [a, z0, d], [e, z1, f], [g, z1, f], [g, z1, h], [e, z1, h]];
-  const quads = [[0, 1, 2, 3], [7, 6, 5, 4], [3, 2, 6, 7], [1, 0, 4, 5], [2, 1, 5, 6], [0, 3, 7, 4]];
-  const geo = new THREE.BufferGeometry(), uv = [0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1];
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(quads.flatMap(([i, j, k, l]) => [i, j, k, i, k, l].flatMap(n => v[n])), 3));
-  geo.setAttribute('uv', new THREE.Float32BufferAttribute(quads.flatMap(() => uv), 2));
-  geo.computeVertexNormals();
-  return geo;
-};
 
 export function furnishBoilerRoom({ root, mat: shared, wallHeight, floor }) {
   const { mat, textured, add, box, cyl, rod, onWall, paintWalls, materials, isLamp } = createKit({ root, mat: shared, wallHeight, room: 'kotlownia' });
@@ -29,54 +19,102 @@ export function furnishBoilerRoom({ root, mat: shared, wallHeight, floor }) {
     lathe(pts, m, x, y);
   };
   paintWalls(R.walls);
-  box(CHIMNEY, 0, wallHeight, mat(0x3d434c, { roughness: 0.9 }), 0, onWall(1, CHIMNEY[1]));
+  { const g = onWall(1, CHIMNEY[1]), top = wallHeight - 0.5; box(CHIMNEY, 0, top, mat(R.walls[0].color, { roughness: 0.95 }), 0, g); box(CHIMNEY, top, wallHeight, mat(0x3d434c, { roughness: 0.9 }), 0, g); }
 
-  // --- zabudowa pod sufitem w rogu przy drzwiach ---
+  // --- komin systemowy: drzwiczki wyczystki i kratka ---
   {
-    const { rect: [x0, y0, x1, y1], z } = R.duct, g = onWall(0, x1), top = wallHeight - 0.2;
-    g.userData.corner = [1, y1];
-    box([x0, y0, x1 - 0.5, y1 - 0.5], z, top, mat(R.walls[0].color, { roughness: 0.95 }), 0, g);
-    const strip = mat(0xf1efec, { roughness: 0.45 });
-    box([x0 - 1.5, y0 - 1.5, x0, y1 - 0.5], top - 5, top - 0.1, strip, 0, g); box([x0, y0 - 1.5, x1 - 0.5, y0], top - 5, top - 0.1, strip, 0, g);
+    const g = onWall(1, CHIMNEY[1]), y = CHIMNEY[3] + 0.4, paint = mat(0xd9d5cd, { roughness: 0.6 });
+    {
+      const { x: [a, b], z: [c, d] } = R.soot;
+      box([a, y, b, y + 0.8], c, d, paint, 0, g); box([a + 1.3, y + 0.8, b - 1.3, y + 1], c + 1.3, d - 1.3, mat(0x8d8982, { roughness: 0.8 }), 0, g);
+      box([a + 1.6, y + 0.8, b - 1.6, y + 1.4], c + 1.6, d - 1.6, paint, 0, g); box([b - 4, y + 1.4, b - 2.8, y + 1.8], (c + d) / 2 - 1.5, (c + d) / 2 + 1.5, steel, 0, g);
+    }
+    {
+      const { x: [a, b], z: [c, d] } = R.grille, n = 17, step = (d - c - 5) / n;
+      box([a, y, b, y + 0.3], c, d, mat(0x35332f, { roughness: 0.9 }), 0, g);
+      for (const r of [[a, a + 2.5, c, d], [b - 2.5, b, c, d], [a, b, c, c + 2.5], [a, b, d - 2.5, d]]) box([r[0], y + 0.2, r[1], y + 1.2], r[2], r[3], white, 0, g);
+      for (let k = 0; k < n; k++) box([a + 2.5, y + 0.3, b - 2.5, y + 0.9], c + 2.7 + k * step, c + 2.7 + k * step + 0.75, white, 0, g);
+    }
   }
 
-  // --- kocioł: korpus z dwojgiem drzwiczek, nad nim zasobnik, z przodu palnik z rurą podajnika ---
+  // --- kocioł wg rysunku producenta: korpus z dwojgiem drzwiczek, skos pod zasobnikiem, pochylony przód, palnik z rurą podajnika ---
   {
-    const { x, back, w, body, deep, lip, h, split, burner } = R.boiler, x1 = x + w, c = x + w / 2, front = back + deep, a = c - body / 2, b = c + body / 2;
-    for (const px of [a + 7, b - 7]) for (const py of [back + 6, front - 8]) cyl(1.4, 2.6, 5.5, black, px, 0.3, py);
-    box([a + 1, back + 1, b - 1, front - 3], 5.5, 10, black);
-    box([a, back, b, front - 2], 10, split, red);
-    for (const [z0, z1] of [[11, 46], [49, 82]]) {
-      box([a + 2, front - 2, b - 2, front + 3], z0, z1, graphite, 1.2);
-      box([a + 6.5, front + 3, a + 9, front + 5.5], z0 + 11, z1 - 10, black, 0.8);
+    const { x, back, w, body, deep, doors, top, belly, h, split, slit, burner } = R.boiler, c = x + w / 2, H = w / 2, B = body / 2;
+    /** Bryła wypukła z punktów [odległość od osi kotła, głębokość od tyłu, wysokość], symetryczna w lewo i w prawo. */
+    const hull = (pts, m) => add(new ConvexGeometry(pts.flatMap(([dx, dy, z]) => [new THREE.Vector3(c + dx, z, back + dy), new THREE.Vector3(c - dx, z, back + dy)])), m);
+    const slab = (a, b, z0, z1, m) => box([c - a, back + b[0], c + a, back + b[1]], z0, z1, m);
+    for (const dx of [-B + 6, B - 6]) for (const dy of [7, deep - 7]) { const px = c + dx, py = back + dy; cyl(0.7, 0.7, 5, steel, px, 1, py); cyl(1.6, 2.9, 1.8, black, px, 0.3, py); }
+    slab(B - 2, [2, deep - 2], 4.8, 8.8, black);
+    slab(B, [0, deep], 8.8, split, red);
+    for (const [z0, z1] of [[10.5, 41.5], [45.5, 77]]) {                          // drzwiczki: ciemna szczelina wokół, ścięte krawędzie, klamka z lewej
+      slab(28, [deep, deep + 0.6], z0 - 0.7, z1 + 0.7, black);
+      hull([[27, deep, z0], [27, deep, z1], [27, doors - 2.4, z0], [27, doors - 2.4, z1], [24.4, doors, z0 + 2.6], [24.4, doors, z1 - 2.6]], graphite);
+      const hx = c - 23.4, hy = back + doors, m = (z0 + z1) / 2;
+      box([hx - 0.9, hy, hx + 0.9, hy + 2.6], m + 2.5, m + 4.7, black); box([hx - 1.1, hy + 1.6, hx + 1.1, hy + 3.2], m - 8, m + 4.7, black, 0.7);
     }
-    const slope = split + 6, slit = h - 23;                                     // skos u dołu, pochylony front, u góry szczelina i pas
-    const at = z => front + lip * (1 - (z - slope) / (slit - slope));
-    add(frustum([a, back, b, front - 1], split, [x, back, x1, at(slope)], slope), red);
-    add(frustum([x, back, x1, at(slope)], slope, [x, back, x1, at(slit)], slit), red);
-    box([x + 1, back + 0.5, x1 - 1, front - 3], slit, slit + 2, black);
-    box([x, back, x1, front], slit + 2, h - 1.5, red);
-    box([x + 0.8, back, x1 - 0.8, front - 0.8], h - 1.5, h, graphite);
-    box([c - 9, back + 30, c - 7.5, back + 31.5], h, h + 4, black); box([c + 7.5, back + 30, c + 9, back + 31.5], h, h + 4, black); box([c - 9, back + 29.7, c + 9, back + 31.8], h + 3, h + 4.6, black, 0.6);
-    const panel = new THREE.Group(), tilt = Math.atan2(lip, slit - slope);
-    panel.position.set(c, 124, at(124)); panel.rotation.x = -tilt; root.add(panel); panel.userData.tap = ['surface', 'kotlownia'];
+    hull([[H, 0, slit], [H, top, slit], [H, 0, split + 0.1], [B, deep, split + 0.1], [H, top, split + 6], [26.5, belly, split + 7]], red);
+    slab(H - 1, [0.5, top - 2.5], slit, slit + 2, black);                         // szczelina, nad nią nadstawka zasobnika i pokrywa
+    slab(H, [0, top], slit + 2, h - 1.4, red); slab(H - 0.8, [0.8, top - 0.8], h - 1.4, h, graphite);
+    for (const dx of [-8, 8]) box([c + dx - 0.7, back + 32, c + dx + 0.7, back + 33.4], h, h + 3.6, black);
+    box([c - 8.7, back + 31.7, c + 8.7, back + 33.7], h + 3, h + 4.5, black, 0.6);
+    {
+      const px = x + w; box([px, back + 8, px + 0.8, back + 49], 87, 93.5, black);   // listwa przyłączy na boku
+      for (let k = 0; k < 5; k++) box([px + 0.8, back + 12 + k * 7.4, px + 1.6, back + 15.5 + k * 7.4], 88.8, 91.6, graphite);
+    }
+    const rise = slit - split - 7, front = z => back + belly - (belly - top) * (z - split - 7) / rise;
+    const panel = new THREE.Group(); panel.position.set(c, 124, front(124)); panel.rotation.x = -Math.atan2(belly - top, rise); panel.userData.tap = ['surface', 'kotlownia']; root.add(panel);
     add(new THREE.BoxGeometry(21, 13, 1.4), black, 0, 0, 0.4, panel);
-    const screen = canvas(180, 100, (g, W, H) => { g.fillStyle = '#0d1116'; g.fillRect(0, 0, W, H); g.fillStyle = '#d8dde2'; g.fillRect(66, 34, 48, 20); g.fillStyle = '#e0563a'; g.fillRect(22, 28, 26, 34); g.fillStyle = '#58626d'; for (let i = 0; i < 4; i++) g.fillRect(20 + i * 38, 76, 26, 10); });
+    const screen = canvas(180, 100, (g, W, Q) => { g.fillStyle = '#0d1116'; g.fillRect(0, 0, W, Q); g.fillStyle = '#d8dde2'; g.fillRect(66, 34, 48, 20); g.fillStyle = '#e0563a'; g.fillRect(22, 28, 26, 34); g.fillStyle = '#58626d'; for (let i = 0; i < 4; i++) g.fillRect(20 + i * 38, 76, 26, 10); });
     add(new THREE.PlaneGeometry(14.5, 8.4), textured(screen, { roughness: 0.25 }), 1.6, 0, 1.2, panel).castShadow = false;
-    // palnik ze ściętymi krawędziami
-    const p0 = front + 3, p1 = front + burner, [l, r] = [c - 19.5, c + 19.5];
-    add(frustum([l + 1, p0, r - 1, p1 - 3], 13, [l, p0, r, p1], 15), red);
-    box([l, p0, r, p1], 15, 30, red);
-    add(frustum([l, p0, r, p1], 30, [l + 9, p0, r - 9, p1 - 11], 40), red);
-    box([c - 6, p1, c + 6, p1 + 0.6], 15.5, 28, graphite); 
-    const hose = mat(0xc7ad72, { roughness: 0.45 }), hy = p0 + 13, path = new THREE.CatmullRomCurve3([[c, split + 4, front - 1], [c, split + 1, front + 8], [c, split - 9, hy], [c, 62, hy], [c, 43, hy]].map(q => new THREE.Vector3(...q)));
-    cyl(4.4, 4.4, 5, black, c, 39.5, hy);
-    const tube = new THREE.TubeGeometry(path, 150, 3.4, 16), p = tube.attributes.position, n = tube.attributes.normal;
-    for (let i = 0; i < p.count; i++) { const k = 0.45 * Math.sin(Math.floor(i / 17) * 1.05); p.setXYZ(i, p.getX(i) + n.getX(i) * k, p.getY(i) + n.getY(i) * k, p.getZ(i) + n.getZ(i) * k); }
-    tube.computeVertexNormals(); add(tube, hose);
+
+    // palnik: ścięte boki u góry, długi pochylony przód, ścięte narożniki, z przodu płyta z łukiem
+    const e = doors + burner, [W, w1, z0, z1, z2] = [16.5, 10, 10, 27.5, 38];
+    hull([[W, doors, z0], [W, doors, z2 - 7.5], [w1, doors, z2], [W, e - 4, z0], [W - 4, e, z0], [W, e - 4, z1], [W - 4, e, z1], [W, e - 13, z2 - 7.5], [w1, e - 13, z2]], red);
+    const arch = new THREE.Shape(); arch.moveTo(-6.5, 0); arch.lineTo(6.5, 0); arch.lineTo(6.5, 8.5); arch.absarc(0, 8.5, 6.5, 0, Math.PI); arch.lineTo(-6.5, 0);
+    add(new THREE.ExtrudeGeometry(arch, { depth: 0.5, bevelEnabled: false, curveSegments: 16 }), graphite, c, z0 + 0.8, back + e);
+    add(new THREE.CylinderGeometry(2.2, 2.2, 0.4, 20).rotateX(Math.PI / 2), black, c, z0 + 9.3, back + e + 0.6);
+    box([c - 7.5, back + doors + 1, c + 7.5, back + doors + 27], z2 - 0.2, z2 + 0.5, graphite);
+    const hy = back + 80, s = front(split + 10);
+    box([c - 5, hy - 5, c + 5, hy + 5], z2 + 0.5, z2 + 1.4, black); cyl(4, 4, 5, black, c, z2 + 1.4, hy);
+    add(new THREE.CylinderGeometry(4.6, 4.6, 0.5, 28).rotateX(Math.PI / 2), black, c, split + 12.5, front(split + 12.5));     // otwór w zasobniku
+    const path = new THREE.CatmullRomCurve3([[c, split + 13, s - 3], [c, split + 12, s + 2], [c, split + 7, hy - 0.5], [c, split - 2, hy + 1.5], [c, 62, hy + 1], [c, z2 + 5, hy]].map(q => new THREE.Vector3(...q)));
+    const tube = new THREE.TubeGeometry(path, 170, 3.3, 18), p = tube.attributes.position, n = tube.attributes.normal;
+    for (let i = 0; i < p.count; i++) { const k = 0.42 * Math.sin(Math.floor(i / 19) * 1.05); p.setXYZ(i, p.getX(i) + n.getX(i) * k, p.getY(i) + n.getY(i) * k, p.getZ(i) + n.getZ(i) * k); }
+    tube.computeVertexNormals(); add(tube, mat(0xc7ad72, { roughness: 0.45 }));
     // czopuch: z tyłu kotła w bok komina
     rod([c, R.flue.z, back], [c, R.flue.z, R.flue.y - 1], 7.5, graphite); rod([c - 7, R.flue.z, R.flue.y], [R.flue.to, R.flue.z, R.flue.y], 7.5, graphite);
     add(new THREE.SphereGeometry(7.6, 20, 14), graphite, c, R.flue.z, R.flue.y);
+  }
+
+  // --- przyłącze wody na ścianie okna: rura miedziana i biała, manometr z zaworem bezpieczeństwa, zawory, wodomierz ---
+  {
+    const { y, copper: z, white: zw, from, split, meter, end } = R.water, wall = 861.5;
+    const copper = mat(0x8a5530, { roughness: 0.4, metalness: 0.35 }), plastic = mat(0xe9e4d3, { roughness: 0.5 }), blue = mat(0x1d4f9e, { roughness: 0.45 }), lever = mat(0xb8231c, { roughness: 0.5 });
+    const nut = (px, r, len, m, pz = z, py = y) => add(new THREE.CylinderGeometry(r, r, len, 6).rotateZ(Math.PI / 2), m, px, pz, py);
+    const yw = y - 2;                                                           // biała idzie niżej i odrobinę bliżej pokoju
+    rod([from, z, wall], [from, z, y], 1.9, brass); add(new THREE.SphereGeometry(2.3, 16, 12), brass, from, z, y); nut(from - 4, 2.6, 4, brass);
+    rod([from, z, y], [split, z, y], 1.75, copper);
+    rod([from + 1, zw, wall], [from + 1, zw, yw], 1.5, steel); add(new THREE.SphereGeometry(1.9, 16, 12), steel, from + 1, zw, yw); nut(from - 2, 2.1, 3.5, steel, zw, yw);
+    rod([from, zw, yw], [split + 3, zw, yw], 1.6, plastic);
+    // odejście białej rury: zawór z niebieską dźwignią i kolanko do trójnika
+    nut(split + 1, 2.3, 4, steel, zw, yw); nut(split - 3, 1.9, 5, steel, zw, yw); rod([split - 3, zw, yw], [split - 3, zw - 3, yw - 2.5], 0.5, blue); box([split - 6, yw - 4, split - 1.5, yw - 2.4], zw - 3.8, zw - 2.8, blue);
+    rod([split - 5, zw, yw], [split - 9, zw, yw], 1.3, plastic); rod([split - 9, zw, yw], [split - 9, z, y], 1.8, brass);
+    for (const [px, r, len] of [[split - 1, 2.7, 4], [split - 9, 2.6, 5], [split - 14, 2.3, 4], [split - 19, 2.8, 6], [split - 24.5, 2.4, 4]]) nut(px, r, len, brass);
+    rod([split, z, y], [end, z, y], 1.6, brass);
+    // zawór bezpieczeństwa i manometr
+    { const px = split - 4.5; cyl(1.7, 1.7, 6, steel, px, z, y); cyl(2.4, 2.4, 4, steel, px, z + 5, y); cyl(1.9, 2.1, 4, mat(0x8f8264), px, z + 9, y); rod([px, z + 4, y], [px + 5, z + 8, y - 3], 0.7, steel);
+      const dial = new THREE.Group(); dial.position.set(px + 6, z + 10, y - 3.6); dial.rotation.x = 0.25; dial.userData.tap = ['surface', 'kotlownia']; root.add(dial);
+      add(new THREE.CylinderGeometry(3.3, 3.3, 2.2, 28).rotateX(Math.PI / 2), black, 0, 0, 0, dial);
+      const face = canvas(128, 128, (g, Q) => { g.fillStyle = '#f4f2ec'; g.fillRect(0, 0, Q, Q); g.strokeStyle = '#222'; g.lineWidth = 3; for (let i = 0; i <= 10; i++) { const t = Math.PI * (0.75 + 0.15 * i), q = Math.cos(t), r = Math.sin(t); g.beginPath(); g.moveTo(64 + q * 42, 64 + r * 42); g.lineTo(64 + q * 54, 64 + r * 54); g.stroke(); } g.strokeStyle = '#c3281f'; g.lineWidth = 5; g.beginPath(); g.moveTo(64, 64); g.lineTo(38, 40); g.stroke(); });
+      add(new THREE.CircleGeometry(2.9, 28).rotateY(Math.PI), textured(face, { roughness: 0.4 }), 0, 0, -1.15, dial).castShadow = false; }
+    // kurek z czerwoną dźwignią przed wodomierzem i wodomierz na niebieskiej konsoli
+    { const px = meter + 13; nut(px, 2.7, 6, brass); cyl(0.8, 0.8, 3, brass, px, z + 2, y); box([px - 9, y - 1, px + 1, y + 1], z + 4.4, z + 5.2, lever, 0.35); }
+    for (const px of [meter - 9.5, meter + 7.5]) { box([px - 0.3, y - 2.6, px + 0.3, wall], z - 2.6, z + 2.6, blue); nut(px + 1.8, 2.5, 2.6, brass); }
+    box([meter - 9.8, wall - 0.5, meter + 7.8, wall], z - 2.6, z + 2.6, blue);
+    cyl(3.6, 3.2, 6, brass, meter - 1, z - 3, y); cyl(4.1, 4.1, 2.2, blue, meter - 1, z + 3, y); cyl(3.9, 3.9, 1.4, black, meter - 1, z + 5.2, y);
+    add(new THREE.CylinderGeometry(3.9, 3.9, 0.7, 28), black, meter - 1, z + 6.9, y);
+    box([meter - 3.2, y - 1, meter + 1.2, y + 1], z + 7.2, z + 7.35, white);
+    nut(end + 7, 2.6, 5, brass); add(new THREE.SphereGeometry(2, 16, 12), brass, end, z, y); rod([end, z, y], [end, 0.3, y], 1.6, plastic); nut(end + 3, 2.2, 3, brass);
   }
 
   // --- bojler i naczynia ---
@@ -140,15 +178,12 @@ export function furnishBoilerRoom({ root, mat: shared, wallHeight, floor }) {
 
   // --- skrzynka rozdzielcza na ścianie okna ---
   {
-    const { x: [x0, x1], z: [z0, z1] } = R.fuses, g = onWall(1, 862), cream = mat(0xe3dfd0, { roughness: 0.7 }), rows = 6, step = (z1 - z0 - 8) / rows;
-    for (const [a, b, c, d] of [[x0, x1, z0, z0 + 2.5], [x0, x1, z1 - 2.5, z1], [x0, x0 + 2.5, z0, z1], [x1 - 2.5, x1, z0, z1]]) box([a, 860, b, 861.6], c, d, white, 0, g);
-    box([x0 + 2.5, 861.2, x1 - 2.5, 861.6], z0 + 2.5, z1 - 2.5, cream, 0, g);
-    for (let i = 0; i < rows; i++) {
-      const z = z0 + 4 + step * (i + 0.5);
-      box([x0 + 4, 860.9, x1 - 4, 861.3], z - 2.6, z + 2.6, black, 0, g);
-      for (let k = 0; k < 11; k++) { const x = x0 + 4.4 + k * (x1 - x0 - 8.8) / 11; box([x + 0.15, 860.3, x + 1.65, 861], z - 2.2, z + 2.2, white, 0, g); box([x + 0.5, 859.9, x + 1.3, 860.3], z - 0.2, z + 1, black, 0, g); }
-    }
-    add(new THREE.SphereGeometry(0.45, 10, 8), mat(0x35d07a), x1 - 5, z1 - 14, 859.9, g);
+    // drzwiczki zamknięte: ramka, wąska szczelina, gładkie skrzydło i zatrzask
+    const { x: [x0, x1], z: [z0, z1] } = R.fuses, g = onWall(1, 862);
+    box([x0, 860.8, x1, 861.6], z0, z1, white, 0, g);
+    box([x0 + 2, 860.6, x1 - 2, 861], z0 + 2, z1 - 2, mat(0x8d8982, { roughness: 0.8 }), 0, g);
+    box([x0 + 2.3, 860, x1 - 2.3, 861], z0 + 2.3, z1 - 2.3, white, 0, g);
+    box([x1 - 5, 859.7, x1 - 3.6, 860.1], (z0 + z1) / 2 - 2.2, (z0 + z1) / 2 + 2.2, mat(0xcfcbc2, { roughness: 0.5 }), 0, g);
   }
 
   // --- stojak na worki: szkło, papier, plastik ---

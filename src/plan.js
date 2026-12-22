@@ -283,8 +283,8 @@ export const BOILER_ROOM = {
     { n: 'e', at: 361.5, span: [579, 862],   color: BOILER_GREY },
     { n: 'w', at: 607.5, span: [579, 862],   color: BOILER_GREY, open: [767, 857] },
   ],
-  duct: { rect: [553, 817, 607.5, 862], z: 217 },                         // zabudowa pod sufitem w rogu przy drzwiach
-  boiler: { x: 458, back: 636, w: 67.5, body: 63.5, deep: 64, lip: 8, h: 171, split: 87.5, burner: 51 },
+  // kocioł z rysunku producenta: w - zasobnik, body - korpus, deep - korpus bez drzwiczek, doors - z drzwiczkami, belly - najdalszy punkt pochylonego przodu
+  boiler: { x: 458, back: 635, w: 67.5, body: 63.5, deep: 58, doors: 64.5, top: 66, belly: 73.8, h: 171, split: 82, slit: 148, burner: 51 },
   flue: { y: 594, z: 64, to: 525 },
   tank: { x: 397, y: 650, r: 33.5, h: 110 },
   blue: { x: 380, y: 598, r: 16, z: [151, 188] },                         // naczynie przeponowe c.w.u. za bojlerem
@@ -293,6 +293,10 @@ export const BOILER_ROOM = {
   // puste listwy magnetyczne: [wysokość, od y (na północ), długości odcinków]
   strips: [[205, 822.5, [47, 20, 30, 30, 20]], [180, 820, [47]], [184, 773, [20]], [180, 754, [30, 47]]],
   fuses: { x: [408.5, 437.5], z: [129, 229] },                            // skrzynka rozdzielcza
+  // komin systemowy: wyczystka z drzwiczkami między szarym naczyniem a kotłem, kratka wentylacyjna u góry
+  soot: { x: [526.5, 546.5], z: [76, 106] },
+  grille: { x: [558.5, 573.5], z: [221, 251] },
+  water: { y: 851, copper: 61, white: 53, from: 513, split: 446, meter: 402, end: 371 },   // rury na ścianie okna: przyłącze, wodomierz, manometr
   bins: { rect: [569, 667, 604, 757], z: 80, colors: [0x2f8f55, 0x1a47b8, 0xf0c81e] },
   lamp: { x: 484.5, y: 720.5, rim: 201, power: 1.1 },                     // jeden punkt na środku sufitu
 };

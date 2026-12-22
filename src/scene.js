@@ -766,7 +766,7 @@ export function createScene(container, opts) {
   const caps = [0, 1, 2, 3].map(() => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, wallHeight), new THREE.MeshBasicMaterial({ color: 0x3f454d, side: THREE.DoubleSide })); m.visible = false; capRoot.add(m); return m; });
   const slices = [[903.5, 965.5, 0, wallHeight], [877, 903.5, DOOR_H, wallHeight]].map(([x0, x1, z0, z1]) => {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0), caps[0].material); m.position.set((x0 + x1) / 2, (z0 + z1) / 2, 578.85); m.visible = false; capRoot.add(m); return m; });
-  const nearWall = o => [o.userData.wall, o.userData.corner].some(w => w && [w[0], w[0] + 2].some(i => zoom.near[i] && Math.abs(w[1] - zoom.rect[i]) < 40));   // corner: druga ściana rzeczy zabudowanej w rogu
+  const nearWall = o => { const w = o.userData.wall; return w && [w[0], w[0] + 2].some(i => zoom.near[i] && Math.abs(w[1] - zoom.rect[i]) < 40); };
   const aimCuts = () => {
     const eye = root.worldToLocal(camera.position.clone()), { rect, walls } = zoom;
     zoom.near = []; zoom.at = [];
