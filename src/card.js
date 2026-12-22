@@ -120,9 +120,9 @@ class Floorplan3dCard extends HTMLElement {
     if (this._last && last.every((s, i) => s === this._last[i])) return;
     this._last = last;
 
-    for (const [id, { light }] of Object.entries(c.rooms || {})) {
+    for (const [id, { light, color }] of Object.entries(c.rooms || {})) {
       const s = states[light];
-      this._scene.setRoomLight(id, s?.state === 'on', s?.attributes?.rgb_color ?? undefined, (s?.attributes?.brightness ?? 255) / 255);
+      this._scene.setRoomLight(id, s?.state === 'on', s?.attributes?.rgb_color ?? color, (s?.attributes?.brightness ?? 255) / 255);
     }
     for (const id of LAMPS) {
       const s = states[c.lamps?.[id]?.entity];

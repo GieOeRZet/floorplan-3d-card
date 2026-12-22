@@ -3,6 +3,7 @@
 Własna karta (three.js, bez gotowych integracji floorplan). Geometria w centymetrach z rzutu 1316 x 944.
 
 ## Instalacja
+Przez HACS: dodaj to repozytorium jako własne (typ *Pulpit*), pobierz, a potem krok 3. Ręcznie:
 1. Skopiuj `dist/floorplan-3d-card.js` do `/config/www/`.
 2. Ustawienia → Pulpity → Zasoby: `/local/floorplan-3d-card.js`, typ *Moduł JavaScript*.
 3. Dodaj kartę:
@@ -18,6 +19,7 @@ mirror: false        # true, jeśli dom zbudowano w odbiciu lustrzanym
 rooms:
   salon:     { light: light.salon }
   kotlownia: { light: light.kotlownia }
+  wc:        { light: light.wc, color: [255, 246, 235] }   # barwa, gdy encja jej nie podaje (tu: biały neutralny)
   pokoj_pn:  { name: Mój pokój }     # własna nazwa na etykiecie
 doors:                 # otwarte = uchylone 15°
   wejsciowe: { entity: binary_sensor.drzwi_wejsciowe }
