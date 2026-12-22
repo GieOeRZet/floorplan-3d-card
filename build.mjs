@@ -14,7 +14,7 @@ writeFileSync(process.env.FLOORPLAN_PREVIEW || 'dist/podglad.html', `<!doctype h
 nav{position:fixed;top:0;left:0;right:0;z-index:1;pointer-events:none;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:8px}
 button{pointer-events:auto;font:inherit;color:inherit;background:#2c333f;border:1px solid #465064;border-radius:8px;padding:7px 14px;cursor:pointer}
 p{margin:0;height:36px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:12px;line-height:1.2;opacity:.75}</style></head>
-<body><nav><button data-k="door">Drzwi</button><button data-k="window">Okna</button><button data-k="shutter">Rolety</button><button data-k="light">Światła</button></nav>
+<body><nav><button data-k="door">Drzwi</button><button data-k="window">Okna</button><button data-k="shutter">Rolety</button><button data-k="light">Światła</button><button data-k="outdoor">Podbitka</button><button data-k="season">Święta</button><button data-k="night">Noc</button></nav>
 <div id="card"></div><p>Przeciągnij: obrót · kółko/szczypnięcie: zoom · dotknij pokój, drzwi, okno lub roletę · dwuklik: reset widoku</p>
 <script>${js}</script>
 <script>
@@ -23,7 +23,8 @@ const doors = ['wejsciowe','kotlownia','wiatrolap','wc','pokoj_pd','sypialnia','
 const windows = ['sypialnia_l','sypialnia_p','pokoj_pn_l','pokoj_pn_p','salon','jadalnia','lazienka','pokoj_pd_l','pokoj_pd_p','kotlownia','kuchnia_l','kuchnia_p'];
 const shutters = ['sypialnia','pokoj_pn','salon','jadalnia','lazienka','pokoj_pd','kotlownia','kuchnia'];
 const ids = { light: [...rooms, 'lustro_wc'].map(i => 'light.' + i), door: doors.map(i => 'binary_sensor.drzwi_' + i),
-  window: windows.map(i => 'binary_sensor.okno_' + i), shutter: shutters.map(i => 'cover.' + i) };
+  window: windows.map(i => 'binary_sensor.okno_' + i), shutter: shutters.map(i => 'cover.' + i),
+  outdoor: ['light.halogen_rogi', 'light.halogen_srodki', 'light.led_front', 'light.sople'], season: ['input_boolean.swieta'], night: ['input_boolean.noc'] };
 const names = ${process.env.FLOORPLAN_NAMES || '{}'};   // prywatne nazwy pokoi, tylko w lokalnym buildzie
 const q = new URLSearchParams(location.search);
 const card = document.createElement('floorplan-3d-card');
@@ -31,17 +32,22 @@ const card = document.createElement('floorplan-3d-card');
 const states = {};
 ids.door.forEach(e => states[e] = { state: 'on', attributes: {} });
 ids.window.forEach(e => states[e] = { state: 'off', attributes: {} });
+['light.sople', 'input_boolean.swieta'].forEach(e => states[e] = { state: 'on', attributes: {} });
+states['input_boolean.noc'] = { state: 'off', attributes: {} };
 ids.shutter.forEach(e => states[e] = { state: 'open', attributes: { current_position: 100 } });
 const set = (e, on) => {
   if (e.startsWith('cover.')) states[e] = { state: on ? 'closed' : 'open', attributes: { current_position: on ? 0 : 100 } };
-  else states[e] = { state: on ? 'on' : 'off', attributes: e === 'light.lustro_wc' ? { effect: 'RGBIC' } : {} };
+  else states[e] = { state: on ? 'on' : 'off', attributes: ['light.lustro_wc', 'light.led_front'].includes(e) ? { effect: 'RGBIC' } : {} };
 };
 const isOn = e => e.startsWith('cover.') ? states[e].attributes.current_position < 100 : states[e]?.state === 'on';
 const hass = () => ({ states: { ...states }, callService: (d, s, { entity_id }) => { set(entity_id, !isOn(entity_id)); card.hass = hass(); } });
 const map = (list, entities, key) => Object.fromEntries(list.map((i, n) => [i, { [key]: entities[n] }]));
 card.setConfig({ aspect_ratio: 'auto', elevation: +(q.get('el') || 70), azimuth: +(q.get('az') || 0), mirror: q.has('mirror'), labels: !q.has('bez-nazw'),
   rooms: Object.fromEntries(rooms.map((i, n) => [i, { light: ids.light[n], name: names[i] }])), doors: map(doors, ids.door, 'entity'),
-  windows: map(windows, ids.window, 'entity'), shutters: map(shutters, ids.shutter, 'entity'), lamps: { lustro_wc: { entity: 'light.lustro_wc' } } });
+  windows: map(windows, ids.window, 'entity'), shutters: map(shutters, ids.shutter, 'entity'), lamps: { lustro_wc: { entity: 'light.lustro_wc' } },
+  view: q.has('zewnatrz') ? 'outside' : 'inside', night: { entity: 'input_boolean.noc' },
+  outdoor: { halogen_rogi: { entity: 'light.halogen_rogi' }, halogen_srodki: { entity: 'light.halogen_srodki' }, led_front: { entity: 'light.led_front' },
+    sople: { entity: 'light.sople', season: 'input_boolean.swieta' } } });
 card.addEventListener('hass-more-info', e => {
   const id = e.detail.entityId, p = states[id].attributes.current_position;
   if (id.startsWith('cover.')) { const n = p === 100 ? 50 : p === 50 ? 0 : 100; states[id] = { state: n ? 'open' : 'closed', attributes: { current_position: n } }; }

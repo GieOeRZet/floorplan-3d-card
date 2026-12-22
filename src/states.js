@@ -30,3 +30,14 @@ export function lampColor(state) {
   if (a.effect && !/^(none|off|solid)$/i.test(a.effect)) return null;
   return a.rgb_color ?? [255, 214, 170];
 }
+
+/** Sople wiszą, gdy encja okresu świątecznego jest włączona; bez niej - gdy same świecą. */
+export function seasonOn(cfg, states) {
+  return states[cfg?.season || cfg?.entity]?.state === 'on';
+}
+
+/** Zmrok w widoku z zewnątrz: sun.sun albo przełącznik; bez encji - gdy świeci cokolwiek na zewnątrz. */
+export function isNight(cfg, states, anyLight) {
+  const s = states[cfg?.entity]?.state;
+  return s === undefined ? anyLight : s === 'below_horizon' || s === 'on';
+}

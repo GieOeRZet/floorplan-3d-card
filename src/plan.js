@@ -128,3 +128,36 @@ export const OUTSIDE = [
   // ganek wejściowy 550 x 100 + 2 stopnie po 35
   [383.5, 894, 932.5, 994, -2], [383.5, 994, 932.5, 1029, -17], [383.5, 1029, 932.5, 1064, -32],
 ];
+
+// --- z zewnątrz: dach kopertowy, podbitka, oświetlenie ---
+// over: wysięg od elewacji; soffit: spód podbitki; fascia: góra deski czołowej; pitch: spadek połaci (przekrój A-A)
+export const ROOF = { over: 60, soffit: 233, fascia: 270, pitch: 30, chimney: [551, 575, 613, 620], chimneyTop: 596 };
+export const RECESS = { x0: 383.5, x1: 932.5, y: 894 };   // cofnięta ściana przy wejściu
+
+const spread = (a, b, n) => Array.from({ length: n }, (_, i) => a + (b - a) * i / (n - 1));
+
+// 10 halogenów na środku podbitki, numeracja wg szkicu (1 = lewy dolny róg rzutu, dalej w prawo i dookoła)
+export const HALOGENS = (() => {
+  const o = ROOF.over / 2, x = spread(-o, SIZE.w + o, 4), n = -o, s = SIZE.d + o, m = SIZE.d / 2;
+  return [[x[0], s], [x[1], s], [x[2], s], [x[3], s], [x[3], m], [x[3], n], [x[2], n], [x[1], n], [x[0], n], [x[0], m]]
+    .map(([px, py], i) => ({ n: i + 1, x: px, y: py, group: [0, 3, 5, 8].includes(i) ? 'halogen_rogi' : 'halogen_srodki' }));
+})();
+
+// 30 punktów LED frontu (9 - 12 - 9), 15 cm od elewacji; nr 1 przy prawym dolnym rogu
+export const FRONT_LEDS = (() => {
+  const o = 15, y = SIZE.d + o, yr = RECESS.y + o, a = RECESS.x1 - o, b = RECESS.x0 + o;
+  return [...spread(SIZE.w + o, a, 9).map(x => ({ x, y })), ...spread(a, b, 12).map(x => ({ x, y: yr })), ...spread(b, -o, 9).map(x => ({ x, y }))];
+})();
+
+// Sople świąteczne na brzegu podbitki: co ok. 20 cm dookoła domu, najdłuższe 40 cm
+export const ICICLES = (() => {
+  const len = [29, 33, 25, 34, 38, 25, 33, 27, 39, 32, 40, 32, 26, 23, 40, 31, 28, 38, 33, 25, 39, 34];
+  const o = ROOF.over + 3, c = [[-o, -o], [SIZE.w + o, -o], [SIZE.w + o, SIZE.d + o], [-o, SIZE.d + o]], out = [];
+  c.forEach(([x0, y0], i) => {
+    const [x1, y1] = c[(i + 1) % 4], n = Math.round(Math.hypot(x1 - x0, y1 - y0) / 20);
+    for (let k = 0; k < n; k++) out.push({ x: x0 + (x1 - x0) * k / n, y: y0 + (y1 - y0) * k / n, len: len[out.length % len.length] });
+  });
+  return out;
+})();
+
+export const OUTDOOR = ['halogen_rogi', 'halogen_srodki', 'led_front', 'sople'];

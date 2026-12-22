@@ -28,6 +28,14 @@ shutters:              # cover z current_position (100 = podniesiona)
   salon: { entity: cover.roleta_salon }
 lamps:                 # dodatkowe lampy; efekt = pierścień wielobarwny, bez efektu = rgb_color
   lustro_wc: { entity: light.lustro_wc }
+view: inside           # inside / outside: widok na start; przycisk w rogu karty przełącza
+view_switch: true      # false chowa przycisk
+outdoor:               # oświetlenie podbitki (widok z zewnątrz)
+  halogen_rogi:   { entity: light.podbitka_rogi }      # halogeny 1, 4, 6, 9
+  halogen_srodki: { entity: light.podbitka_srodki }    # halogeny 2, 3, 5, 7, 8, 10
+  led_front:      { entity: light.led_front }          # 30 punktów RGBIC
+  sople: { entity: switch.sople, season: input_boolean.swieta }   # season: czy wiszą, entity: czy świecą
+night: { entity: sun.sun }   # zmrok; bez encji - gdy świeci cokolwiek na zewnątrz
 ```
 
 Pomieszczenia: `garderoba lazienka sypialnia pokoj_pn salon jadalnia kuchnia przedpokoj pokoj_pd kotlownia wiatrolap wc spizarnia`.
@@ -49,7 +57,8 @@ Skrzydła wewnętrzne mają 5 pasków: `glass` w `src/plan.js` mówi, ile z nich
 Sufit jest niewidoczny, ale zatrzymuje słońce: światło dzienne wpada tylko przez okna.
 Wysokość ścian 260 cm, grunt 47 cm poniżej podłogi (stopnie po 15 cm).
 Salon: opis na rzucie 422 cm, rysunek (i suma 1316) daje 407 cm - przyjęto rysunek.
-Pominięto dach, okna dachowe, donice i zieleń.
+Z zewnątrz (`src/exterior.js`): dach kopertowy 30° (przekrój A-A), okap 60 cm, spód podbitki 233 cm nad podłogą;
+komin jasny tynk z antracytową czapą. Pominięto okna dachowe, rynny, donice i zieleń.
 
 ## Praca nad kodem
 `npm install && npm test && npm run build` - dane domu są w `src/plan.js`.

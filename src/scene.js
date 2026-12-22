@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { furnishWc } from './wc.js';
 import { houseFaces } from './house.js';
-import { SIZE, ROOMS, DOORS, DOORWAYS, WINDOWS, SLIDING_PANTRY, DOOR_H, WALL_TILES, CISTERN } from './plan.js';
+import { buildExterior, createWash } from './exterior.js';
+import { SIZE, ROOMS, DOORS, DOORWAYS, WINDOWS, SLIDING_PANTRY, DOOR_H, WALL_TILES, CISTERN, ROOF } from './plan.js';
 
 const V = THREE.Vector3;
 
@@ -22,6 +23,7 @@ export function createScene(container, opts) {
   world.add(root);
   if (mirror) world.scale.x = -1;           // dom w odbiciu lustrzanym
   scene.add(world);
+  const wash = createWash(root);            // światło podbitki na elewacji (działa tylko w widoku z zewnątrz)
 
   const cache = new Map();
   const mat = (color, extra = {}) => {
@@ -57,7 +59,7 @@ export function createScene(container, opts) {
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
     geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-    mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }));
+    mesh(geo, wash.apply(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 })));
   }
 
   // --- okładziny ścian z płytek ---
@@ -298,7 +300,7 @@ export function createScene(container, opts) {
   const goldenOak = grain('#b57d35', ['#8a5418', '#d29c4e', '#70420f']);
   const arcticOak = grain('#f3f0ec', ['#dfdad4', '#fcfbf9', '#cdc7c0']);
   // Extrude ma UV w cm, Box w zakresie 0..1
-  const oakWin = decor(goldenOak, [1 / 90, 1 / 90]), oakWinBox = decor(goldenOak, [1, 1]);
+  const oakWin = wash.apply(decor(goldenOak, [1 / 90, 1 / 90])), oakWinBox = wash.apply(decor(goldenOak, [1, 1]));
   const frameMat = decor(arcticOak, [1 / 100, 1 / 100]);
 
   // --- ościeżnice: jeden profil "U", bez łączeń w narożnikach ---
@@ -517,7 +519,7 @@ export function createScene(container, opts) {
     const tex = new THREE.CanvasTexture(slats);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-    const curtain = boxIn(shutter, len - 6, 1, 2, len / 2, 0, 6, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6 }));
+    const curtain = boxIn(shutter, len - 6, 1, 2, len / 2, 0, 6, wash.apply(new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6 })));
     g.add(shutter);
     movers.set(`roleta:${w.id}`, closed => {      // 0 = zwinięta, 1 = opuszczona
       const drop = Math.max(0, Math.min(1, closed)) * (h - boxH);
@@ -534,7 +536,8 @@ export function createScene(container, opts) {
   }
 
   // --- światło ---
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x9a968f, 1.9));
+  const sky = new THREE.HemisphereLight(0xffffff, 0x9a968f, 1.9);
+  scene.add(sky);
   const sun = new THREE.DirectionalLight(0xfff4e6, 1.15);
   sun.position.set(-600, 1400, 700);
   sun.castShadow = true;
@@ -565,6 +568,13 @@ export function createScene(container, opts) {
   const bounds = [];
   for (const x of [-SIZE.w / 2, SIZE.w / 2]) for (const z of [-SIZE.d / 2 - 260, SIZE.d / 2 + 120])
     for (const y of [-47, wallHeight]) bounds.push(new V(x, y, z));
+  const outsideBounds = [];
+  {
+    const w = SIZE.w / 2 + ROOF.over + 5, d = SIZE.d / 2 + ROOF.over + 5;
+    for (const x of [-w, w]) for (const z of [-d, d]) for (const y of [-47, 270]) outsideBounds.push(new V(x, y, z));
+    for (const x of [-190, 190]) outsideBounds.push(new V(x, 600, 0));
+  }
+  let outside = false, night = false;
   const target = new V(0, 0, -50);
   let dist = 3000;
   const place = (el, az) => {
@@ -574,11 +584,11 @@ export function createScene(container, opts) {
     camera.updateMatrixWorld();
   };
   const fit = () => {
-    const el = elevation, az = azimuth;
+    const el = outside ? 9 : elevation, az = outside ? 24 : azimuth, box = outside ? outsideBounds : bounds;
     target.set(0, 0, -50);
     for (let i = 0; i < 8; i++) {
       place(el, az);
-      const p = bounds.map(b => b.clone().project(camera));
+      const p = box.map(b => b.clone().project(camera));
       const xs = p.map(q => q.x), ys = p.map(q => q.y);
       const cx = (Math.max(...xs) + Math.min(...xs)) / 2, cy = (Math.max(...ys) + Math.min(...ys)) / 2;
       const half = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * dist;
@@ -611,6 +621,27 @@ export function createScene(container, opts) {
     if (!moved) { fit(); controls.target.copy(target); controls.update(); }
     render();
   };
+  // --- widok z zewnątrz ---
+  const exterior = buildExterior({ wash, oak: goldenOak, wallHeight });
+  const labelSprites = root.children.filter(o => o.isSprite);
+  const daylight = () => {
+    const dark = outside && night;
+    sky.intensity = dark ? 0.5 : 1.9; sky.color.set(dark ? 0x9db4dc : 0xffffff);
+    sun.intensity = dark ? 0.22 : 1.15; sun.color.set(dark ? 0xaec4ee : 0xfff4e6);
+    fill.intensity = dark ? 0.1 : 0.75;
+  };
+  const setOutside = on => {
+    if (on === outside) return;
+    outside = on;
+    if (on) root.add(exterior.group); else root.remove(exterior.group);
+    labelSprites.forEach(s => { s.visible = !on; });
+    wash.uniforms.uOutside.value = on ? 1 : 0;
+    controls.maxPolarAngle = on ? THREE.MathUtils.degToRad(99) : Math.PI / 2.6;   // z zewnątrz można zajrzeć pod podbitkę
+    daylight();
+    moved = false;                            // każdy widok wraca do swojego kadru
+    resize();
+  };
+
   const observer = new ResizeObserver(resize);
   observer.observe(container);
 
@@ -642,6 +673,10 @@ export function createScene(container, opts) {
     },
     // rgb = null: tryb wielobarwny
     setLamp(id, on, rgb, brightness) { if (id === 'lustro_wc') { wc.setLamp(on, rgb, brightness); render(); } },
+    setOutside,
+    setNight(on) { if (on !== night) { night = on; daylight(); render(); } },
+    setOutdoor(id, on, rgb, brightness) { exterior.set(id, on, rgb, brightness); render(); },
+    setSeason(on) { exterior.setSeason(on); render(); },
     dispose() { observer.disconnect(); cancelAnimationFrame(pending); controls.dispose(); renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove(); },
   };
 }
