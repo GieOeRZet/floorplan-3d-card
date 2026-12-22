@@ -157,6 +157,12 @@ export function furnishBedroom({ root, mat: shared, wallHeight, floor }) {
     orchid(X1 - 9, h, y + side * 15, 34);
     const frame = box([X1 - 32, y + side * 8 - 6, X1 - 30.6, y + side * 8 + 6], h, h + 17, side > 0 ? mat(0xe6dcc4) : mat(0x3a2a22));
     frame.rotation.z = -0.15;
+    if (side < 0) {                                  // szafka przy oknie: Amazon Echo Dot 4 (kula 10 cm)
+      const ex = X1 - 27, ey = y + 14;
+      cyl(3.6, 3.6, 0.6, black, ex, h, ey);
+      add(new THREE.TorusGeometry(3.9, 0.3, 8, 40).rotateX(Math.PI / 2), mat(0x5f6a72, { roughness: 0.3 }), ex, h + 1, ey);
+      add(new THREE.SphereGeometry(5, 28, 18).scale(1, 0.9, 1), mat(0x34373b, { roughness: 1 }), ex, h + 4.9, ey);
+    }
   }
 
   // --- komoda przy ścianie zachodniej, TV i zegar ---
