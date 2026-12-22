@@ -256,7 +256,7 @@ class Floorplan3dCard extends HTMLElement {
 
     for (const [id, { light, color }] of Object.entries(c.rooms || {})) {
       const s = states[light];
-      this._scene.setRoomLight(id, s?.state === 'on', s?.attributes?.rgb_color ?? color, (s?.attributes?.brightness ?? 255) / 255);
+      this._scene.setRoomLight(id, s?.state === 'on', s?.attributes?.rgb_color ?? color ?? NEUTRAL, (s?.attributes?.brightness ?? 255) / 255);
     }
     // pasek z podglądem na żywo ma już swoje kolory; po zgaszeniu wraca do stanu encji
     for (const id of LAMPS) if (!this._live[id]?.leds || !outdoorLit(c.lamps[id], states)) this._plainLamp(id);

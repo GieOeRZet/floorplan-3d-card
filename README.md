@@ -19,7 +19,7 @@ mirror: false        # true, jeśli dom zbudowano w odbiciu lustrzanym
 rooms:
   salon:     { light: light.salon }
   kotlownia: { light: light.kotlownia }
-  wc:        { light: light.wc, color: [255, 253, 250] }   # barwa, gdy encja jej nie podaje (tu: biały neutralny)
+  wc:        { light: light.wc, color: [255, 253, 250] }   # barwa, gdy encja jej nie podaje; domyślnie biały neutralny
   pokoj_pn:  { name: Mój pokój }     # własna nazwa na etykiecie
 doors:                 # otwarte = uchylone 15°
   wejsciowe: { entity: binary_sensor.drzwi_wejsciowe }

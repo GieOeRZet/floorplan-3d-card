@@ -1013,7 +1013,7 @@ export function createScene(container, opts) {
     },
     /** Słońce i pogoda: { azimuth, elevation, weather: { clouds, wet } }. */
     setNature(value) { if (daymap) { nature = value; daylight(); render(); } },
-    setRoomLight(id, on, rgb = [255, 196, 110], brightness = 1) {
+    setRoomLight(id, on, rgb = [255, 253, 250], brightness = 1) {
       const m = rooms.get(id)?.material;
       if (!m) return;
       m.emissive.setRGB(rgb[0] / 255, rgb[1] / 255, rgb[2] / 255, THREE.SRGBColorSpace);
