@@ -175,8 +175,8 @@ export function createScene(container, opts) {
   const PLANKS = {
     gres:  { seed: 41, tones: ['#a8a29e', '#a19b97', '#aea9a5', '#9b9591', '#a6a19e'], dark: '98,90,85', light: '205,201,197',
              grain: ['#776d66', '#dbd6d0'], knots: 0.25, joint: '#2c2322', jointPx: 6 },
-    panel: { seed: 97, tones: ['#c3bbb0', '#bdb5aa', '#c9c1b6', '#b8b0a5', '#c1b9ae'], dark: '118,107,95', light: '226,220,211',
-             grain: ['#8b7f72', '#e6e0d6'], knots: 0.55, joint: '#4a4139', jointPx: 4 },
+    panel: { seed: 97, tones: ['#c1bfbb', '#bab8b5', '#c8c6c2', '#b5b3b0', '#bebcb8'], dark: '112,111,111', light: '224,224,222',
+             grain: ['#86837f', '#e5e3df'], fine: 380, knots: 0.55, joint: '#3b3a3b', jointPx: 4 },
   };
   const PATTERN = 240;                               // bok powtarzalnego wzoru w cm (12 x 2 deski albo 4 x 4 płytki)
   const plankCanvas = o => {
@@ -195,7 +195,7 @@ export function createScene(container, opts) {
         q.addColorStop(0, `rgba(${dark ? o.dark : o.light},.22)`); q.addColorStop(1, `rgba(${dark ? o.dark : o.light},0)`);
         t.fillStyle = q; t.fillRect(-1, -1, 2, 2); t.restore();
       }
-      for (let i = 0; i < 170; i++) {             // drobne słoje wzdłuż płytki
+      for (let i = 0; i < (o.fine || 170); i++) {   // drobne słoje wzdłuż płytki
         const x = rnd() * W, y = rnd() * L, l = L * (0.05 + rnd() * 0.3), w = rnd() * 6 - 3;
         t.globalAlpha = 0.08 + rnd() * 0.18; t.strokeStyle = o.grain[rnd() < 0.7 ? 0 : 1]; t.lineWidth = 0.6 + rnd() * 1.1;
         t.beginPath(); t.moveTo(x, y); t.quadraticCurveTo(x + w, y + l / 2, x, y + l); t.stroke();

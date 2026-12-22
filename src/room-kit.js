@@ -1,7 +1,7 @@
 // Wspólne klocki do meblowania pokoi: własne materiały, bryły, farba na ścianach.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { DOOR_H } from './plan.js';
+import { DOOR_H, ROOMS } from './plan.js';
 import { clockText } from './time.js';
 
 export const canvas = (w, h, draw) => {
@@ -79,7 +79,7 @@ export function createKit({ root, mat: shared, wallHeight, room }) {
 
   /** Ściany: farba albo płytki (tile: materiał z userData w, h = wymiar wzoru w cm) z wycięciami na okno i drzwi, biała listwa pod sufitem, listwa przypodłogowa. */
   const paintWalls = list => {
-    const skirting = mat(0xb9b2a8, { roughness: 0.7 });
+    const skirting = mat(ROOMS.find(r => r.id === room)?.floor === 'panel' ? 0xbababa : 0xb9b2a8, { roughness: 0.7 });   // przy panelach w ich dekorze
     for (const { n, at, span: [a, b], open, color, tile, joint = a } of list) {
       const paint = tile || mat(color, { roughness: 0.95, side: THREE.DoubleSide }), sill = open?.[3] || 0;
       const alongX = n === 'n' || n === 's', dir = n === 's' || n === 'e' ? 1 : -1, top = wallHeight - 0.2;
