@@ -37,6 +37,7 @@ export function furnishSouthRoom({ root, mat: shared, wallHeight, ambient, floor
   }
 
   // --- niska szafka z TV i zegarem ---
+  let setTime;
   const doors = (parent, x0, x1, z0, z1, rows, at) => {   // dwoje drzwi w poziome pola, patrzą w +z swojej grupy
     const c = (x0 + x1) / 2, dz = (z1 - z0) / rows;
     for (const [a, b] of [[x0, c], [c, x1]]) for (let i = 0; i < rows; i++) box([a + 0.3, at, b - 0.3, at + 1.8], z0 + i * dz + 0.35, z0 + (i + 1) * dz - 0.35, white, 0, parent);
@@ -51,7 +52,7 @@ export function furnishSouthRoom({ root, mat: shared, wallHeight, ambient, floor
     const tx = xw + 14, t = R.tv;
     box([tx - 2, c - t.w / 2, tx + 1.6, c + t.w / 2], h + 5, h + 5 + t.h, black, 1); box([tx - 9, c - 22, tx + 11, c + 22], h, h + 1.2, black); box([tx - 1.5, c - 5, tx + 1, c + 5], h + 1, h + 6, black);
     box([tx + 1.6, c - t.w / 2 + 3, tx + 1.8, c + t.w / 2 - 3], h + 9, h + 2 + t.h, mat(0x0b0c10, { roughness: 0.1 }));
-    pixelClock(xf - 9, h, c + 2);
+    setTime = pixelClock(xf - 9, h, c + 2);
   }
 
   // --- szafa narożna ze skośnym frontem; na drzwiach szalik i koszulka ---
@@ -209,6 +210,7 @@ export function furnishSouthRoom({ root, mat: shared, wallHeight, ambient, floor
     leds.needsUpdate = true;
   };
   return {
+    setTime,
     setPicture(id, texture) {
       const { material, mesh } = photos[id];
       material.map = material.emissiveMap = texture;

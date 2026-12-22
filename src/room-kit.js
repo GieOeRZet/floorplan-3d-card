@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { DOOR_H } from './plan.js';
+import { clockText } from './time.js';
 
 export const canvas = (w, h, draw) => {
   const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
@@ -9,6 +10,9 @@ export const canvas = (w, h, draw) => {
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
   return t;
 };
+
+// cyfry 3 x 5 punktów, wierszami od góry
+const PIXELS = { 0: '111101101101111', 1: '010110010010111', 2: '111001111100111', 3: '111001111001111', 4: '101101111001001', 5: '111100111001111', 6: '111100111101111', 7: '111001001001001', 8: '111101111101111', 9: '111101111001111', ':': '000010000010000' };
 
 /** Niewidoczna bryła powiększająca pole dotyku małych lamp i pasków. */
 export const TOUCH = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
@@ -128,16 +132,20 @@ export function createKit({ root, mat: shared, wallHeight, room }) {
     box([x0, y - 2.6, x1, y + 2.6], bottom - 3, bottom + 4, cloth, 1.2, g);
   };
 
-  /** Zegar pikselowy zwrócony na wschód, stojący na wysokości z. */
+  /** Zegar pikselowy zwrócony na wschód, stojący na wysokości z; zwraca funkcję ustawiającą godzinę. */
   const pixelClock = (x, z, y) => {
     box([x - 3, y - 11, x + 3, y + 11], z, z + 7.6, mat(0xf1efec, { roughness: 0.45 }), 1);
-    const digits = canvas(128, 40, g => {
+    const face = canvas(128, 40, () => {});
+    add(new THREE.PlaneGeometry(20, 6).rotateY(Math.PI / 2), new THREE.MeshBasicMaterial({ map: face, toneMapped: false }), x + 3.1, z + 3.8, y).castShadow = false;
+    const show = (hour, minute) => {
+      const g = face.image.getContext('2d');
       g.fillStyle = '#05070c'; g.fillRect(0, 0, 128, 40); g.fillStyle = '#31b8ff';
-      ['111101101101111', '010110010010111', '000010000010000', '111001111100111', '111101111001111'].forEach((bits, n) =>
-        [...bits].forEach((v, i) => v === '1' && g.fillRect(16 + n * 20 + (i % 3) * 5, 7 + Math.floor(i / 3) * 5, 4, 4)));
+      [...clockText(hour, minute)].forEach((sign, n) => [...PIXELS[sign]].forEach((v, i) => v === '1' && g.fillRect(16 + n * 20 + (i % 3) * 5, 7 + Math.floor(i / 3) * 5, 4, 4)));
       g.fillStyle = '#ff4a3d'; g.fillRect(100, 34, 18, 3);
-    });
-    add(new THREE.PlaneGeometry(20, 6).rotateY(Math.PI / 2), new THREE.MeshBasicMaterial({ map: digits, toneMapped: false }), x + 3.1, z + 3.8, y).castShadow = false;
+      face.needsUpdate = true;
+    };
+    show(12, 0);
+    return show;
   };
 
   /** Pięcioramienna podstawa fotela z kółkami. */

@@ -100,6 +100,7 @@ export function furnishBedroom({ root, mat: shared, wallHeight, ambient, floor }
   }
 
   // --- komoda przy ścianie zachodniej, TV i zegar ---
+  let setTime;
   {
     const { y0, y1, d, h } = B.chest, x0 = X0 + 1.5, x1 = x0 + d, L = y1 - y0, side = L * 0.33;
     box([x0, y0, x1 - 1.8, y1], 2, h - 2, white);
@@ -118,7 +119,7 @@ export function furnishBedroom({ root, mat: shared, wallHeight, ambient, floor }
     box([tx + 1.6, c - w / 2 + 1, tx + 1.8, c + w / 2 - 1], h + 8.5, h + 6 + th, mat(0x0b0c10, { roughness: 0.12 }));
     for (const k of [-1, 1]) { rod([tx, h + 7, c + k * 12], [tx + 15, h + 0.8, c + k * 30], 0.8, steel); rod([tx, h + 7, c + k * 12], [tx - 9, h + 0.8, c + k * 26], 0.8, steel); }
     box([x1 - 25, c - 24, x1 - 2, c + 24], h, h + 0.4, mat(0x2b2a2e, { roughness: 1 }));
-    pixelClock(x1 - 11, h + 0.4, c);
+    setTime = pixelClock(x1 - 11, h + 0.4, c);
   }
 
   // --- dywan ---
@@ -194,6 +195,7 @@ export function furnishBedroom({ root, mat: shared, wallHeight, ambient, floor }
   }
   const expose = createExposure(() => [...materials(), floor]);
   return {
+    setTime,
     refreshShadows() { for (const l of Object.values(lamps)) l.bulb.refresh(); },
     setLamp(id, on, rgb, brightness = 1) {
       const l = lamps[id];

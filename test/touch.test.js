@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { AROUND, isLight, tapOf } from '../src/touch.js';
-import { houseTime } from '../src/time.js';
+import { houseTime, clockText } from '../src/time.js';
 
 test('mebel w pokoju nie jest światłem, lampa jest', () => {
   const room = { userData: { tap: ['surface', 'salon'] } }, sofa = { userData: {}, parent: room }, lamp = { userData: { tap: ['room', 'salon'] }, parent: room };
@@ -20,4 +20,5 @@ test('zegar pokazuje godzinę domu, także po północy', () => {
   assert.deepEqual(houseTime(new Date('2026-12-22T16:25:00Z'), 'Europe/Warsaw'), [17, 25]);
   assert.deepEqual(houseTime(new Date('2026-12-22T23:05:00Z'), 'Europe/Warsaw'), [0, 5]);
   assert.equal(houseTime(new Date(), 'Zla/Strefa').length, 2);
+  assert.equal(clockText(7, 5), '07:05');
 });

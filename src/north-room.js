@@ -159,6 +159,7 @@ export function furnishNorthRoom({ root, mat: shared, wallHeight, ambient, floor
   }
 
   // --- roleta rzymska, zegar, plakat, włączniki ---
+  const hands = {};
   {
     const cloth = textured(canvas(512, 128, (g, W, H) => {
       g.fillStyle = '#efe6e6'; g.fillRect(0, 0, W, H);
@@ -178,7 +179,7 @@ export function furnishNorthRoom({ root, mat: shared, wallHeight, ambient, floor
     add(new THREE.CircleGeometry(r - 0.6, 48).rotateY(Math.PI / 2), dial, X0 + 2.4, z, y).castShadow = false;
     add(new THREE.CylinderGeometry(r, r, 1.8, 48).rotateZ(Math.PI / 2), gold, X0 + 1.4, z, y);
     add(new THREE.TorusGeometry(r, 0.9, 10, 56).rotateY(Math.PI / 2), gold, X0 + 2.4, z, y);
-    for (const [t, l] of [[4.35, 8], [2.1, 12.5]]) rod([X0 + 3, z, y], [X0 + 3, z + Math.cos(t) * l, y - Math.sin(t) * l], 0.35, gold);   // 8:20
+    for (const [id, l] of [['h', 8], ['m', 12.5]]) hands[id] = add(new THREE.CylinderGeometry(0.35, 0.35, l, 8).translate(0, l / 2, 0), gold, X0 + 3, z, y);
     const p = R.poster, art = textured(canvas(192, 264, (g, W, H) => {
       g.fillStyle = '#efe3df'; g.fillRect(0, 0, W, H); g.fillStyle = '#8d8763'; g.fillRect(16, 18, W - 32, H - 36);
       g.fillStyle = '#241f1c'; for (let i = 0; i < 150; i++) { g.beginPath(); g.ellipse(22 + rnd() * (W - 44), 24 + rnd() * (H - 48), 4 + rnd() * 4, 3 + rnd() * 3, rnd() * 3, 0, 7); g.fill(); }
@@ -228,6 +229,8 @@ export function furnishNorthRoom({ root, mat: shared, wallHeight, ambient, floor
     respond(lit ? ambient.eye('pokoj_pn', lit * R.lamp.adapt) : 1, bounceOf([ceiling, panel], 0.006), [floor]);
   };
   return {
+    // ściana zwrócona na wschód: w prawo znaczy ujemny kąt
+    setTime(hour, m) { hands.m.rotation.x = -m * Math.PI / 30; hands.h.rotation.x = -(hour % 12 + m / 60) * Math.PI / 6; },
     refreshShadows() { ceiling.bulb.refresh(); panel.bulb.refresh(); },
     setCeiling(on, rgb, brightness = 1) { apply(ceiling, glow, R.lamp.power, on, rgb, brightness); },
     setTiles(on, rgb, brightness = 1) { apply(panel, tileMat, R.tiles.power, on, rgb, brightness); },

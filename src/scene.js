@@ -1005,7 +1005,7 @@ export function createScene(container, opts) {
     /** Telewizor: app = nazwa aplikacji lub null; ambilight: false, true (za obrazem) albo [r, g, b]. */
     setTv(app, ambilight) { livingRoom.setTv(app, ambilight); render(); },
     setAquarium(on, brightness) { livingRoom.setAquarium(on, brightness); render(); },
-    setTime(h, m) { livingRoom.setTime(h, m); render(); },
+    setTime(h, m) { for (const room of [livingRoom, northRoom, southRoom, bedroom]) room.setTime(h, m); render(); },
     setSeason(on) { exterior.setSeason(on); livingRoom.setSeason(on); render(); },
     dispose() { observer.disconnect(); cancelAnimationFrame(pending); cancelAnimationFrame(pendingLight); cancelAnimationFrame(tween); controls.dispose(); renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove(); },
   };
