@@ -87,8 +87,6 @@ room_zoom: true        # dotknięcie pomieszczenia przybliża je; false = bez zb
 pictures: /local/obrazy.json   # prywatne obrazy w pokoju południowym: { "plakat_1": "data:image/webp;base64,...", ... }
 view: inside           # inside / outside: widok na start; przycisk w rogu karty przełącza
 view_switch: true      # false chowa przycisk
-style: normal          # normal / comic: styl na start; przycisk „Komiks” przełącza, a wybór pamięta każde urządzenie osobno
-style_switch: true     # false chowa przycisk i trzyma się `style`
 outdoor:               # oświetlenie podbitki (widok z zewnątrz)
   halogen_rogi:   { entity: light.podbitka_rogi }      # halogeny 1, 4, 6, 9
   halogen_srodki: { entity: light.podbitka_srodki }    # halogeny 2, 3, 5, 7, 8, 10

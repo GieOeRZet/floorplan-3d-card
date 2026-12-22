@@ -1,6 +1,6 @@
 # Styl komiksowy (zatwierdzony wzór)
 
-Filtr działa w karcie: `src/comic.js`, przycisk „Komiks”. Poniżej wzór wyglądu i pierwotne skrypty, którymi powstał.
+Na razie to obrazy liczone poza kartą. Cel: ten sam wygląd jako filtr w karcie, gdy model będzie dopracowany.
 
 ## Wygląd
 - Kamera prosto z góry (`el` 89,98; pole widzenia 27 stopni), bez dachu i podpisów. Kadr zawsze ten sam.
@@ -17,7 +17,5 @@ Filtr działa w karcie: `src/comic.js`, przycisk „Komiks”. Poniżej wzór wy
 - `zdjecia.cjs`: przebiegi koloru, normalnych i głębokości dla jednej lampy: cały dom i zbliżenie.
 - `filtr.py`: składa przebiegi w obraz (`filtr.py <katalog>/ c=<nazwa>`; OpenCV, numpy). Dokładne wartości są w nim.
 
-## W karcie inaczej niż we wzorze
-- Kamera, kadr i uchył drzwi jak w zwykłym widoku; można obracać i przybliżać.
-- Białe żarówki są neutralne, więc zapalone pokoje tylko lekko cieplejsze.
-- Zamiast rozmyć dwustronnych: plamy z najbardziej jednolitej ćwiartki otoczenia.
+## Do karty
+Filtr = dodatkowy przebieg w shaderze: kontur z głębokości i normalnych, stopnie jasności, raster, barwa zależna od światła. Rozmycia dwustronne trzeba zastąpić czymś lżejszym na tablet.
