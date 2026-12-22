@@ -293,8 +293,8 @@ export const BOILER_ROOM = {
   // puste listwy magnetyczne: [wysokość, od y (na północ), długości odcinków]
   strips: [[205, 822.5, [47, 20, 30, 30, 20]], [180, 820, [47]], [184, 773, [20]], [180, 754, [30, 47]]],
   fuses: { x: [408.5, 437.5], z: [129, 229] },                            // skrzynka rozdzielcza
-  // komin systemowy: wyczystka z drzwiczkami między szarym naczyniem a kotłem, kratka wentylacyjna u góry
-  soot: { x: [526.5, 546.5], z: [76, 106] },
+  // komin systemowy: wyczystka z drzwiczkami na środku, 30 cm od podłogi, kratka wentylacyjna u góry
+  soot: { x: [543.5, 563.5], z: [30, 60] },
   grille: { x: [558.5, 573.5], z: [221, 251] },
   water: { y: 851, copper: 61, white: 53, from: 513, split: 446, meter: 402, end: 371 },   // rury na ścianie okna: przyłącze, wodomierz, manometr
   bins: { rect: [569, 667, 604, 757], z: 80, colors: [0x2f8f55, 0x1a47b8, 0xf0c81e] },
