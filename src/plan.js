@@ -191,7 +191,7 @@ export const SOUTH_ROOM = {
   table: { x: 164, y: 850, a: 45, h: 45 },
   basket: { x: 50, y: 900 },
   blind: { rod: [98, 285], z: 246, span: [110, 273], bottom: 160 },
-  strip: { x: 349, y: 910, z: [6, 254], power: 9 },   // pasek LED w narożniku południowo-wschodnim
+  strip: { x: 349, y: 910, power: 9 },   // pasek LED w narożniku południowo-wschodnim, od podłogi do sufitu; pierwsza dioda na dole
   lamp: { x: 191.5, y: 745, z: 196, power: 26, adapt: 0.012 },
 };
 // Łazienka wg zdjęć (ok. +-10 cm): wanna przy ścianie północnej, prysznic w rogu południowo-zachodnim.

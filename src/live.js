@@ -1,10 +1,11 @@
 // Podgląd na żywo paska WLED z integracji "WLED Live View Proxy" (sensor.wlvp_*).
 // Integracja wysyła kolory kolejnych diod jako tekst "rgb(r,g,b),rgb(r,g,b),...", jasność już uwzględniona.
 
-/** Tekst z integracji -> tablica n kolorów [r, g, b]; null, gdy to nie są kolory. */
+/** Tekst z integracji -> tablica n kolorów [r, g, b] (bez n: wszystkie diody); null, gdy to nie są kolory. */
 export function parseLeds(text, n) {
   const all = [...String(text).matchAll(/rgb\((\d+),(\d+),(\d+)\)/g)].map(m => [+m[1], +m[2], +m[3]]);
   if (!all.length) return null;
+  if (!n) return all;
   return Array.from({ length: n }, (_, i) => all[Math.min(all.length - 1, Math.floor((i + 0.5) * all.length / n))]);
 }
 

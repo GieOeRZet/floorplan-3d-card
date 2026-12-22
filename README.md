@@ -33,7 +33,7 @@ lamps:                 # dodatkowe lampy; efekt = pierścień wielobarwny, bez e
   sypialnia_2: { entity: light.sypialnia_podwojne }    # żyrandol 2+1: dwa klosze
   sypialnia_1: { entity: light.sypialnia_pojedyncze }  # i trzeci osobno; bez encji świecą razem ze światłem pokoju
   panele_pn: { entity: light.panele_led }              # panele LED na ścianie pokoju północnego
-  pasek_pd: { entity: light.pasek_naroznik }           # pionowy pasek LED w narożniku pokoju południowego
+  pasek_pd: { entity: light.pasek_naroznik, live: sensor.wlvp_pasek }   # pionowy pasek LED w narożniku pokoju południowego, pierwsza dioda na dole; live jak w led_front
 view: inside           # inside / outside: widok na start; przycisk w rogu karty przełącza
 view_switch: true      # false chowa przycisk
 outdoor:               # oświetlenie podbitki (widok z zewnątrz)

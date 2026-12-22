@@ -713,7 +713,8 @@ export function createScene(container, opts) {
     setOutside,
     setNight(on) { if (on !== night) { night = on; daylight(); render(); } },
     setOutdoor(id, on, rgb, brightness) { exterior.set(id, on, rgb, brightness); render(); },
-    setLeds(colors) { exterior.setLeds(colors); render(); },
+    // rzeczywiste kolory kolejnych diod paska: 'led_front' (podbitka) albo 'pasek_pd'
+    setLeds(id, colors) { (id === 'pasek_pd' ? southRoom : exterior).setLeds(colors); render(); },
     setSeason(on) { exterior.setSeason(on); render(); },
     dispose() { observer.disconnect(); cancelAnimationFrame(pending); controls.dispose(); renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove(); },
   };

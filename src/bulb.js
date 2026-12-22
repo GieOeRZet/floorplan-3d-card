@@ -30,6 +30,8 @@ export function createBulb(root, x, z, y) {
   bulb.visible = false;
   root.add(bulb);
   return {
+    // sama barwa i moc, bez liczenia cieni: dla kolorów zmieniających się wiele razy na sekundę
+    tint(rgb, power) { bulb.color.setRGB(...rgb.map(v => v / 255), THREE.SRGBColorSpace); bulb.intensity = power; },
     refresh() { bulb.shadow.needsUpdate = true; },
     set(on, rgb, power) {
       bulb.visible = on;

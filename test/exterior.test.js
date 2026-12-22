@@ -53,4 +53,5 @@ test('podgląd na żywo: dioda na diodę, także przy innej liczbie diod', () =>
   assert.deepEqual(parseLeds(text, 30).map(c => c[0]), Array.from({ length: 30 }, (_, i) => i));
   assert.equal(parseLeds('rgb(1,2,3),rgb(4,5,6)', 30).filter(c => c[0] === 1).length, 15);
   assert.equal(parseLeds('', 30), null);
+  assert.deepEqual(parseLeds('rgb(1,2,3),rgb(4,5,6)'), [[1, 2, 3], [4, 5, 6]]);   // bez liczby: wszystkie diody, w kolejności
 });
