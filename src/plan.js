@@ -267,8 +267,8 @@ export const LIVING_ROOM = {
   aquarium: { rect: [880, 326, 915, 361], h: 84, tank: 38 },
   curtains: { rod: [890, 1272], z: 245, panels: [[899, 948], [1213, 1262]] },
   sofa: { x0: 1078, x1: 1282, y0: 46, y1: 300, d: 98 },
-  table: { x: 1125, y: 222, w: 60, l: 110, h: 42 },
-  rug: { x: 1118, y: 228, r: 66 },
+  table: { x: 1124, y: 204, w: 80, l: 80, h: 42 },       // blat 80 x 80, po 20 cm od obu ramion sofy
+  rug: { x: 1124, y: 204, r: 50 },                      // średnica 100 cm, stolik na środku
   clock: { y: 186, z: 172, r: 40 },
   ac: { y0: 246, y1: 346, z0: 214, z1: 244 },
   strip: { x: 1279, y: 37, h: 200, power: 6 },          // pasek w narożniku, 5 cm od ścian, świeci w róg; pierwsza dioda na dole

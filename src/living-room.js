@@ -147,9 +147,9 @@ export function furnishLivingRoom({ root, mat: shared, wallHeight, ambient, floo
     const fur = textured(canvas(256, 256, g => { g.fillStyle = '#17181c'; g.fillRect(0, 0, 256, 256); for (let i = 0; i < 3000; i++) { g.fillStyle = i % 2 ? 'rgba(66,68,78,.28)' : 'rgba(0,0,0,.3)'; g.fillRect(rnd() * 256, rnd() * 256, 2, 5); } }), { roughness: 1 });
     cyl(R.rug.r, R.rug.r, 2.4, fur, R.rug.x, 0.4, R.rug.y);
     const { x, y, w, l, h } = R.table;
-    box([x - 24, y - 40, x + 24, y + 40], 2.9, 7, white);
-    box([x - 24, y + 14, x + 24, y + 40], 7, 26, white); box([x - 24, y - 40, x + 24, y + 40], 26, 29, white);
-    for (const k of [-1, 1]) cyl(2.2, 2.2, h - 30, chrome, x, 29, y + k * 26);
+    box([x - 23, y - 32, x + 23, y + 32], 2.9, 7, white);
+    box([x - 23, y + 8, x + 23, y + 32], 7, 26, white); box([x - 23, y - 32, x + 23, y + 32], 26, 29, white);
+    for (const k of [-1, 1]) cyl(2.2, 2.2, h - 30, chrome, x, 29, y + k * 21);
     const top = box([x - w / 2, y - l / 2, x + w / 2, y + l / 2], h - 1, h, glass); top.castShadow = false;
     for (const k of [-1, 1]) { box([x - w / 2, y + k * l / 2 - 0.2, x + w / 2, y + k * l / 2 + 0.2], h - 1, h, mat(0x7fb0a8, { roughness: 0.2 })); box([x + k * w / 2 - 0.2, y - l / 2, x + k * w / 2 + 0.2, y + l / 2], h - 1, h, mat(0x7fb0a8, { roughness: 0.2 })); }
   }
@@ -286,7 +286,10 @@ export function furnishLivingRoom({ root, mat: shared, wallHeight, ambient, floo
     }
     // obrus ułożony w karo, rogi zwisają za krawędź szkła
     const { x: tx, y: ty, w, h } = R.table, geo = new THREE.PlaneGeometry(74, 74, 36, 36).rotateX(-Math.PI / 2).rotateY(Math.PI / 4), p = geo.attributes.position;
-    for (let i = 0; i < p.count; i++) { const over = Math.abs(p.getX(i)) - w / 2 - 0.6; if (over > 0) p.setXYZ(i, Math.sign(p.getX(i)) * (w / 2 + 0.6 + over * 0.12), -over * 0.98, p.getZ(i)); }
+    for (let i = 0; i < p.count; i++) for (const [get, set] of [['getX', 'setX'], ['getZ', 'setZ']]) {
+      const q = p[get](i), over = Math.abs(q) - w / 2 - 0.6;
+      if (over > 0) { p[set](i, Math.sign(q) * (w / 2 + 0.6 + over * 0.12)); p.setY(i, -over * 0.98); }
+    }
     geo.computeVertexNormals(); add(geo, mat(0xa3182c, { roughness: 0.95, side: THREE.DoubleSide }), tx, h + 0.4, ty, season);
   }
 

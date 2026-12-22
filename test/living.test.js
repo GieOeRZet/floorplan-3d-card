@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { tvApp, screenOf } from '../src/tv.js';
 import { blurLeds } from '../src/glow.js';
-import { SCONCES, WINDOWS, ROOF, GROUND_Z, PORCH, TERRACE, TERRACE_ROWS, DEFAULT_WALL_H } from '../src/plan.js';
+import { LIVING_ROOM, SCONCES, WINDOWS, ROOF, GROUND_Z, PORCH, TERRACE, TERRACE_ROWS, DEFAULT_WALL_H } from '../src/plan.js';
 
 test('telewizor: wyłączony, aplikacja, źródło', () => {
   assert.equal(tvApp(undefined), null);
@@ -53,4 +53,12 @@ test('taras: 4 m szerokości, okno na środku, całe deski 14 cm z odstępem 5 m
     if (i) assert.ok(Math.abs(TERRACE_ROWS[i - 1][0] - b - 0.5) < 1e-9);
   });
   assert.ok(-TERRACE_ROWS.at(-1)[0] <= 400 && -TERRACE_ROWS.at(-1)[0] > 385);
+});
+
+test('stolik 80 x 80 na środku dywanu 100 cm, po 20 cm od obu ramion sofy', () => {
+  const { table, rug, sofa } = LIVING_ROOM;
+  assert.deepEqual([table.w, table.l, rug.r * 2], [80, 80, 100]);
+  assert.deepEqual([table.x, table.y], [rug.x, rug.y]);
+  assert.equal(sofa.x1 - sofa.d - (table.x + 40), 20);
+  assert.equal(table.y - 40 - (sofa.y0 + sofa.d), 20);
 });
