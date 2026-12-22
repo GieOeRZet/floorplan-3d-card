@@ -8,6 +8,7 @@
     "test": "node --test test/*.test.js"
   },
   "dependencies": {
+    "@noble/ciphers": "^2.5.0",
     "three": "^0.188.0"
   },
   "devDependencies": {

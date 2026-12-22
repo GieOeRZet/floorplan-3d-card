@@ -34,6 +34,8 @@ lamps:                 # dodatkowe lampy; efekt = pierścień wielobarwny, bez e
   sypialnia_1: { entity: light.sypialnia_pojedyncze }  # i trzeci osobno; bez encji świecą razem ze światłem pokoju
   panele_pn: { entity: light.panele_led }              # panele LED na ścianie pokoju północnego
   pasek_pd: { entity: light.pasek_naroznik, live: sensor.wlvp_pasek }   # pionowy pasek LED w narożniku pokoju południowego, pierwsza dioda na dole; live jak w led_front
+pictures_key: "..."    # klucz, gdy plik jest zaszyfrowany (tools/pack-pictures.mjs)
+room_zoom: true        # dotknięcie pomieszczenia przybliża je; false = od razu przełącza światło
 pictures: /local/obrazy.json   # prywatne obrazy w pokoju południowym: { "plakat_1": "data:image/webp;base64,...", ... }
 view: inside           # inside / outside: widok na start; przycisk w rogu karty przełącza
 view_switch: true      # false chowa przycisk
@@ -47,6 +49,8 @@ outdoor:               # oświetlenie podbitki (widok z zewnątrz)
   sople: { entity: switch.sople, season: input_boolean.swieta }   # season: czy w ogóle są, entity: czy świecą
 night: { entity: sun.sun }   # zmrok; bez encji - gdy świeci cokolwiek na zewnątrz
 ```
+
+Zbliżenie: dotknij pomieszczenie, a kamera do niego podleci, reszta domu się przyciemni i zniknie ściana od strony widza. Obracaj i przybliżaj dowolnie; dotknięcia działają wtedy na światła, drzwi, okna i rolety tego pomieszczenia. `← Powrót` wraca do całego domu. Przytrzymanie w widoku całego domu przełącza światło bez zbliżania.
 
 Pomieszczenia: `garderoba lazienka sypialnia pokoj_pn salon jadalnia kuchnia przedpokoj pokoj_pd kotlownia wiatrolap wc spizarnia`.
 Drzwi: `wejsciowe kotlownia wiatrolap wc pokoj_pd sypialnia pokoj_pn garderoba lazienka spizarnia`.

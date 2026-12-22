@@ -86,10 +86,10 @@ export function createKit({ root, mat: shared, wallHeight, room }) {
         if (tile) uv.setXY(i, (t - joint) / tile.userData.w, z / tile.userData.h);
         if (alongX) { p.setXYZ(i, t, z, f); normal.setXYZ(i, 0, 0, dir); } else { p.setXYZ(i, f, z, t); normal.setXYZ(i, dir, 0, 0); }
       }
-      add(geo, paint).castShadow = false;
+      const hung = [alongX ? 1 : 0, at], face = add(geo, paint); face.castShadow = false; face.userData.wall = hung;
       const strip = (t0, t1, d, z0, z1, m) => {
         const [f0, f1] = [at, at + dir * d].sort((u, v) => u - v);
-        box(alongX ? [t0, f0, t1, f1] : [f0, t0, f1, t1], z0, z1, m).castShadow = false;
+        const s = box(alongX ? [t0, f0, t1, f1] : [f0, t0, f1, t1], z0, z1, m); s.castShadow = false; s.userData.wall = hung;
       };
       strip(a, b, 2.5, wallHeight - 5, wallHeight - 0.3, mat(0xf1efec, { roughness: 0.45 }));
       if (tile) continue;
@@ -109,14 +109,17 @@ export function createKit({ root, mat: shared, wallHeight, room }) {
     add(g, art, alongX ? t : f, z, alongX ? f : t).castShadow = false;
   };
 
+  /** Grupa na rzeczy wiszące na ścianie (oś 0 = x, 1 = y): w zbliżeniu znikają razem ze ścianą od strony widza. */
+  const onWall = (axis, at) => { const g = new THREE.Group(); g.userData.wall = [axis, at]; group.add(g); return g; };
+
   /** Roleta rzymska na szelkach; dir: w którą stronę od ściany (+1 = na południe). */
   const blind = ({ rod: [a, b], z, span: [x0, x1], bottom }, at, dir, cloth, metal) => {
-    const y = at + dir * 9, top = z - 9, seg = (top - bottom) / 3;
-    rod([a, z, y], [b, z, y], 1.1, metal);
-    for (const x of [a, b]) add(new THREE.SphereGeometry(2.4, 14, 10), metal, x, z, y);
-    for (let i = 0; i < 9; i++) { const x = x0 + 3 + (x1 - x0 - 6) * i / 8; box([x - 2.5, y - 1.3, x + 2.5, y + 1.3], top - 0.5, z + 1.3, cloth); }
-    for (let i = 0; i < 3; i++) box([x0, y - 0.6 - i * 0.5, x1, y + 0.6 + i * 0.5], top - (i + 1) * seg + 0.4, top - i * seg, cloth);
-    box([x0, y - 2.6, x1, y + 2.6], bottom - 3, bottom + 4, cloth, 1.2);
+    const g = onWall(1, at), y = at + dir * 9, top = z - 9, seg = (top - bottom) / 3;
+    rod([a, z, y], [b, z, y], 1.1, metal, g);
+    for (const x of [a, b]) add(new THREE.SphereGeometry(2.4, 14, 10), metal, x, z, y, g);
+    for (let i = 0; i < 9; i++) { const x = x0 + 3 + (x1 - x0 - 6) * i / 8; box([x - 2.5, y - 1.3, x + 2.5, y + 1.3], top - 0.5, z + 1.3, cloth, 0, g); }
+    for (let i = 0; i < 3; i++) box([x0, y - 0.6 - i * 0.5, x1, y + 0.6 + i * 0.5], top - (i + 1) * seg + 0.4, top - i * seg, cloth, 0, g);
+    box([x0, y - 2.6, x1, y + 2.6], bottom - 3, bottom + 4, cloth, 1.2, g);
   };
 
   /** Zegar pikselowy zwrócony na wschód, stojący na wysokości z. */
@@ -151,7 +154,7 @@ export function createKit({ root, mat: shared, wallHeight, room }) {
       if (own) m.emissive.copy(c).multiply(bounce);
     }
   };
-  return { group, mat, textured, add, tub, box, cyl, rod, cushion, prism, picture, blind, pixelClock, starBase, paintWalls, materials, respond };
+  return { group, onWall, mat, textured, add, tub, box, cyl, rod, cushion, prism, picture, blind, pixelClock, starBase, paintWalls, materials, respond };
 }
 
 /** Suma lamp pokoju jako kolor światła odbitego. */

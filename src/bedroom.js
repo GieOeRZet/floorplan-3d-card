@@ -6,7 +6,7 @@ import { canvas, createKit } from './room-kit.js';
 import { createBulb, createExposure } from './bulb.js';
 
 export function furnishBedroom({ root, mat: shared, wallHeight, floor }) {
-  const { mat, textured, add, box, cyl, rod, cushion, paintWalls, pixelClock, materials } = createKit({ root, mat: shared, wallHeight, room: 'sypialnia' });
+  const { onWall, mat, textured, add, box, cyl, rod, cushion, paintWalls, pixelClock, materials } = createKit({ root, mat: shared, wallHeight, room: 'sypialnia' });
   let seed = 23; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const white = mat(0xf1efec, { roughness: 0.45 });
   const violet = mat(0x43173f, { roughness: 0.12, metalness: 0.15 });      // lakier w połysku
@@ -132,14 +132,14 @@ export function furnishBedroom({ root, mat: shared, wallHeight, floor }) {
 
   // --- zasłony na karniszu ---
   {
-    const { rod: [a, b], z, panels } = B.curtains, y = Y0 + 11, cloth = mat(0xe9e6e1, { roughness: 1, side: THREE.DoubleSide });
-    rod([a, z, y], [b, z, y], 1.2, steel);
-    for (const x of [a, b]) add(new THREE.SphereGeometry(2.2, 16, 12), steel, x, z, y);
+    const { rod: [a, b], z, panels } = B.curtains, g = onWall(1, Y0), y = Y0 + 11, cloth = mat(0xe9e6e1, { roughness: 1, side: THREE.DoubleSide });
+    rod([a, z, y], [b, z, y], 1.2, steel, g);
+    for (const x of [a, b]) add(new THREE.SphereGeometry(2.2, 16, 12), steel, x, z, y, g);
     for (const [c0, c1] of panels) {
       const folds = Math.round((c1 - c0) / 11), geo = new THREE.PlaneGeometry(c1 - c0, z + 2, folds * 10, 1), p = geo.attributes.position;
       for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin((p.getX(i) / (c1 - c0) + 0.5) * folds * Math.PI * 2) * (p.getY(i) > 0 ? 3.6 : 4.8));
       geo.computeVertexNormals();
-      add(geo, cloth, (c0 + c1) / 2, (z + 4) / 2 + 1, y);
+      add(geo, cloth, (c0 + c1) / 2, (z + 4) / 2 + 1, y, g);
     }
   }
 

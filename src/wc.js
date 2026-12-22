@@ -121,6 +121,7 @@ export function furnishWc({ root, mat: shared, wallHeight, surfaces = [] }) {
   // zwrócony do środka. Światło pada więc wyłącznie na taflę, nigdy na ścianę.
   const mirror = new THREE.Group();
   mirror.userData.tap = ['lamp', 'lustro_wc'];
+  mirror.userData.wall = [1, WC.mirror.wall];
   root.add(mirror);
   const { x: mx, z: mz, r, hook, wall } = WC.mirror;
   const inner = r - 2.6, glassR = inner - 0.7, back = 2.4, front = 5;      // promienie i odległości od ściany

@@ -105,14 +105,14 @@ export const WALL_TILES = [
 ];
 
 // Zabudowa stelaża WC przy ścianie wschodniej (wymiary odczytane ze zdjęć, ok. +-5 cm)
-export const CISTERN = { room: 'wc', rect: [936.5, 579, 954.5, 667], h: 120 };
+export const CISTERN = { room: 'wc', rect: [936.5, 579.4, 954.1, 667], h: 120 };
 
 // Wyposażenie WC (położenie i wymiary odczytane ze zdjęć). wall: lico, na którym wisi element
 export const WC = {
   room: [814, 579, 954.5, 715.5],
   toilet: { wall: 936.5, y: 635, len: 52, width: 36, top: 43 },
   flush: { w: 24, h: 17, z: 102 },
-  vanity: { rect: [825, 677.5, 873, 715.5], bottom: 30, top: 86 },
+  vanity: { rect: [825, 677.5, 873, 715.1], bottom: 30, top: 86 },
   shelf: { rect: [920, 687, 951, 713], h: 78, trays: [10, 38, 66] },
   mirror: { x: 851, z: 171, r: 24, hook: 221, wall: 715.5 },
   plafon: { x: 884, y: 647, r: 15 },

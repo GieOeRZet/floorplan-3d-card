@@ -26,7 +26,7 @@ export function furnishVestibule({ root, mat: shared, wallHeight, floor }) {
       box([x1 - 2, a + 0.3, x1, b - 0.3], 2.2, seat - 6.4, graphite); box([x0, a + 0.15, x1 + 0.4, b - 0.15], seat - 4.4, seat, cream, 1.6);
       for (const [z0, z1] of [[seat, 86], [86, 124], [124, r0], [r1, panel]]) box([x0, a + 0.15, x0 + 4, b - 0.15], z0 + 0.2, z1 - 0.2, cream, 1.7);
     }
-    box([x0, y1, x0 + 3, end], r0, r1, oak);
+    box([x0, y1, x0 + 3, end], r0, r1, oak).userData.keep = true;
     for (let i = 0; i < 6; i++) {                    // haczyki
       const y = y1 + 9 + i * (end - y1 - 18) / 5, x = x0 + 3;
       box([x, y - 0.8, x + 0.6, y + 0.8], r0 + 4, r1 - 3, black); rod([x, r1 - 4, y], [x + 4.5, r1 - 1, y], 0.5, black); rod([x, r0 + 6, y], [x + 3.5, r0 + 7.5, y], 0.5, black);

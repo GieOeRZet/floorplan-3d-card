@@ -98,7 +98,7 @@ export function furnishNorthRoom({ root, mat: shared, wallHeight, floor }) {
     // nadstawka z falowaną górą, owalnym lustrem i półeczkami
     const L = 104, s = new THREE.Shape(); s.moveTo(-L / 2, 0); s.lineTo(L / 2, 0); s.lineTo(L / 2, 62);
     s.bezierCurveTo(L / 2 - 14, 74, 34, 62, 24, 72); s.bezierCurveTo(12, 84, -12, 84, -24, 72); s.bezierCurveTo(-34, 62, -L / 2 + 14, 74, -L / 2, 62);
-    add(new THREE.ExtrudeGeometry(s, { depth: 1.8, bevelEnabled: false, curveSegments: 20 }).rotateY(-Math.PI / 2), white, x1 - 3, h, c);
+    add(new THREE.ExtrudeGeometry(s, { depth: 1.8, bevelEnabled: false, curveSegments: 20 }).rotateY(-Math.PI / 2), white, x1 - 3, h, c).userData.keep = true;
     const glass = new THREE.CircleGeometry(1, 48).scale(17, 23, 1).rotateY(-Math.PI / 2);
     add(glass, mat(0xaeb9c2, { roughness: 0.08, metalness: 0.35 }), x1 - 5, h + 40, c);
     const hues = [0xe9b7a3, 0xf0dc7a, 0xb79fdc, 0x8fc79a, 0xf3efe8, 0xd9788f];

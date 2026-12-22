@@ -1,6 +1,7 @@
 import { createScene, loadPicture } from './scene.js';
 import { ROOMS, WINDOWS, LAMPS, PICTURES, OUTDOOR, DEFAULT_WALL_H } from './plan.js';
 import { OPENINGS, SHUTTERS, openingValue, shutterClosed, lampColor, seasonOn, outdoorLit, isNight } from './states.js';
+import { openPictures } from './pictures.js';
 import { watchLeds, parseLeds } from './live.js';
 
 const NEUTRAL = [255, 253, 250];
@@ -24,6 +25,7 @@ class Floorplan3dCard extends HTMLElement {
     if (config.view && !['inside', 'outside'].includes(config.view)) throw new Error('view: inside albo outside');
     this._config = config;
     this._outside = config.view === 'outside';
+    this._zoom = null;
     this._destroy();
     if (this.isConnected) this._build();
   }
@@ -36,7 +38,7 @@ class Floorplan3dCard extends HTMLElement {
   getGridOptions() { return { columns: 'full', rows: 8 }; }
   static getStubConfig() { return {}; }
 
-  _destroy() { this._stopLive(); this._scene?.dispose(); this._scene = null; this._last = null; }
+  _destroy() { this._zoom = null; this._stopLive(); this._scene?.dispose(); this._scene = null; this._last = null; }
 
   _build() {
     const c = this._config;
@@ -49,12 +51,16 @@ class Floorplan3dCard extends HTMLElement {
       .bar{position:absolute;left:10px;bottom:10px;display:flex;flex-wrap:wrap;gap:6px;max-width:calc(100% - 20px)}
       .bar button{font:500 13px system-ui,sans-serif;color:#e6ebf2;background:rgba(38,45,56,.86);border:1px solid #4a5569;border-radius:16px;padding:7px 13px;cursor:pointer}
       .bar button.on{background:#e8b04a;border-color:#e8b04a;color:#1d1a12}
-      .bar button[hidden]{display:none}
+      .bar button[hidden],.room[hidden]{display:none}
+      .room{align-self:center;margin-left:6px;pointer-events:none;font:600 17px system-ui,sans-serif;color:#e6ebf2;text-shadow:0 1px 4px #000}
+      .bar .back{font-size:16px;padding:11px 20px;border-radius:22px}
     </style><ha-card><div class="view"></div><div class="bar"></div></ha-card>`;
     const bar = root.querySelector('.bar');
     const button = (text, onclick) => bar.appendChild(Object.assign(document.createElement('button'), { type: 'button', textContent: text, onclick }));
+    this._backButton = button('← Powrót', () => this._zoomTo(null));
+    this._backButton.className = 'back';
+    this._roomTitle = bar.appendChild(Object.assign(document.createElement('div'), { className: 'room' }));
     this._viewButton = button('', () => { this._outside = !this._outside; this._showView(); });
-    this._viewButton.hidden = c.view_switch === false;
     this._chips = OUTDOOR.filter(id => c.outdoor?.[id]?.entity).map(id => [id, button(CHIPS[id], () => {
       const o = c.outdoor[id];
       this._hass?.callService('homeassistant', outdoorLit(o, this._hass.states) ? 'turn_off' : 'turn_on', { entity_id: o.master || o.entity });
@@ -70,6 +76,7 @@ class Floorplan3dCard extends HTMLElement {
         names: Object.fromEntries(Object.entries(c.rooms || {}).map(([id, r]) => [id, r.name])),
         mirror: c.mirror ?? false,
         interactive: c.interactive ?? true,
+        onZoom: c.room_zoom === false ? undefined : id => this._zoomTo(id),
         // pokój i lampa: przełącz światło; drzwi/okno/roleta: okno "więcej informacji" encji
         onTap: (kind, id) => {
           const cfg = this._config;
@@ -95,14 +102,14 @@ class Floorplan3dCard extends HTMLElement {
     this._loadPictures(this._scene);
   }
 
-  // prywatne obrazy: adres pliku JSON { nazwa: "data:image/..." } albo taki obiekt wprost
+  // prywatne obrazy: adres pliku JSON { nazwa: "data:image/..." } (z pictures_key: zaszyfrowanego) albo taki obiekt wprost
   async _loadPictures(scene) {
     const src = this._config.pictures;
     if (!src) return;
     try {
       const response = typeof src === 'string' ? await fetch(src) : null;
       if (response && !response.ok) throw new Error(`${src}: ${response.status}`);
-      const all = response ? await response.json() : src;
+      const all = response ? openPictures(await response.arrayBuffer(), this._config.pictures_key) : src;
       await Promise.all(PICTURES.filter(id => String(all[id]).startsWith('data:image/')).map(async id => {
         const texture = await loadPicture(all[id]);
         if (this._scene === scene) scene.setPicture(id, texture); else texture.dispose();
@@ -110,8 +117,17 @@ class Floorplan3dCard extends HTMLElement {
     } catch (e) { console.warn('floorplan-3d-card: nie wczytano obrazów', e); }
   }
 
+  _zoomTo(id) {
+    this._zoom = id;
+    this._scene.zoomTo(id);
+    this._showView();
+  }
+
   _showView() {
     this._scene.setOutside(this._outside);
+    this._backButton.hidden = this._roomTitle.hidden = !this._zoom;
+    this._roomTitle.textContent = this._zoom ? this._config.rooms?.[this._zoom]?.name || ROOMS.find(r => r.id === this._zoom).name : '';
+    this._viewButton.hidden = !!this._zoom || this._config.view_switch === false;
     this._viewButton.textContent = this._outside ? 'Pokaż wnętrze' : 'Pokaż z zewnątrz';
     for (const [id, b] of this._chips) b.hidden = !this._outside || (id === 'sople' && !this._season);
     this._syncLive();
