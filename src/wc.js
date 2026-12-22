@@ -18,7 +18,7 @@ export function furnishWc({ root, mat: shared, wallHeight, ambient, surfaces = [
     return own.get(m);
   };
   const group = new THREE.Group();
-  group.userData.tap = ['room', 'wc'];
+  group.userData.tap = ['surface', 'wc'];
   root.add(group);
   const add = (geo, material, x = 0, z = 0, y = 0, parent = group) => {
     const m = new THREE.Mesh(geo, material);
@@ -179,8 +179,8 @@ export function furnishWc({ root, mat: shared, wallHeight, ambient, surfaces = [
   const { x: px, y: py, r: pr } = WC.plafon;
   const opal = new THREE.MeshStandardMaterial({ color: 0xf4f2ee, roughness: 0.4, transparent: true, opacity: 0.45, emissive: 0x000000 });
   const lamp = add(new THREE.CylinderGeometry(pr, pr - 1.5, 6, 48), opal, px, wallHeight - 4, py);
-  lamp.castShadow = false;
-  add(new THREE.TorusGeometry(pr, 0.9, 10, 64).rotateX(Math.PI / 2), mat(0xf4f2ee, { roughness: 0.4 }), px, wallHeight - 1, py).castShadow = false;
+  lamp.castShadow = false; lamp.userData.tap = ['room', 'wc'];
+  const rim = add(new THREE.TorusGeometry(pr, 0.9, 10, 64).rotateX(Math.PI / 2), mat(0xf4f2ee, { roughness: 0.4 }), px, wallHeight - 1, py); rim.castShadow = false; rim.userData.tap = ['room', 'wc'];
   const bulb = createBulb(root, px, wallHeight - 12, py);
   const expose = createExposure(() => [...own.values(), ...surfaces]);
   const setPlafon = (on, rgb, brightness = 1) => {

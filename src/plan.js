@@ -352,3 +352,5 @@ export const SCONCES = [
 ];
 
 export const OUTDOOR = ['halogen_rogi', 'halogen_srodki', 'led_front', 'sople', 'taras', 'kinkiet_sypialnia', 'kinkiety_wejscie'];
+// Pomieszczenia z narysowaną lampą sufitową; w pozostałych światło włącza dotknięcie podłogi
+export const LAMP_ROOMS = ['wc', 'garderoba', 'salon', 'sypialnia', 'pokoj_pn', 'pokoj_pd', 'lazienka', 'wiatrolap', 'spizarnia'];

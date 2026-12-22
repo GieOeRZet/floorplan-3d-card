@@ -6,7 +6,7 @@ import { createKit } from './room-kit.js';
 import { createLocalLamp } from './local-lamp.js';
 
 export function furnishPantry({ root, mat: shared, wallHeight, floor }) {
-  const { mat, box, cyl, paintWalls, materials } = createKit({ root, mat: shared, wallHeight, room: 'spizarnia' });
+  const { mat, box, cyl, paintWalls, materials, isLamp } = createKit({ root, mat: shared, wallHeight, room: 'spizarnia' });
   const zinc = mat(0x8f959b, { roughness: 0.45, metalness: 0.35 }), board = mat(0xc9ab7c, { roughness: 0.9 }), foot = mat(0x1d1e21);
   const levels = [];
   paintWalls(R.walls);
@@ -27,8 +27,7 @@ export function furnishPantry({ root, mat: shared, wallHeight, floor }) {
   const { x, y, power } = R.lamp, lamp = createLocalLamp(root, [x, y, wallHeight - 6], levels);
   for (const m of [...materials(), floor]) lamp.patch(m);
   const spot = new THREE.MeshStandardMaterial({ color: 0xf4f2ee, roughness: 0.4, emissive: 0 });
-  cyl(5.5, 5.5, 1.6, spot, x, wallHeight - 2, y).castShadow = false;
-  cyl(4, 4, 0.6, spot, x, wallHeight - 2.5, y).castShadow = false;
+  isLamp(cyl(5.5, 5.5, 1.6, spot, x, wallHeight - 2, y), cyl(4, 4, 0.6, spot, x, wallHeight - 2.5, y));
   return {
     setCeiling(on, rgb, brightness = 1) {
       lamp.set(on, rgb, power * (0.3 + 0.7 * brightness));

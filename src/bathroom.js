@@ -7,7 +7,7 @@ import { createBulb } from './bulb.js';
 
 export function furnishBathroom({ root, mat: shared, wallHeight, ambient, floor }) {
   let seed = 53; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const { mat, textured, add, tub, box, cyl, rod, paintWalls, respond } = createKit({ root, mat: shared, wallHeight, room: 'lazienka' });
+  const { mat, textured, add, tub, box, cyl, rod, paintWalls, respond, isLamp } = createKit({ root, mat: shared, wallHeight, room: 'lazienka' });
   const [X0, Y0, X1, Y1] = R.room;
   const ceramic = mat(0xf5f3ef, { roughness: 0.2 }), white = mat(0xf1efec, { roughness: 0.3 }), chrome = mat(0xc6c9cd, { roughness: 0.25, metalness: 0.3 });
   const gold = mat(0xd0a04c, { roughness: 0.3, metalness: 0.25 }), black = mat(0x1c1c1e, { roughness: 0.5 }), bamboo = mat(0xd0a266, { roughness: 0.6 });
@@ -157,7 +157,7 @@ export function furnishBathroom({ root, mat: shared, wallHeight, ambient, floor 
     for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283, at = ([r, z]) => new THREE.Vector3(Math.cos(a) * r, z, Math.sin(a) * r); for (let k = 0; k < 2; k++) wires.push(new THREE.TubeGeometry(new THREE.LineCurve3(at(ring[k]), at(ring[k + 1])), 1, 0.35, 5)); }
     for (const [r, z] of [ring[0], ring[2]]) wires.push(new THREE.TorusGeometry(r, 0.45, 6, 32).rotateX(Math.PI / 2).translate(0, z, 0));
     const zt = 216, parts = [add(mergeGeometries(wires), gold, x, zt, y), cyl(3, 3, 9, gold, x, zt - 8, y), rod([x, zt, y], [x, wallHeight - 4, y], 0.5, black), cyl(6, 6, 3, black, x, wallHeight - 4.5, y), add(new THREE.SphereGeometry(4, 20, 16), glow, x, zt - 14, y)];
-    for (const m of parts) m.castShadow = false;
+    isLamp(...parts);
   }
   const L = R.lamp, bulb = createBulb(root, L.x, L.z, L.y);
   return {

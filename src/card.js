@@ -1,7 +1,8 @@
 import { createScene, loadPicture } from './scene.js';
-import { ROOMS, WINDOWS, LAMPS, PICTURES, OUTDOOR, DEFAULT_WALL_H } from './plan.js';
+import { ROOMS, WINDOWS, LAMPS, PICTURES, OUTDOOR, LAMP_ROOMS, DEFAULT_WALL_H } from './plan.js';
 import { OPENINGS, SHUTTERS, openingValue, shutterClosed, lampColor, seasonOn, outdoorLit, isNight } from './states.js';
 import { sunPosition, weatherOf } from './daylight.js';
+import { houseTime } from './time.js';
 import { openPictures } from './pictures.js';
 import { watchLeds, parseLeds } from './live.js';
 import { tvApp } from './tv.js';
@@ -35,7 +36,7 @@ class Floorplan3dCard extends HTMLElement {
   getGridOptions() { return { columns: 'full', rows: 8 }; }
   static getStubConfig() { return {}; }
 
-  _destroy() { this._zoom = null; clearInterval(this._clock); this._nature = null; this._stopLive(); this._scene?.dispose(); this._scene = null; this._last = null; }
+  _destroy() { this._zoom = null; clearInterval(this._clock); this._nature = null; this._stopLive(); this._scene?.dispose(); this._scene = null; this._last = null; this._shownTime = null; }
 
   _build() {
     const c = this._config;
@@ -78,9 +79,10 @@ class Floorplan3dCard extends HTMLElement {
         orientation: c.daylight?.orientation,
         interactive: c.interactive ?? true,
         onZoom: c.room_zoom === false ? undefined : id => this._zoomTo(id),
-        // pokój i lampa: przełącz światło; drzwi/okno/roleta: okno "więcej informacji" encji
+        // lampa: przełącz światło; drzwi/okno/roleta: okno "więcej informacji" encji
         onTap: (kind, id) => {
           const cfg = this._config;
+          if (kind === 'surface') { if (LAMP_ROOMS.includes(id)) return; kind = 'room'; }      // meble i podłoga nie włączają światła, gdy jest lampa
           if (kind === 'aquarium' && cfg.aquarium) { this._popup.open(cfg.aquarium); return; }
           if (kind === 'lamp' && cfg.lamps?.[id]?.master) { this._toggle(cfg.lamps[id]); return; }
           const entity = { room: cfg.rooms?.[id]?.light, door: cfg.doors?.[id]?.entity,
@@ -100,8 +102,7 @@ class Floorplan3dCard extends HTMLElement {
       view.textContent = `Nie udało się uruchomić widoku 3D: ${e.message}`;
       return;
     }
-    this._scene.setTime(new Date());
-    this._clock = setInterval(() => { this._scene.setTime(new Date()); this._syncNature(); }, 60000);
+    this._clock = setInterval(() => { this._tick(); this._syncNature(); }, 5000);
     this._sync();
     this._showView();
     this._loadPictures(this._scene);
@@ -120,6 +121,12 @@ class Floorplan3dCard extends HTMLElement {
         if (this._scene === scene) scene.setPicture(id, texture); else texture.dispose();
       }));
     } catch (e) { console.warn('floorplan-3d-card: nie wczytano obrazów', e); }
+  }
+
+  // zegar ścienny: godzina domu (strefa Home Assistanta), przestawiany wtedy, gdy zmieni się minuta
+  _tick() {
+    const now = houseTime(new Date(), this._hass?.config?.time_zone);
+    if (now.join() !== this._shownTime) { this._shownTime = now.join(); this._scene.setTime(...now); }
   }
 
   _moreInfo(entityId) { this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId }, bubbles: true, composed: true })); }
@@ -203,6 +210,7 @@ class Floorplan3dCard extends HTMLElement {
 
   _sync() {
     if (!this._scene) return;
+    this._tick();
     this._syncNature();
     this._popup.update(this._hass);
     this._problems.show(this._unknown, this._hass ? missingEntities(this._used, this._hass.states) : []);

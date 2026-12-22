@@ -10,6 +10,9 @@ export const canvas = (w, h, draw) => {
   return t;
 };
 
+/** Niewidoczna bryła powiększająca pole dotyku małych lamp i pasków. */
+export const TOUCH = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
+
 export function createKit({ root, mat: shared, wallHeight, room }) {
   const own = new Map(), extra = [];          // własne kopie materiałów: ekspozycja nie rusza reszty domu
   const mat = (color, o) => {
@@ -19,7 +22,7 @@ export function createKit({ root, mat: shared, wallHeight, room }) {
   };
   const textured = (map, o = {}) => { const m = new THREE.MeshStandardMaterial({ map, emissiveMap: map, emissive: 0, roughness: 0.95, ...o }); extra.push(m); return m; };
   const group = new THREE.Group();
-  group.userData.tap = ['room', room];
+  group.userData.tap = ['surface', room];
   root.add(group);
   const add = (geo, material, x = 0, z = 0, y = 0, parent = group) => {
     const m = new THREE.Mesh(geo, material);
@@ -27,6 +30,8 @@ export function createKit({ root, mat: shared, wallHeight, room }) {
     parent.add(m);
     return m;
   };
+  /** Bryły lampy sufitowej: tylko one włączają światło pokoju. */
+  const isLamp = (...parts) => { for (const m of parts) { m.userData.tap = ['room', room]; m.castShadow = false; } };
   const box = ([x0, y0, x1, y1], z0, z1, material, r = 0, parent = group) => add(
     r ? new RoundedBoxGeometry(x1 - x0, z1 - z0, y1 - y0, 4, r) : new THREE.BoxGeometry(x1 - x0, z1 - z0, y1 - y0),
     material, (x0 + x1) / 2, (z0 + z1) / 2, (y0 + y1) / 2, parent);
@@ -155,7 +160,7 @@ export function createKit({ root, mat: shared, wallHeight, room }) {
       if (own) m.emissive.copy(c).multiply(bounce);
     }
   };
-  return { group, onWall, mat, textured, add, tub, box, cyl, rod, cushion, prism, picture, blind, pixelClock, starBase, paintWalls, materials, respond };
+  return { group, onWall, isLamp, mat, textured, add, tub, box, cyl, rod, cushion, prism, picture, blind, pixelClock, starBase, paintWalls, materials, respond };
 }
 
 /** Suma lamp pokoju jako kolor światła odbitego. */

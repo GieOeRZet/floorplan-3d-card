@@ -9,6 +9,7 @@ import { furnishVestibule } from './vestibule.js';
 import { furnishWardrobe } from './wardrobe.js';
 import { furnishPantry } from './pantry.js';
 import { furnishLivingRoom } from './living-room.js';
+import { AROUND, isLight, tapOf } from './touch.js';
 import { hangSconces } from './sconces.js';
 import { createDaymap } from './daylight-shader.js';
 import { averageLevel, skyOf, spreadDaylight, sunDirection } from './daylight.js';
@@ -17,7 +18,7 @@ import { layTerrace } from './terrace.js';
 import { houseFaces } from './house.js';
 import { buildExterior, createWash } from './exterior.js';
 import { roomAt, roomBox } from './zoom.js';
-import { SIZE, ROOMS, DOORS, DOORWAYS, WINDOWS, SLIDING_PANTRY, DOOR_H, WALL_TILES, CISTERN, ROOF, SCONCES } from './plan.js';
+import { SIZE, ROOMS, DOORS, DOORWAYS, WINDOWS, SLIDING_PANTRY, DOOR_H, WALL_TILES, CISTERN, ROOF, SCONCES, LAMP_ROOMS } from './plan.js';
 
 const V = THREE.Vector3;
 const LIVING = ['pasek_salon', 'pasek_rtv', 'choinka', 'domki'];
@@ -141,7 +142,7 @@ export function createScene(container, opts) {
     }
     const m = mesh(geo, material, false);
     m.receiveShadow = true;
-    m.userData.tap = ['room', room];
+    m.userData.tap = ['surface', room];
     return { m, wall: [alongX ? 1 : 0, at] };
   };
   for (const w of WALL_TILES) { const { m, wall } = tiledFace(w, lightTiles); m.userData.wall = wall; }
@@ -150,7 +151,7 @@ export function createScene(container, opts) {
     const { room, rect: [x0, y0, x1, y1], h } = CISTERN;
     const core = mesh(new THREE.BoxGeometry(x1 - x0, h, y1 - y0), mat(0x9a9691));
     core.position.set((x0 + x1) / 2, h / 2, (y0 + y1) / 2);
-    core.userData.tap = ['room', room];
+    core.userData.tap = ['surface', room];
     tiledFace({ room, n: 'w', at: x0, span: [y0, y1], joint: y1 - 75, z: [0, h], zJoint: h }, darkTiles);
     tiledFace({ room, n: 's', at: y1, span: [x0, x1], joint: x0, z: [0, h], zJoint: h }, darkTiles);
     // wierzch: ta sama płytka co front; ściemniona, bo pozioma płaszczyzna łapie więcej światła
@@ -161,7 +162,7 @@ export function createScene(container, opts) {
     wcSurfaces.push(topMat);
     const shelf = mesh(top, topMat, false);
     shelf.receiveShadow = true;
-    shelf.userData.tap = ['room', room];
+    shelf.userData.tap = ['surface', room];
     const trim = mesh(new THREE.BoxGeometry(1.2, 1.2, y1 - y0), new THREE.MeshStandardMaterial({ color: 0xd8d4cc, roughness: 0.35, metalness: 0.3 }));
     trim.position.set(x0, h, (y0 + y1) / 2);        // listwa narożna na krawędzi półki
   }
@@ -288,7 +289,7 @@ export function createScene(container, opts) {
     const m = mesh(geo, material, false);
     m.receiveShadow = true;
     m.position.y = 0.3;
-    m.userData.tap = ['room', r.id];
+    m.userData.tap = ['surface', r.id];
     rooms.set(r.id, m);
     if (r.id === 'wc') wcSurfaces.push(m.material);
     if (labels) root.add(label(names[r.id] || r.name, ...(r.label || [(x0 + x1) / 2, (y0 + y1) / 2])));
@@ -922,15 +923,17 @@ export function createScene(container, opts) {
   renderer.domElement.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; since = e.timeStamp; });
   renderer.domElement.addEventListener('pointerup', e => {
     if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return;
-    const r = renderer.domElement.getBoundingClientRect();
-    ray.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2), camera);
     if (tween) return;
+    const r = renderer.domElement.getBoundingClientRect();
+    const aim = ([dx, dy]) => ray.setFromCamera(new THREE.Vector2((e.clientX + dx - r.left) / r.width * 2 - 1, 1 - (e.clientY + dy - r.top) / r.height * 2), camera);
     if (zoom) aimCuts();                      // w zbliżeniu reaguje tylko to, co należy do pomieszczenia
     const ghost = zoom ? ghosts() : null;     // dotyk przechodzi przez półprzejrzyste meble
     const cutAway = o => { if (ghost.has(o)) return true; for (; o; o = o.parent) if (nearWall(o)) return true; return false; };
     const shownAll = o => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
-    const hit = ray.intersectObjects(root.children, true).find(x => !x.object.isSprite && shownAll(x.object)
+    const firstHit = objects => ray.intersectObjects(objects, true).find(x => !x.object.isSprite && shownAll(x.object)
       && (!zoom || (cuts.every(p => p.distanceToPoint(x.point) >= 0) && !cutAway(x.object))));
+    aim([0, 0]);
+    const hit = firstHit(root.children);
     // widok całego domu: dotknięcie przybliża pomieszczenie, przytrzymanie działa tak jak dotknięcie w zbliżeniu
     if (hit && onZoom && !outside && !zoom && e.timeStamp - since < 500) {
       const p = hit.point.clone();
@@ -940,9 +943,16 @@ export function createScene(container, opts) {
       if (id) onZoom(id);
       return;
     }
-    for (let o = hit?.object; o; o = o.parent) {
-      if (o.userData.tap) { onTap?.(...o.userData.tap); break; }
+    let tap = tapOf(hit?.object);
+    if (!tap || tap[0] === 'surface') {       // obok lampy: weź najbliższą widoczną w zasięgu palca
+      const lights = []; root.traverse(o => { if (isLight(o.userData.tap)) lights.push(o); });
+      for (const at of AROUND) {
+        aim(at);
+        const near = firstHit(lights);
+        if (near && tapOf(firstHit(root.children)?.object) === tapOf(near.object)) { tap = tapOf(near.object); break; }
+      }
     }
+    if (tap) onTap?.(...tap);
   });
   renderer.domElement.addEventListener('dblclick', () => { moved = false; resize(); });
 
@@ -968,7 +978,7 @@ export function createScene(container, opts) {
       m.emissiveMap = m.map;
       const power = on ? 0.25 + 0.55 * brightness : 0;
       // te pomieszczenia mają prawdziwe źródła światła; tu zostaje tylko lekkie odbicie od podłogi
-      m.emissiveIntensity = power * (['wc', 'garderoba', 'salon', 'sypialnia', 'pokoj_pn', 'pokoj_pd', 'lazienka', 'wiatrolap', 'spizarnia'].includes(id) ? 0.08 : 1);
+      m.emissiveIntensity = power * (LAMP_ROOMS.includes(id) ? 0.08 : 1);
       const lamp = { wc: wc.setPlafon, spizarnia: pantry.setCeiling, lazienka: bathroom.setCeiling, wiatrolap: vestibule.setCeiling, garderoba: wardrobe.setCeiling, salon: livingRoom.setCeiling, pokoj_pd: southRoom.setCeiling, pokoj_pn: northRoom.setCeiling }[id];
       if (lamp) remember(id, 'sufit', () => lamp(on, rgb, brightness));
       render();
@@ -995,7 +1005,7 @@ export function createScene(container, opts) {
     /** Telewizor: app = nazwa aplikacji lub null; ambilight: false, true (za obrazem) albo [r, g, b]. */
     setTv(app, ambilight) { livingRoom.setTv(app, ambilight); render(); },
     setAquarium(on, brightness) { livingRoom.setAquarium(on, brightness); render(); },
-    setTime(date) { livingRoom.setTime(date); render(); },
+    setTime(h, m) { livingRoom.setTime(h, m); render(); },
     setSeason(on) { exterior.setSeason(on); livingRoom.setSeason(on); render(); },
     dispose() { observer.disconnect(); cancelAnimationFrame(pending); cancelAnimationFrame(pendingLight); cancelAnimationFrame(tween); controls.dispose(); renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove(); },
   };

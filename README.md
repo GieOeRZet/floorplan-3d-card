@@ -51,7 +51,7 @@ aquarium:              # dotknięcie akwarium otwiera okienko z tą listą
     - { entity: light.akwarium_bialy, slider: true }                          # suwak jasności
     - climate.akwarium                                                        # termostat z - i +
 pictures_key: "..."    # klucz, gdy plik jest zaszyfrowany (tools/pack-pictures.mjs)
-room_zoom: true        # dotknięcie pomieszczenia przybliża je; false = od razu przełącza światło
+room_zoom: true        # dotknięcie pomieszczenia przybliża je; false = bez zbliżania, dotyk od razu działa na lampy i drzwi
 pictures: /local/obrazy.json   # prywatne obrazy w pokoju południowym: { "plakat_1": "data:image/webp;base64,...", ... }
 view: inside           # inside / outside: widok na start; przycisk w rogu karty przełącza
 view_switch: true      # false chowa przycisk
@@ -70,7 +70,7 @@ daylight:              # prawdziwe słońce, pogoda i pora dnia; bez tej sekcji 
 night: { entity: sun.sun }   # zmrok; bez encji - gdy świeci cokolwiek na zewnątrz
 ```
 
-Zbliżenie: dotknij pomieszczenie, a kamera do niego podleci, reszta domu się przyciemni i zniknie ściana od strony widza. Obracaj i przybliżaj dowolnie; dotknięcia działają wtedy na światła, drzwi, okna i rolety tego pomieszczenia. `← Powrót` wraca do całego domu. Przytrzymanie w widoku całego domu przełącza światło bez zbliżania. Wysokie meble stojące przy ścianie od strony widza robią się półprzejrzyste, a dotyk przez nie przechodzi.
+Zbliżenie: dotknij pomieszczenie, a kamera do niego podleci, reszta domu się przyciemni i zniknie ściana od strony widza. Obracaj i przybliżaj dowolnie; dotknięcia działają wtedy na światła, drzwi, okna i rolety tego pomieszczenia. `← Powrót` wraca do całego domu. Światło włącza tylko dotknięcie lampy, paska LED albo lampek; podłoga, ściany i meble nic nie przełączają (wyjątek: pomieszczenia bez narysowanej lampy, tam działa podłoga). Drobne lampki łapią dotyk także tuż obok, a pasek pod szafką RTV na podłodze przed nią. Przytrzymanie lampy w widoku całego domu przełącza ją bez zbliżania. Wysokie meble stojące przy ścianie od strony widza robią się półprzejrzyste, a dotyk przez nie przechodzi.
 
 Telewizor pokazuje planszę rozpoznanej aplikacji (`app_name`, a gdy jej brak - `source`). Home Assistant nie podaje bieżących kolorów Ambilight, więc poświata bierze je z planszy, a w trybie ręcznym ze stałego koloru lampy.
 

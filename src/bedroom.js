@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { BEDROOM as B } from './plan.js';
-import { canvas, createKit } from './room-kit.js';
+import { canvas, createKit, TOUCH } from './room-kit.js';
 import { createBulb, createExposure } from './bulb.js';
 
 export function furnishBedroom({ root, mat: shared, wallHeight, ambient, floor }) {
@@ -171,7 +171,6 @@ export function furnishBedroom({ root, mat: shared, wallHeight, ambient, floor }
     return list;
   })();
   const lamps = {};
-  const touch = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
   for (const [id, power] of [['sypialnia_2', B.chandelier.power2], ['sypialnia_1', B.chandelier.power1]]) {
     const g = new THREE.Group(); g.userData.tap = ['lamp', id]; root.add(g);
     const cage = new THREE.MeshStandardMaterial({ color: 0xd8b98a, roughness: 0.4, emissive: 0 });
@@ -187,7 +186,7 @@ export function furnishBedroom({ root, mat: shared, wallHeight, ambient, floor }
       });
       mesh.position.set(x, z, y); g.add(mesh);
       // niewidoczna kula: dotknięcie nie przelatuje przez ażur na łóżko
-      add(new THREE.SphereGeometry(12, 12, 8), touch, x, z, y, g).castShadow = false;
+      add(new THREE.SphereGeometry(12, 12, 8), TOUCH, x, z, y, g).castShadow = false;
       add(new THREE.SphereGeometry(4.2, 20, 14), glow, x, z, y, g).castShadow = false;
     }
     const mid = k => list.reduce((s, p) => s + p[k], 0) / list.length;

@@ -2,9 +2,10 @@
 // choinka, domki i gwiazdy tylko w okresie świątecznym.
 import * as THREE from 'three';
 import { LIVING_ROOM as R } from './plan.js';
-import { bounceOf, canvas, createKit } from './room-kit.js';
+import { bounceOf, canvas, createKit, TOUCH } from './room-kit.js';
+import { createSoftLights } from './soft-lights.js';
 import { createBulb } from './bulb.js';
-import { createGlow } from './glow.js';
+import { createGlow, blurLeds } from './glow.js';
 import { drawScreen } from './tv.js';
 
 const mean = colors => {                               // średni kolor paska jako lampa: barwa i siła 0..1
@@ -14,7 +15,7 @@ const mean = colors => {                               // średni kolor paska ja
 
 export function furnishLivingRoom({ root, mat: shared, wallHeight, ambient, floors }) {
   let seed = 51; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const { group, onWall, mat, textured, add, box, cyl, rod, prism, paintWalls, respond } = createKit({ root, mat: shared, wallHeight, room: 'salon' });
+  const { group, onWall, mat, textured, add, box, cyl, rod, prism, paintWalls, respond, materials } = createKit({ root, mat: shared, wallHeight, room: 'salon' });
   const [X0, Y0, X1] = R.room;
   const white = mat(0xf0eeea, { roughness: 0.3 }), leather = mat(0xece7dc, { roughness: 0.5 }), black = mat(0x15161a, { roughness: 0.45 });
   const chrome = mat(0xb9bcc0, { roughness: 0.25, metalness: 0.45 }), cloth = mat(0x4b4c50, { roughness: 1 });
@@ -169,8 +170,8 @@ export function furnishLivingRoom({ root, mat: shared, wallHeight, ambient, floo
     }) });
     const p = add(new THREE.PlaneGeometry(size, size).rotateY(-Math.PI / 2), face, X1 - 1.2, z, y, g); p.castShadow = false;
     const cap = add(new THREE.CylinderGeometry(3.6, 3.6, 1.6, 28).rotateZ(Math.PI / 2), chrome, X1 - 1.6, z, y, g); cap.castShadow = false;
-    for (const [id, len, w, x] of [['h', 21, 1.8, 2.8], ['m', 31, 1.3, 3.4]]) {
-      const m = add(new THREE.BoxGeometry(0.4, len + 6, w).translate(0, len / 2 - 3, 0), chrome, X1 - x, z, y, g); m.castShadow = false; hands[id] = m;
+    for (const [id, len, w, x] of [['h', 20, 2.6, 2.8], ['m', 31, 1.7, 3.4]]) {
+      const m = add(new THREE.BoxGeometry(0.4, len + 6, w).translate(0, len / 2 - 3, 0), mat(0x3d4046, { roughness: 0.3, metalness: 0.3 }), X1 - x, z, y, g); m.castShadow = false; hands[id] = m;
     }
   }
 
@@ -189,6 +190,7 @@ export function furnishLivingRoom({ root, mat: shared, wallHeight, ambient, floo
     const turn = m => { m.rotation.y = Math.PI / 4; m.castShadow = false; m.userData.keep = m.userData.solid = true; };
     turn(add(new THREE.BoxGeometry(2, S.h, 1), chrome, S.x - 0.7, S.h / 2 + 0.3, S.y + 0.7, g));      // profil: tył do pokoju, diody w stronę rogu
     turn(add(new THREE.BoxGeometry(2.2, S.h, 1.4), tape, S.x, S.h / 2 + 0.3, S.y, g));
+    add(new THREE.BoxGeometry(20, S.h, 20), TOUCH, S.x - 7, S.h / 2 + 0.3, S.y + 7, g).castShadow = false;
     const side = (w, at, place) => {
       const h = wallHeight - 6, glow = createGlow(new THREE.PlaneGeometry(w, h), u => (0.12 / (0.12 + (u * w / 55) ** 2)) * (1 - u) ** 1.2, { to: h / S.h, spread: 0.075, tint: at ? 0xd8d6d4 : 0xa8d8d6, strength: 0.95 });
       place(glow.mesh, w, h); onWall(at ? 0 : 1, at ? X1 : Y0).add(glow.mesh);
@@ -200,6 +202,8 @@ export function furnishLivingRoom({ root, mat: shared, wallHeight, ambient, floo
   {
     const g = lampGroup('lamp', 'pasek_rtv'), tape = new THREE.MeshStandardMaterial({ color: 0xe6e6e8, roughness: 0.6, emissive: 0 }), len = C.y1 - C.y0;
     const m = add(new THREE.BoxGeometry(1.2, len - 4, 0.6).rotateX(Math.PI / 2), tape, cx1 - 5, C.z0 - 0.4, (C.y0 + C.y1) / 2, g); m.castShadow = false;
+    // pasek chowa się pod szafką: dotyk łapie też podłogę tuż przed nią
+    box([cx1 - 6, C.y0, cx1 + 20, C.y1], 0.4, C.z0 - 0.5, TOUCH, 0, g).castShadow = false;
     // podłoga: najjaśniej pod przednią krawędzią, zanik w głąb pokoju; v rośnie na północ, czyli w prawo, gdy patrzymy na telewizor
     const depth = C.d + 95, over = 45, glow = createGlow(new THREE.PlaneGeometry(depth, len + 2 * over).rotateX(-Math.PI / 2), u => {
       const d = u * depth - (C.d - 5); return d < 0 ? 0.55 + 0.45 * Math.exp(-((d / 16) ** 2)) : (1 / (1 + (d / 20) ** 2)) * (1 - d / 100);
@@ -252,7 +256,15 @@ export function furnishLivingRoom({ root, mat: shared, wallHeight, ambient, floo
     const pos = new THREE.Matrix4();
     for (let i = 0; i < count; i++) dots[i % 2].setMatrixAt(i >> 1, pos.makeTranslation(...on(base + 4 + (T0.h - base - 12) * i / count, i * 2.39996, 0.99)));
     cyl(0.2, 1.6, 12, balls[1], T0.x, T0.h, T0.y, g);
-    xmas.choinka = v => dots.forEach(m => { m.visible = v; });
+    // miękka obwódka wokół każdej lampki
+    const spark = canvas(32, 32, g => { const f = g.createRadialGradient(16, 16, 0, 16, 16, 16); f.addColorStop(0, 'rgba(255,255,255,.85)'); f.addColorStop(0.3, 'rgba(255,255,255,.3)'); f.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = f; g.fillRect(0, 0, 32, 32); });
+    const halos = [0x4a6cff, 0xcfdcff].map((color, k) => {
+      const at = Array.from({ length: count / 2 }, (_, j) => j * 2 + k).flatMap(i => on(base + 4 + (T0.h - base - 12) * i / count, i * 2.39996, 1.03));
+      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(at, 3));
+      const p = new THREE.Points(geo, new THREE.PointsMaterial({ map: spark, color, size: 24, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+      p.visible = false; p.raycast = () => {}; g.add(p); return p;
+    });
+    xmas.choinka = v => { [...dots, ...halos].forEach(m => { m.visible = v; }); shine('choinka', v && [[0.2, 0.32, 1.25], [0.42, 0.57, 1.25], [0.37, 0.52, 1.25]]); };
   }
   {
     const g = lampGroup('lamp', 'domki', season), snow = mat(0xf3f3f1, { roughness: 0.9 }), warm = new THREE.MeshStandardMaterial({ color: 0x7a5a3a, emissive: 0xffa640, emissiveIntensity: 0 });
@@ -267,7 +279,7 @@ export function furnishLivingRoom({ root, mat: shared, wallHeight, ambient, floo
     for (const y of [C.y1 - 36, C.y0 + 18]) box([x - 10, y - 12, x + 10, y + 12], C.h, C.h + 3, snow, 1.2, g);
     house(x - 1, C.y1 - 36, 15, 11, 8, red); house(x - 4, C.y0 + 12, 9, 8, 7, cream); house(x + 1, C.y0 + 21, 8, 8, 6, red); cyl(0.3, 2, 12, red, x - 4, C.h + 3, C.y0 + 20, g);
     for (const [a, b] of [[x + 6, C.y1 - 27], [x - 5, C.y1 - 46], [x + 6, C.y0 + 9]]) cyl(0.1, 2.6, 9, mat(0x3c5a48), a, C.h + 3, b, g);
-    xmas.domki = v => { warm.emissiveIntensity = v ? 1.4 : 0; };
+    xmas.domki = v => { warm.emissiveIntensity = v ? 1.4 : 0; shine('domki', v && [[1, 0.42, 0.1], [1, 0.42, 0.1]]); };
     // środek szafki: dwa skrzaty, między nimi dwa złote prezenty z gałązkami na złotym liściu
     const gold = mat(0xb89a5c, { roughness: 0.45, metalness: 0.35 }), ribbon = mat(0xe9dcb4, { roughness: 0.5 }), fluff = mat(0xdedad6, { roughness: 1 }), fir = mat(0x4a6148, { roughness: 1 });
     const leaf = new THREE.Shape(Array.from({ length: 72 }, (_, i) => {      // liść monstery: owal z wcięciami po bokach
@@ -343,14 +355,29 @@ export function furnishLivingRoom({ root, mat: shared, wallHeight, ambient, floo
   }
 
   // --- światła ---
+  // paski i lampki oświetlają też meble, podłogę i ściany wokół siebie
+  const tree = R.tree, S = R.strip, quarter = i => (i + 0.5) / 4, sources = {
+    pasek_salon: [0, 1, 2, 3].map(i => ({ at: [S.x - 14, S.y + 14, S.h * quarter(i)], reach: 60 })),
+    pasek_rtv: [0, 1, 2, 3].map(i => ({ at: [cx1 + 4, C.y1 - (C.y1 - C.y0) * quarter(i), 7], reach: 45 })),
+    choinka: [45, 90, 135].map(z => ({ at: [tree.x, tree.y, z], reach: 75 })),
+    domki: [C.y1 - 36, C.y0 + 18].map(y => ({ at: [X0 + 38, y, C.h + 9], reach: 22 })),
+  };
+  const soft = createSoftLights(root, Object.values(sources).flat(), X0 - 1);
+  for (const m of new Set([...materials(), ...floors])) soft.patch(m);
+  function shine(id, colors) {                         // kolory punktów danego źródła; false = zgaszone
+    const ids = Object.keys(sources), first = ids.slice(0, ids.indexOf(id)).reduce((s, k) => s + sources[k].length, 0);
+    soft.set(first, sources[id].map((_, i) => colors ? colors[i] : [0, 0, 0]));
+  }
   const ceiling = { bulb: createBulb(root, L.x, L.z, L.y), on: false, rgb: [255, 255, 255], power: 0 };
   const tvLight = { on: false, rgb: [255, 255, 255], power: 0 };
   const expose = () => {
     const all = [ceiling, ...Object.values(strips), tvLight];
     respond(ceiling.on ? ambient.eye('salon', ceiling.power * L.adapt) : 1, bounceOf(all, 0.004), floors);
   };
-  const lightStrip = (s, colors) => {                  // colors = kolory kolejnych diod; null = zgaszony
+  const lightStrip = (id, colors) => {                 // colors = kolory kolejnych diod; null = zgaszony
+    const s = strips[id];
     s.on = !!colors;
+    shine(id, colors && blurLeds(colors, 4, 0, 1, 0.14).map(c => c.map(v => v * 0.9)));
     for (const g of s.glows) g.show(colors);
     if (colors) { const { rgb, level } = mean(colors); Object.assign(s, { rgb, power: s.full * level }); s.tape.emissive.setRGB(...rgb.map(v => v / 255), THREE.SRGBColorSpace); s.tape.emissiveIntensity = level; }
     else s.tape.emissiveIntensity = 0;
@@ -368,9 +395,9 @@ export function furnishLivingRoom({ root, mat: shared, wallHeight, ambient, floo
     },
     setLamp(id, on, rgb, brightness = 1) {
       if (xmas[id]) xmas[id](on);
-      else lightStrip(strips[id], on ? Array(24).fill((rgb ?? [255, 255, 255]).map(v => v * (0.35 + 0.65 * brightness))) : null);
+      else lightStrip(id, on ? Array(24).fill((rgb ?? [255, 255, 255]).map(v => v * (0.35 + 0.65 * brightness))) : null);
     },
-    setLeds(id, colors) { lightStrip(strips[id], colors); },
+    setLeds(id, colors) { lightStrip(id, colors); },
     /** app = null: wyłączony; ambilight: false = zgaszony, true = za obrazem, [r, g, b] = stały kolor. */
     setTv(app, ambilight) {
       const key = JSON.stringify([app, ambilight]);
@@ -402,9 +429,9 @@ export function furnishLivingRoom({ root, mat: shared, wallHeight, ambient, floo
       aquaGlow.show(on ? Array(8).fill([190, 235, 240].map(v => v * k)) : null);
     },
     setSeason(on) { if (season.visible === on) return false; season.visible = on; ceiling.bulb.refresh(); return true; },
-    setTime(date) {
-      const m = date.getMinutes(), h = date.getHours() % 12 + m / 60;
-      hands.m.rotation.x = -m * Math.PI / 30; hands.h.rotation.x = -h * Math.PI / 6;
+    setTime(hour, m) {
+      const h = hour % 12 + m / 60;
+      hands.m.rotation.x = m * Math.PI / 30; hands.h.rotation.x = h * Math.PI / 6;      // na ścianie zwróconej na zachód w prawo znaczy dodatni kąt
     },
   };
 }

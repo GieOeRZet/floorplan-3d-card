@@ -5,7 +5,7 @@ import { bounceOf, createKit } from './room-kit.js';
 import { createBulb } from './bulb.js';
 
 export function furnishWardrobe({ root, mat: shared, wallHeight, floor, ambient }) {
-  const { mat, add, box, cyl, rod, paintWalls, respond } = createKit({ root, mat: shared, wallHeight, room: 'garderoba' });
+  const { mat, add, box, cyl, rod, paintWalls, respond, isLamp } = createKit({ root, mat: shared, wallHeight, room: 'garderoba' });
   const white = mat(0xe9e6e1, { roughness: 0.85 }), violet = mat(0x43173f, { roughness: 0.12, metalness: 0.15 });
   const steel = mat(0xb9bcc0, { roughness: 0.3, metalness: 0.4 }), plinth = mat(0xcfcac3, { roughness: 0.8 });
   paintWalls(R.walls);
@@ -32,9 +32,8 @@ export function furnishWardrobe({ root, mat: shared, wallHeight, floor, ambient 
   }
 
   const L = R.lamp, opal = new THREE.MeshStandardMaterial({ color: 0xf6f3ee, roughness: 0.4, emissive: 0, side: THREE.DoubleSide });
-  cyl(5, 5, 3, white, L.x, wallHeight - 4, L.y).castShadow = false;
-  rod([L.x, L.z + 24, L.y], [L.x, wallHeight - 4, L.y], 0.3, steel).castShadow = false;
-  add(new THREE.LatheGeometry([[2.2, 24], [3.6, 23], [6.4, 16], [8.4, 8], [9, 2], [8.4, 0]].map(p => new THREE.Vector2(...p)), 40), opal, L.x, L.z, L.y).castShadow = false;
+  isLamp(cyl(5, 5, 3, white, L.x, wallHeight - 4, L.y), rod([L.x, L.z + 24, L.y], [L.x, wallHeight - 4, L.y], 0.3, steel),
+    add(new THREE.LatheGeometry([[2.2, 24], [3.6, 23], [6.4, 16], [8.4, 8], [9, 2], [8.4, 0]].map(p => new THREE.Vector2(...p)), 40), opal, L.x, L.z, L.y));
   const bulb = createBulb(root, L.x, L.z + 2, L.y);
   return {
     refreshShadows: bulb.refresh,

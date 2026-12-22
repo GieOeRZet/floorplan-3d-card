@@ -1,7 +1,7 @@
 // Pokój południowy wg zdjęć: grafitowo-białe meble z szafą narożną, biurko, sofa, lampa-żarówka i pasek LED w narożniku.
 import * as THREE from 'three';
 import { SOUTH_ROOM as R } from './plan.js';
-import { bounceOf, canvas, createKit } from './room-kit.js';
+import { bounceOf, canvas, createKit, TOUCH } from './room-kit.js';
 import { createBulb } from './bulb.js';
 
 export function furnishSouthRoom({ root, mat: shared, wallHeight, ambient, floor }) {
@@ -164,6 +164,7 @@ export function furnishSouthRoom({ root, mat: shared, wallHeight, ambient, floor
   {
     const { x, y } = R.strip, h = wallHeight - 0.4;
     const m = add(new THREE.BoxGeometry(1.6, h, 2.6), stripMat, x, h / 2 + 0.2, y, corner); m.rotation.y = Math.PI / 4; m.castShadow = false;
+    add(new THREE.BoxGeometry(20, h, 20), TOUCH, x - 7, h / 2 + 0.2, y - 7, corner).castShadow = false;
   }
 
   // --- lampa: wielka żarówka ---

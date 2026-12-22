@@ -7,7 +7,7 @@ import { createBulb } from './bulb.js';
 
 export function furnishVestibule({ root, mat: shared, wallHeight, ambient, floor }) {
   let seed = 87; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const { mat, textured, add, box, cyl, rod, paintWalls, respond } = createKit({ root, mat: shared, wallHeight, room: 'wiatrolap' });
+  const { mat, textured, add, box, cyl, rod, paintWalls, respond, isLamp } = createKit({ root, mat: shared, wallHeight, room: 'wiatrolap' });
   const [X0, , X1, Y1] = R.room;
   const graphite = mat(0x34363b, { roughness: 0.6 }), cream = mat(0xe3d6c8, { roughness: 0.85 }), oak = mat(0xd3a566, { roughness: 0.6 }), black = mat(0x1a1a1c, { roughness: 0.6 });
   paintWalls(R.walls);
@@ -77,8 +77,8 @@ export function furnishVestibule({ root, mat: shared, wallHeight, ambient, floor
 
   // --- plafon; półprzezroczysty, żeby nie zasłaniał wnętrza z góry ---
   const L = R.plafon, opal = new THREE.MeshStandardMaterial({ color: 0xf4f2ee, roughness: 0.4, transparent: true, opacity: 0.4, emissive: 0 });
-  cyl(L.r, L.r - 2, 6, opal, L.x, wallHeight - 7, L.y).castShadow = false;
-  add(new THREE.TorusGeometry(L.r, 0.9, 10, 64).rotateX(Math.PI / 2), mat(0xf4f2ee, { roughness: 0.4 }), L.x, wallHeight - 1, L.y).castShadow = false;
+  isLamp(cyl(L.r, L.r - 2, 6, opal, L.x, wallHeight - 7, L.y),
+    add(new THREE.TorusGeometry(L.r, 0.9, 10, 64).rotateX(Math.PI / 2), mat(0xf4f2ee, { roughness: 0.4 }), L.x, wallHeight - 1, L.y));
   const bulb = createBulb(root, L.x, wallHeight - 12, L.y);
   return {
     refreshShadows: bulb.refresh,
