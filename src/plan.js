@@ -2,7 +2,7 @@
 // x: na wschód (w prawo na rzucie), y: na południe (w dół, w stronę wejścia), z: w górę.
 
 export const SIZE = { w: 1316, d: 944 };
-export const GROUND_Z = -47;          // poziom gruntu (2 stopnie pod tarasem) - założenie
+export const GROUND_Z = -31;          // poziom gruntu: podest i stopień wejścia mają po jednej desce (14,5 cm) wysokości
 export const DOOR_H = 205;            // światło 200 + ościeżnica
 export const DEFAULT_WALL_H = 260;    // rzut nie podaje wysokości - założenie
 
@@ -72,10 +72,10 @@ export const WINDOWS = [
 export const ROOMS = [
   { id: 'garderoba',    name: 'Garderoba',    floor: 'panel', rect: [32, 32, 217, 211.5],
     progi: [[217, 37, 227, 117]] },
-  { id: 'lazienka',     name: 'Łazienka',     floor: 'gres', rect: [32, 221.5, 217, 552],
+  { id: 'lazienka',     name: 'Łazienka',     floor: 'jasny', rect: [32, 221.5, 217, 552], label: [168, 520],
     progi: [[217, 402, 227, 492]] },
   { id: 'sypialnia',    name: 'Sypialnia',    floor: 'panel', rect: [227, 32, 557, 364.5], label: [318, 335] },
-  { id: 'pokoj_pn',     name: 'Pokój',        floor: 'panel', rect: [567, 32, 867, 364.5] },
+  { id: 'pokoj_pn',     name: 'Pokój',        floor: 'panel', rect: [567, 32, 867, 364.5], label: [622, 341] },
   { id: 'salon',        name: 'Salon', floor: 'gres', rect: [877, 32, 1284, 364.5] },
   // strefa dzienna jest otwarta; granice wg linii właściciela: x = 877 oraz zewnętrzne lica
   // ścian przedpokoju y = 364.5 i y = 579. poly = dokładny obrys, gdy strefa nie jest prostokątem
@@ -84,9 +84,9 @@ export const ROOMS = [
   { id: 'kuchnia',      name: 'Kuchnia',      floor: 'gres', rect: [965.5, 579, 1284, 912] },
   { id: 'przedpokoj',   name: 'Przedpokój',   floor: 'gres', rect: [227, 392, 877, 552],
     progi: [[261.5, 364.5, 351, 392], [698, 364.5, 788, 392], [261.5, 552, 351, 579]] },
-  { id: 'pokoj_pd',     name: 'Pokój',        floor: 'panel', rect: [32, 579, 351, 912] },
+  { id: 'pokoj_pd',     name: 'Pokój',        floor: 'panel', rect: [32, 579, 351, 912], label: [292, 700] },
   { id: 'kotlownia',    name: 'Kotłownia',    floor: 'beton', rect: [361.5, 579, 607.5, 862] },
-  { id: 'wiatrolap',    name: 'Wiatrołap',    floor: 'marmur', rect: [617.5, 579, 804, 862],
+  { id: 'wiatrolap',    name: 'Wiatrołap',    floor: 'marmur', rect: [617.5, 579, 804, 862], label: [718, 752],
     progi: [[698, 552, 798.5, 579], [607.5, 767, 617.5, 857]] },
   { id: 'wc',           name: 'WC',           floor: 'bialy', rect: [814, 579, 954.5, 715.5], label: [848, 594],
     progi: [[814, 552, 903.5, 579]] },
@@ -119,14 +119,14 @@ export const WC = {
   wallArt: { y: 637, z: 172, w: 26, h: 28 },         // ozdoba na ścianie zachodniej, obok lustra
 };
 // Sypialnia (łóżko 180 x 200 podał właściciel, reszta odczytana ze zdjęć, ok. +-10 cm).
-// walls: n = kierunek lica do wnętrza, open = [od, do, wysokość] otworu (bez wysokości = drzwi)
+// walls: n = kierunek lica do wnętrza, open = [od, do, góra, dół] otworu (bez góry = drzwi, bez dołu = od podłogi)
 export const BEDROOM = {
   room: [227, 32, 557, 364.5],
   walls: [
-    { n: 's', at: 32,    span: [227, 557],  open: [297, 437, 230] },
-    { n: 'n', at: 364.5, span: [227, 557],  open: [261.5, 351] },
-    { n: 'e', at: 227,   span: [32, 364.5], open: [37, 117] },
-    { n: 'w', at: 557,   span: [32, 364.5] },
+    { n: 's', at: 32,    span: [227, 557], color: 0xa79dc6,  open: [297, 437, 230] },
+    { n: 'n', at: 364.5, span: [227, 557], color: 0xa79dc6,  open: [261.5, 351] },
+    { n: 'e', at: 227,   span: [32, 364.5], color: 0xa79dc6, open: [37, 117] },
+    { n: 'w', at: 557,   span: [32, 364.5], color: 0xa79dc6 },
   ],
   bed: { y: 212, w: 180, len: 200, head: 6 },
   stand: { w: 45, d: 38, h: 42 },
@@ -141,16 +141,117 @@ export const BEDROOM = {
   chandelier: { x: 392, y: 198, canopy: 19, power2: 25, power1: 14, adapt: 0.02,
     pendants: { sypialnia_2: [[-11, 8, 82], [12, 5, 52]], sypialnia_1: [[0, -12, 68]] } },
 };
+// Pokój północny (wymiary odczytane ze zdjęć, ok. +-10 cm); ściany: okno i wschód szare, reszta pudrowy róż
+export const NORTH_ROOM = {
+  room: [567, 32, 867, 364.5],
+  walls: [
+    { n: 's', at: 32,    span: [567, 867],  color: 0x9c9ca2, open: [637, 777, 230, 90] },
+    { n: 'n', at: 364.5, span: [567, 867],  color: 0xc3b6b8, open: [698, 788] },
+    { n: 'e', at: 567,   span: [32, 364.5], color: 0xc3b6b8 },
+    { n: 'w', at: 867,   span: [32, 364.5], color: 0x9c9ca2 },
+  ],
+  sofa: [568.5, 112, 656, 312],
+  desk: { rect: [646, 45, 786, 107], h: 74 },
+  chair: { x: 712, y: 126 },
+  wardrobe: { rect: [815, 34, 865.5, 124], h: 185 },
+  trolley: { rect: [832, 129, 864, 161], h: 80 },
+  chest: { rect: [821, 167, 865.5, 281], h: 85 },
+  shelf: { rect: [826, 284, 865.5, 362], h: 130 },
+  rug: [680, 158, 768, 312],
+  tables: { x: 724, ys: [193, 239], a: 45, h: 42 },
+  blind: { rod: [617, 797], z: 246, span: [626, 788], bottom: 160 },
+  clock: { y: 228, z: 185, r: 18 },
+  poster: { y: 216, z: 200, w: 34, h: 46 },
+  // panele LED na ścianie południowej: [kolumna, wiersz] kwadratów 15 cm, licząc od zachodu i od dołu
+  tiles: { x: 605, z: 180, a: 15, cells: [[0, 0], [1, 0], [2, 0], [2, 1], [2, 2], [2, 3]], power: 7 },
+  switches: [[655, 663], [672, 680]],
+  lamp: { x: 717, y: 198, r: 21, top: 235, bottom: 197, power: 34, adapt: 0.012 },
+};
+// Pokój południowy (wymiary odczytane ze zdjęć, ok. +-10 cm); ściana wschodnia grafitowa, reszta szara
+export const SOUTH_ROOM = {
+  room: [32, 579, 351, 912],
+  walls: [
+    { n: 's', at: 579, span: [32, 351],  color: 0xa3aaa8, open: [261.5, 351] },
+    { n: 'n', at: 912, span: [32, 351],  color: 0xa3aaa8, open: [121.5, 261.5, 230, 90] },
+    { n: 'e', at: 32,  span: [579, 912], color: 0xa3aaa8 },
+    { n: 'w', at: 351, span: [579, 912], color: 0x2a2930 },
+  ],
+  corner: { x: 127, y: 674, d: 40, h: 182 },          // szafa narożna: skrajny x i y, głębokość boków
+  shelves: [[674.5, 730], [831, 888]],
+  chest: { y0: 731, y1: 830, h: 104 },
+  depth: 40,
+  tv: { w: 92, h: 55 },
+  desk: { rect: [130, 581, 250, 641], h: 74 },
+  chair: { x: 196, y: 672 },
+  posters: { xs: [155, 188.5, 222], z: 173, w: 30, h: 42 },
+  switches: [[204, 212], [227, 235]],
+  sofa: [246, 745, 350, 911],
+  graffiti: { y: 800, z: 160, w: 100, h: 70 },
+  rug: { x: 164, y: 822, r: 56 },
+  table: { x: 164, y: 850, a: 45, h: 45 },
+  basket: { x: 50, y: 900 },
+  blind: { rod: [98, 285], z: 246, span: [110, 273], bottom: 160 },
+  strip: { x: 349, y: 910, z: [6, 254], power: 9 },   // pasek LED w narożniku południowo-wschodnim
+  lamp: { x: 191.5, y: 745, z: 196, power: 26, adapt: 0.012 },
+};
+// Łazienka wg zdjęć (ok. +-10 cm): wanna przy ścianie północnej, prysznic w rogu południowo-zachodnim.
+// Ściany w płytkach 90 x 30 cm, przy prysznicu ciemnych; brązowa listwa dookoła
+export const BATHROOM = {
+  room: [32, 221.5, 217, 552],
+  walls: [
+    { n: 's', at: 221.5, span: [32, 217],   joint: 37 },
+    { n: 'e', at: 32,    span: [221.5, 456], joint: 251, open: [301, 421, 230, 160] },
+    { n: 'e', at: 32,    span: [456, 552],  joint: 462, dark: true },
+    { n: 'n', at: 552,   span: [32, 128],   joint: 38, dark: true },
+    { n: 'n', at: 552,   span: [128, 217],  joint: 128 },
+    { n: 'w', at: 217,   span: [221.5, 552], joint: 312, open: [402, 492] },
+  ],
+  band: 120,
+  bath: { rect: [33, 222.5, 208, 297], h: 57 },
+  mixer: { x: 128, shower: 104, z: 86 },
+  vanity: { rect: [170, 303, 216.5, 391], bottom: 33, top: 78 },
+  mirror: { y: 352, z: 155, w: 72, h: 50 },
+  switches: [[299, 307], [307.4, 315.4]],
+  cistern: { rect: [32.5, 328, 53, 388], h: 108 },
+  toilet: { y: 358, len: 53, width: 37, top: 43 },
+  paper: { x: 62, y: 397 },
+  rack: { rect: [34, 410, 66, 444], h: 80 },
+  shower: { rect: [33, 462, 123, 551], h: 5, glass: 195, column: 76 },
+  rug: [92, 316, 150, 416],
+  pendants: [[128, 292], [128, 470]],
+  lamp: { x: 128, y: 384, z: 200, power: 30, adapt: 0.022 },
+};
+// Wiatrołap wg zdjęć (ok. +-10 cm): zabudowa z ławką i lustrem przy ścianie zachodniej
+export const VESTIBULE = {
+  room: [617.5, 579, 804, 862],
+  walls: [
+    { n: 's', at: 579,   span: [617.5, 804], color: 0x7fa5bb, open: [698, 798.5] },
+    { n: 'n', at: 862,   span: [617.5, 804], color: 0x7fa5bb, open: [698.5, 798] },
+    { n: 'e', at: 617.5, span: [579, 862],   color: 0x7fa5bb, open: [767, 857] },
+    { n: 'w', at: 804,   span: [579, 862],   color: 0x7fa5bb, open: [730, 800] },
+  ],
+  cabinet: { rect: [618.5, 581, 656, 627], h: 206, split: 166 },
+  bench: { y1: 731, h: 46, panel: 204, rail: [160, 177] },
+  vase: { x: 634, y: 744 },
+  mats: { leaves: [710, 584, 788, 626], entrance: [704, 803, 784, 857] },
+  charms: [[684, 168], [658, 163]],
+  switches: [667, 691],
+  keys: { y0: 818, y1: 846, z: 152 },
+  plafon: { x: 711, y: 712, r: 21, power: 32, adapt: 0.022 },
+};
 // Dodatkowe lampy (poza światłem pokoju)
-export const LAMPS = ['lustro_wc', 'sypialnia_2', 'sypialnia_1'];
+export const LAMPS = ['lustro_wc', 'sypialnia_2', 'sypialnia_1', 'panele_pn', 'pasek_pd'];
 
 // Zewnętrze: tylko taras i schody [x0, y0, x1, y1, z_góry]
 export const OUTSIDE = [
   // taras północny 440 x 190 + 2 stopnie po 35
-  [826, -190, 1266, 0, -2], [826, -225, 1266, -190, -17], [826, -260, 1266, -225, -32],
-  // ganek wejściowy 550 x 100 + 2 stopnie po 35
-  [383.5, 894, 932.5, 994, -2], [383.5, 994, 932.5, 1029, -17], [383.5, 1029, 932.5, 1064, -32],
+  [826, -190, 1266, 0, -2], [826, -225, 1266, -190, -11.5], [826, -260, 1266, -225, -21],
+  // rdzeń ganku wejściowego i stopnia; deski kompozytowe leżą na nim (PORCH)
+  [383.5, 894, 932.5, 951, -4.5], [383.5, 951, 932.5, 979, -19],
 ];
+
+// Ganek wejściowy wg zdjęć: podest z 4 desek i stopień z 2, każdy wysoki na jedną deskę; [y0, y1, z góry, spód czoła, liczba desek]
+export const PORCH = { x: [383.5, 932.5], levels: [[894, 952, -2, -16.5, 4], [952, 981, -16.5, GROUND_Z, 2]], skirting: 8 };
 
 // --- z zewnątrz: dach kopertowy, podbitka, oświetlenie ---
 // over: wysięg od elewacji; soffit: spód podbitki; fascia: góra deski czołowej; pitch: spadek połaci (przekrój A-A)

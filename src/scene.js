@@ -2,6 +2,11 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { furnishWc } from './wc.js';
 import { furnishBedroom, BEDROOM_LAMPS } from './bedroom.js';
+import { furnishNorthRoom } from './north-room.js';
+import { furnishSouthRoom } from './south-room.js';
+import { furnishBathroom } from './bathroom.js';
+import { furnishVestibule } from './vestibule.js';
+import { layPorch } from './porch.js';
 import { houseFaces } from './house.js';
 import { buildExterior, createWash } from './exterior.js';
 import { SIZE, ROOMS, DOORS, DOORWAYS, WINDOWS, SLIDING_PANTRY, DOOR_H, WALL_TILES, CISTERN, ROOF } from './plan.js';
@@ -190,6 +195,7 @@ export function createScene(container, opts) {
   const SLABS = {
     marmur: { seed: 23, origin: [804, 852], base: ['#e9e5e0', '#e6e2dd', '#ebe8e3'], joint: '#6b645c', jointPx: 5 },
     beton:  { seed: 61, origin: [600, 804], base: ['#b4afa9', '#b1aca6', '#b7b2ac'], joint: '#4d4843', jointPx: 5 },
+    jasny:  { seed: 13, origin: [152, 312], base: ['#d8d2c9', '#d5cfc6', '#dbd5cc'], joint: '#5a5048', jointPx: 5 },
     bialy:  { seed: 7,  origin: [872, 675.5], base: ['#e8e5e0'], joint: '#4a3a30', jointPx: 5 },
   };
   const slabCanvas = (kind, o) => {
@@ -266,7 +272,12 @@ export function createScene(container, opts) {
   }
 
   const bedroom = furnishBedroom({ root, mat, wallHeight, floor: rooms.get('sypialnia').material });
-  const refreshShadows = () => { wc.refreshShadows(); bedroom.refreshShadows(); };
+  const northRoom = furnishNorthRoom({ root, mat, wallHeight, floor: rooms.get('pokoj_pn').material });
+  const southRoom = furnishSouthRoom({ root, mat, wallHeight, floor: rooms.get('pokoj_pd').material });
+  const bathroom = furnishBathroom({ root, mat, wallHeight, floor: rooms.get('lazienka').material });
+  const vestibule = furnishVestibule({ root, mat, wallHeight, floor: rooms.get('wiatrolap').material });
+  layPorch(mesh, wash);
+  const refreshShadows = () => { wc.refreshShadows(); bedroom.refreshShadows(); northRoom.refreshShadows(); southRoom.refreshShadows(); bathroom.refreshShadows(); vestibule.refreshShadows(); };
 
   function label(text, x, y) {
     const cv = document.createElement('canvas'), g = cv.getContext('2d');
@@ -404,8 +415,14 @@ export function createScene(container, opts) {
       const m = new THREE.Mesh(geo, material); m.position.set(x, y, z);
       m.castShadow = m.receiveShadow = true; pivot.add(m);
     };
-    if (d.exterior) part(new THREE.BoxGeometry(d.w, LEAF_H, 4), mat(0x383e42), d.w / 2, LEAF_H / 2 + 0.8, side * 2);
-    else {
+    if (d.exterior) {
+      part(new THREE.BoxGeometry(d.w, LEAF_H, 4), mat(0x383e42), d.w / 2, LEAF_H / 2 + 0.8, side * 2);
+      // cztery szybki w stalowych ramkach ułożone w łuk (zdjęcie od wewnątrz)
+      const pane = (pts, depth, m) => part(new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(q => new THREE.Vector2(...q))), { depth, bevelEnabled: false }).translate(0, 0, -depth / 2), m, 0, 0, side * 2);
+      const arc = z => 30 + 22 * ((z - 98) / 68) ** 2, wide = 18;
+      for (const [z0, z1] of [[30, 58], [63, 93], [99, 129], [136, 166]]) for (const [g, depth, m] of [[0, 4.8, mat(0xc4c2bd, { roughness: 0.4 })], [3.2, 5.2, mat(0xa9bcc6, { roughness: 0.12 })]])
+        pane([[arc(z0) + g, z0 + g], [arc(z0) + wide - g, z0 + g], [arc(z1) + wide - g, z1 - g], [arc(z1) + g, z1 - g]], depth, m);
+    } else {
       const leaf = interiorLeaf(d.w, d.glass);
       leaf.position.set(0, 0.8, side * 2);
       pivot.add(leaf);
@@ -432,7 +449,7 @@ export function createScene(container, opts) {
     panel.rotation.y = -Math.PI / 2;                   // lokalne x -> południe
     root.add(panel);
     const handle = mesh(new THREE.BoxGeometry(2, 30, 3), steel);
-    mesh(new THREE.BoxGeometry(4, 4, p.y1 - p.y0 + p.travel), steel).position.set(p.x + 2, DOOR_H + 4, (p.y0 + p.y1 - p.travel) / 2);
+    mesh(new THREE.BoxGeometry(7.5, 13, p.y1 - p.y0 + p.travel + 6), frameMat).position.set(p.x + 0.2, DOOR_H + 6, (p.y0 + p.y1 - p.travel) / 2);   // szyna pod maskownicą
     tappable(panel, 'door', p.id);
     // wózki, na których skrzydło wisi na szynie
     const hangers = [-1, 1].map(k => [k, mesh(new THREE.BoxGeometry(1.5, 16, 4), steel)]);
@@ -538,7 +555,7 @@ export function createScene(container, opts) {
 
     if (w.z0 > 0) {                               // parapet wewnętrzny
       const thick = alongX ? y1 - y0 : x1 - x0;
-      boxIn(g, len + 8, 3, 14, len / 2, 1.5, thick + 2, sillMat);
+      boxIn(g, len + 8, 3, 14, len / 2, 1.5, thick + 2, w.id.startsWith('pokoj_') ? oakWinBox : sillMat);
     }
   }
 
@@ -676,15 +693,21 @@ export function createScene(container, opts) {
       m.emissive.setRGB(rgb[0] / 255, rgb[1] / 255, rgb[2] / 255, THREE.SRGBColorSpace);
       m.emissiveMap = m.map;
       const power = on ? 0.25 + 0.55 * brightness : 0;
-      // WC i sypialnia mają prawdziwe źródła światła; tu zostaje tylko lekkie odbicie od podłogi
-      m.emissiveIntensity = power * (id === 'wc' || id === 'sypialnia' ? 0.08 : 1);
+      // te pomieszczenia mają prawdziwe źródła światła; tu zostaje tylko lekkie odbicie od podłogi
+      m.emissiveIntensity = power * (['wc', 'sypialnia', 'pokoj_pn', 'pokoj_pd', 'lazienka', 'wiatrolap'].includes(id) ? 0.08 : 1);
       if (id === 'wc') wc.setPlafon(on, rgb, brightness);
+      if (id === 'lazienka') bathroom.setCeiling(on, rgb, brightness);
+      if (id === 'wiatrolap') vestibule.setCeiling(on, rgb, brightness);
+      if (id === 'pokoj_pd') southRoom.setCeiling(on, rgb, brightness);
+      if (id === 'pokoj_pn') northRoom.setCeiling(on, rgb, brightness);
       render();
     },
     // rgb = null: tryb wielobarwny
     setLamp(id, on, rgb, brightness) {
       if (id === 'lustro_wc') wc.setLamp(on, rgb, brightness);
       else if (BEDROOM_LAMPS.includes(id)) bedroom.setLamp(id, on, rgb, brightness);
+      else if (id === 'panele_pn') northRoom.setTiles(on, rgb, brightness);
+      else if (id === 'pasek_pd') southRoom.setStrip(on, rgb, brightness);
       render();
     },
     setOutside,

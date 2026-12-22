@@ -4,6 +4,8 @@ import { OPENINGS, SHUTTERS, openingValue, shutterClosed, lampColor, seasonOn, o
 import { watchLeds, parseLeds } from './live.js';
 
 const NEUTRAL = [255, 253, 250];
+// żyrandol w sypialni bez własnych encji świeci razem ze światłem pokoju
+const lampEntity = (c, id) => c.lamps?.[id]?.entity ?? (id.startsWith('sypialnia_') ? c.rooms?.sypialnia?.light : undefined);
 const CHIPS = { halogen_rogi: 'Rogi', halogen_srodki: 'Środki', led_front: 'LED front', sople: 'Sople' };
 
 class Floorplan3dCard extends HTMLElement {
@@ -73,7 +75,7 @@ class Floorplan3dCard extends HTMLElement {
           const cfg = this._config;
           const entity = { room: cfg.rooms?.[id]?.light, door: cfg.doors?.[id]?.entity,
             // okno bez własnej encji otwiera swoją roletę (zwinięta jest trudna do trafienia)
-            window: cfg.windows?.[id]?.entity ?? cfg.shutters?.[WINDOWS.find(w => w.sashes.includes(id))?.id]?.entity, shutter: cfg.shutters?.[id]?.entity, lamp: cfg.lamps?.[id]?.entity ?? (id === 'lustro_wc' ? undefined : cfg.rooms?.sypialnia?.light) }[kind];
+            window: cfg.windows?.[id]?.entity ?? cfg.shutters?.[WINDOWS.find(w => w.sashes.includes(id))?.id]?.entity, shutter: cfg.shutters?.[id]?.entity, lamp: lampEntity(cfg, id) }[kind];
           if (!entity) return;
           if (kind === 'room' || kind === 'lamp') this._hass?.callService('homeassistant', 'toggle', { entity_id: entity });
           else this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: entity }, bubbles: true, composed: true }));
@@ -138,8 +140,7 @@ class Floorplan3dCard extends HTMLElement {
     }
     for (const id of LAMPS) {
       const lamp = c.lamps?.[id];
-      // żyrandol w sypialni bez własnych encji świeci razem ze światłem pokoju
-      const s = states[lamp?.entity ?? (id === 'lustro_wc' ? undefined : c.rooms?.sypialnia?.light)];
+      const s = states[lampEntity(c, id)];
       const color = id === 'lustro_wc' ? lampColor(s) : s?.attributes?.rgb_color ?? lamp?.color ?? NEUTRAL;
       this._scene.setLamp(id, s?.state === 'on', color, (s?.attributes?.brightness ?? 255) / 255);
     }

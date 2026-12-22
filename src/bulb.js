@@ -1,5 +1,20 @@
 import * as THREE from 'three';
 
+// three przekazuje do shadera osobną zmienną na każdą lampę z cieniem, a tablety mają ich tylko kilkanaście.
+// Wszystkie lampy mają tu to samo odsunięcie (normalBias), więc wystarcza jedna wspólna pozycja.
+{
+  const patch = (name, pairs) => { for (const [a, b] of pairs) {
+    if (!THREE.ShaderChunk[name].includes(a)) throw new Error(`Inna wersja three: ${name}`);
+    THREE.ShaderChunk[name] = THREE.ShaderChunk[name].replaceAll(a, b);
+  } };
+  const old = 'varying vec4 vPointShadowCoord[ NUM_POINT_LIGHT_SHADOWS ];', use = [['vPointShadowCoord[ i ]', '( pointShadowMatrix[ i ] * vPointShadowWorld )']];
+  patch('shadowmap_pars_vertex', [[old, 'varying vec4 vPointShadowWorld;']]);
+  patch('shadowmap_vertex', [['vPointShadowCoord[ i ] = pointShadowMatrix[ i ] * shadowWorldPosition;', 'vPointShadowWorld = shadowWorldPosition;']]);
+  patch('shadowmap_pars_fragment', [[old, 'varying vec4 vPointShadowWorld;\n\t\tuniform mat4 pointShadowMatrix[ NUM_POINT_LIGHT_SHADOWS ];']]);
+  patch('lights_fragment_begin', use);
+  patch('shadowmask_pars_fragment', use);
+}
+
 /** Prawdziwe źródło światła z cieniami: ściany, meble i skrzydła drzwi je zatrzymują, szpary i szybki przepuszczają.
  *  Spadek łagodniejszy niż fizyczny, bo obraz nie ma tone mappingu i powierzchnie przy lampie by się prześwietliły. */
 export function createBulb(root, x, z, y) {

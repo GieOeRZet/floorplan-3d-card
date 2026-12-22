@@ -1,74 +1,20 @@
 // Sypialnia wg zdjęć: łóżko 180 x 200, dwie szafki nocne z lampkami, komoda z TV, zasłony, dywan, żyrandol 2+1.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { BEDROOM as B, DOOR_H } from './plan.js';
+import { BEDROOM as B } from './plan.js';
+import { canvas, createKit } from './room-kit.js';
 import { createBulb, createExposure } from './bulb.js';
 
-const canvas = (w, h, draw) => {
-  const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
-  draw(cv.getContext('2d'), w, h);
-  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
-  return t;
-};
-
 export function furnishBedroom({ root, mat: shared, wallHeight, floor }) {
+  const { mat, textured, add, box, cyl, rod, cushion, paintWalls, pixelClock, materials } = createKit({ root, mat: shared, wallHeight, room: 'sypialnia' });
   let seed = 23; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const own = new Map(), extra = [floor];          // własne kopie materiałów: ekspozycja nie rusza reszty domu
-  const mat = (color, o) => {
-    const m = shared(color, o);
-    if (!own.has(m)) own.set(m, m.clone());
-    return own.get(m);
-  };
-  const textured = (map, o = {}) => { const m = new THREE.MeshStandardMaterial({ map, roughness: 0.95, ...o }); extra.push(m); return m; };
-  const group = new THREE.Group();
-  group.userData.tap = ['room', 'sypialnia'];
-  root.add(group);
-  const add = (geo, material, x = 0, z = 0, y = 0, parent = group) => {
-    const m = new THREE.Mesh(geo, material);
-    m.position.set(x, z, y); m.castShadow = m.receiveShadow = true;
-    parent.add(m);
-    return m;
-  };
-  const box = ([x0, y0, x1, y1], z0, z1, material, r = 0) => add(
-    r ? new RoundedBoxGeometry(x1 - x0, z1 - z0, y1 - y0, 4, r) : new THREE.BoxGeometry(x1 - x0, z1 - z0, y1 - y0),
-    material, (x0 + x1) / 2, (z0 + z1) / 2, (y0 + y1) / 2);
-  const cyl = (r0, r1, h, m, x, z, y, parent) => add(new THREE.CylinderGeometry(r0, r1, h, 28), m, x, z + h / 2, y, parent);
-  const rod = (p, q, r, material, parent) => {
-    const a = new THREE.Vector3(...p), b = new THREE.Vector3(...q);
-    const m = add(new THREE.CylinderGeometry(r, r, a.distanceTo(b), 8), material, 0, 0, 0, parent);
-    m.position.copy(a).add(b).multiplyScalar(0.5);
-    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.sub(a).normalize());
-    return m;
-  };
-
   const white = mat(0xf1efec, { roughness: 0.45 });
   const violet = mat(0x43173f, { roughness: 0.12, metalness: 0.15 });      // lakier w połysku
   const steel = mat(0xc4c7cb, { roughness: 0.3, metalness: 0.4 });
   const black = mat(0x17171a, { roughness: 0.35 });
   const [X0, Y0, X1, Y1] = B.room;
 
-  // --- ściany: farba z wycięciami na okno i drzwi, biała listwa pod sufitem, listwa przypodłogowa ---
-  const paint = mat(0xa79dc6, { roughness: 0.95, side: THREE.DoubleSide }), skirting = mat(0xb9b2a8, { roughness: 0.7 });
-  for (const { n, at, span: [a, b], open } of B.walls) {
-    const alongX = n === 'n' || n === 's', dir = n === 's' || n === 'e' ? 1 : -1, top = wallHeight - 0.2;
-    const pts = [[a, 0]];
-    if (open) pts.push([open[0], 0], [open[0], open[2] ?? DOOR_H], [open[1], open[2] ?? DOOR_H], [open[1], 0]);
-    pts.push([b, 0], [b, top], [a, top]);
-    const geo = new THREE.ShapeGeometry(new THREE.Shape(pts.map(p => new THREE.Vector2(...p))));
-    const { position: p, normal } = geo.attributes, f = at + dir * 0.4;
-    for (let i = 0; i < p.count; i++) {
-      const t = p.getX(i), z = p.getY(i);
-      if (alongX) { p.setXYZ(i, t, z, f); normal.setXYZ(i, 0, 0, dir); } else { p.setXYZ(i, f, z, t); normal.setXYZ(i, dir, 0, 0); }
-    }
-    add(geo, paint).castShadow = false;
-    const strip = (t0, t1, d, z0, z1, m) => {
-      const [f0, f1] = [at, at + dir * d].sort((u, v) => u - v);
-      box(alongX ? [t0, f0, t1, f1] : [f0, t0, f1, t1], z0, z1, m).castShadow = false;
-    };
-    strip(a, b, 2.5, wallHeight - 5, wallHeight - 0.3, white);
-    const gap = 8;                                   // opaska drzwi / ościeże
-    for (const [t0, t1] of open ? [[a, open[0] - gap], [open[1] + gap, b]] : [[a, b]]) if (t1 > t0) strip(t0, t1, 1.4, 0.3, 6, skirting);
-  }
+  paintWalls(B.walls);
 
   // --- łóżko: wezgłowie przy ścianie wschodniej ---
   {
@@ -113,18 +59,6 @@ export function furnishBedroom({ root, mat: shared, wallHeight, floor }) {
       add(geo, cover, (cx0 + cx1) / 2, 48, (c0 + c1) / 2);
     }
     // poduszki
-    const cushion = (w, d, h, material, x, z, y, tilt) => {
-      const geo = new THREE.SphereGeometry(1, 40, 24), p = geo.attributes.position, sq = v => Math.sign(v) * Math.abs(v) ** 0.45;
-      for (let i = 0; i < p.count; i++) {
-        const X = p.getX(i), Y = p.getY(i), Z = p.getZ(i), q = Math.hypot(X, Z) || 1, m = Math.max(Math.abs(X), Math.abs(Z)) / q || 1;
-        const sx = X / q * q ** 0.6 / m ** 0.8, sz = Z / q * q ** 0.6 / m ** 0.8;
-        p.setXYZ(i, sx * w / 2, sq(Y) * Math.abs(Y) ** 0.35 * h / 2, sz * d / 2);
-        geo.attributes.uv.setXY(i, sx / 2 + 0.5, sz / 2 + 0.5);
-      }
-      geo.computeVertexNormals();
-      const m = add(geo, material, x, z, y);
-      m.rotation.z = tilt;
-    };
     const slip = textured(canvas(128, 128, g => { g.fillStyle = lilac; g.fillRect(0, 0, 128, 128); g.fillStyle = navy; g.fillRect(0, 78, 128, 50); }));
     for (const k of [-1, 1]) cushion(46, 74, 16, slip, xh - 22, 58, y + k * 45, 0.35);
   }
@@ -184,16 +118,7 @@ export function furnishBedroom({ root, mat: shared, wallHeight, floor }) {
     box([tx + 1.6, c - w / 2 + 1, tx + 1.8, c + w / 2 - 1], h + 8.5, h + 6 + th, mat(0x0b0c10, { roughness: 0.12 }));
     for (const k of [-1, 1]) { rod([tx, h + 7, c + k * 12], [tx + 15, h + 0.8, c + k * 30], 0.8, steel); rod([tx, h + 7, c + k * 12], [tx - 9, h + 0.8, c + k * 26], 0.8, steel); }
     box([x1 - 25, c - 24, x1 - 2, c + 24], h, h + 0.4, mat(0x2b2a2e, { roughness: 1 }));
-    const px = x1 - 11;                              // zegar pikselowy
-    box([px - 3, c - 11, px + 3, c + 11], h + 0.4, h + 8, white, 1);
-    const digits = canvas(128, 40, g => {
-      g.fillStyle = '#05070c'; g.fillRect(0, 0, 128, 40); g.fillStyle = '#31b8ff';
-      ['111101101101111', '010110010010111', '000010000010000', '111001111100111', '111101111001111'].forEach((bits, n) =>
-        [...bits].forEach((v, i) => v === '1' && g.fillRect(16 + n * 20 + (i % 3) * 5, 7 + Math.floor(i / 3) * 5, 4, 4)));
-      g.fillStyle = '#ff4a3d'; g.fillRect(100, 34, 18, 3);
-    });
-    const face = add(new THREE.PlaneGeometry(20, 6).rotateY(Math.PI / 2), new THREE.MeshBasicMaterial({ map: digits, toneMapped: false }), px + 3.1, h + 4.2, c);
-    face.castShadow = false;
+    pixelClock(x1 - 11, h + 0.4, c);
   }
 
   // --- dywan ---
@@ -268,7 +193,7 @@ export function furnishBedroom({ root, mat: shared, wallHeight, floor }) {
     const mid = k => list.reduce((s, p) => s + p[k], 0) / list.length;
     lamps[id] = { bulb: createBulb(root, cx + mid(0), wallHeight - mid(2), cy + mid(1)), cage, glow, power, on: false };
   }
-  const expose = createExposure(() => [...own.values(), ...extra]);
+  const expose = createExposure(() => [...materials(), floor]);
   return {
     refreshShadows() { for (const l of Object.values(lamps)) l.bulb.refresh(); },
     setLamp(id, on, rgb, brightness = 1) {

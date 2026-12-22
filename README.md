@@ -32,6 +32,8 @@ lamps:                 # dodatkowe lampy; efekt = pierścień wielobarwny, bez e
   lustro_wc: { entity: light.lustro_wc }
   sypialnia_2: { entity: light.sypialnia_podwojne }    # żyrandol 2+1: dwa klosze
   sypialnia_1: { entity: light.sypialnia_pojedyncze }  # i trzeci osobno; bez encji świecą razem ze światłem pokoju
+  panele_pn: { entity: light.panele_led }              # panele LED na ścianie pokoju północnego
+  pasek_pd: { entity: light.pasek_naroznik }           # pionowy pasek LED w narożniku pokoju południowego
 view: inside           # inside / outside: widok na start; przycisk w rogu karty przełącza
 view_switch: true      # false chowa przycisk
 outdoor:               # oświetlenie podbitki (widok z zewnątrz)
@@ -50,12 +52,12 @@ Drzwi: `wejsciowe kotlownia wiatrolap wc pokoj_pd sypialnia pokoj_pn garderoba l
 Okna (skrzydła): `sypialnia_l sypialnia_p pokoj_pn_l pokoj_pn_p salon jadalnia lazienka pokoj_pd_l pokoj_pd_p kotlownia kuchnia_l kuchnia_p`.
 Rolety: `sypialnia pokoj_pn salon jadalnia lazienka pokoj_pd kotlownia kuchnia`.
 Bez `live` pasek LED ma jeden kolor i jasność z encji. Bez `season` sopli nie ma.
-Bez encji: drzwi uchylone, okna zamknięte, rolety podniesione. Dotknięcie drzwi, okna lub rolety otwiera okno encji; okno bez własnej encji otwiera swoją roletę. Plafon WC rzuca prawdziwe światło z cieniami, więc przez uchylone drzwi wpada ono do przedpokoju.
+Bez encji: drzwi uchylone, okna zamknięte, rolety podniesione. Dotknięcie drzwi, okna lub rolety otwiera okno encji; okno bez własnej encji otwiera swoją roletę. Lampy umeblowanych pomieszczeń rzucają prawdziwe światło z cieniami, więc przez uchylone drzwi wpada ono do sąsiednich.
 
-Wykończenie: okna i rolety złoty dąb, drzwi wewnętrzne dąb arctic, wejściowe antracyt. Taras: PSK, uchylne lewe skrzydło. Umeblowane są tylko sypialnia (`src/bedroom.js`) i WC (`src/wc.js`, ozdoby w `src/wc-decor.js`); jego plafon świeci razem ze światłem pokoju `wc`.
-Przedpokój, salon, jadalnia, kuchnia (jedna ciągła podłoga) i łazienka: gres drewnopodobny 20 x 120 cm, wzdłuż osi taras-kuchnia, przesunięcie 1/3 na przemian.
+Wykończenie: okna i rolety złoty dąb, drzwi wewnętrzne dąb arctic, wejściowe antracyt. Taras: PSK, uchylne lewe skrzydło. Umeblowane są: sypialnia (`src/bedroom.js`), oba pokoje (`src/north-room.js`, `src/south-room.js`), łazienka (`src/bathroom.js`), wiatrołap (`src/vestibule.js`) i WC (`src/wc.js`, `src/wc-decor.js`); wspólne klocki są w `src/room-kit.js`. Lampy sufitowe świecą razem ze światłem pokoju.
+Przedpokój, salon, jadalnia, kuchnia (jedna ciągła podłoga): gres drewnopodobny 20 x 120 cm, wzdłuż osi taras-kuchnia, przesunięcie 1/3 na przemian.
 Sypialnia z garderobą i oba pokoje: panele w tym samym układzie (wymiar deski przyjęty 20 x 120 cm).
-Wiatrołap ze spiżarnią: biały gres "marmur" 60 x 60 cm; kotłownia: gres "beton" 60 x 60 cm; WC: gładki biały 60 x 60 cm, ściany w płytkach 25 x 75 cm; wszystkie fuga na fugę.
+Wiatrołap ze spiżarnią: biały gres "marmur" 60 x 60 cm; kotłownia: gres "beton" 60 x 60 cm; WC: gładki biały 60 x 60 cm, łazienka: jasny gres 60 x 60 cm i ściany w płytkach 30 x 90 cm; WC: ściany w płytkach 25 x 75 cm; wszystkie fuga na fugę.
 Skrzydła wewnętrzne mają 5 pasków: `glass` w `src/plan.js` mówi, ile z nich (od góry) to mleczna szyba.
 
 ## Zmiany względem rzutu
@@ -63,7 +65,7 @@ Skrzydła wewnętrzne mają 5 pasków: `glass` w `src/plan.js` mówi, ile z nich
 
 ## Założenia (rzut ich nie podaje)
 Sufit jest niewidoczny, ale zatrzymuje słońce: światło dzienne wpada tylko przez okna.
-Wysokość ścian 260 cm, grunt 47 cm poniżej podłogi (stopnie po 15 cm).
+Wysokość ścian 260 cm, grunt 31 cm poniżej podłogi. Ganek (`src/porch.js`): podest z 4 desek i stopień z 2, każdy wysoki na jedną deskę 14,5 cm; stopnie tarasu dopasowane do tego poziomu gruntu.
 Salon: opis na rzucie 422 cm, rysunek (i suma 1316) daje 407 cm - przyjęto rysunek.
 Z zewnątrz (`src/exterior.js`): dach kopertowy 30° (przekrój A-A), okap 60 cm, spód podbitki 233 cm nad podłogą;
 komin antracytowy. Pominięto okna dachowe, rynny, donice i zieleń.
