@@ -267,13 +267,15 @@ export const PANTRY = {
   ],
   lamp: { x: 884.25, y: 793.5, power: 1.05 },                             // jeden punkt na środku sufitu
 };
+// Jasnoszara farba: ściana za sofą, jadalnia i kuchnia
+const LIGHT_GREY = 0xc6c3c1;
 // Salon wg zdjęć (skala z telewizora 65" i okna w jadalni, ok. +-10 cm): zachód i północ turkusowe, wschód jasnoszary
 export const LIVING_ROOM = {
   room: [877, 32, 1284, 364.5],
   walls: [
     { n: 's', at: 32,   span: [877, 1284],  color: 0x7fb1b0, open: [946, 1215, 230] },
     { n: 'e', at: 877,  span: [32, 392],    color: 0x7fb1b0 },
-    { n: 'w', at: 1284, span: [32, 426.5],  color: 0xc6c3c1 },
+    { n: 'w', at: 1284, span: [32, 426.5],  color: LIGHT_GREY },
   ],
   tv: { y: 180, z: 130, w: 145, h: 83 },
   cabinet: { y0: 72, y1: 292, d: 42, z0: 8, h: 40, splits: [[156, 163], [218, 225]] },   // skośne podziały frontów: [góra, dół]
@@ -296,8 +298,8 @@ export const LIVING_ROOM = {
 // Jadalnia wg zdjęć: stół 80 x 160 krótszym bokiem do okna, na jego osi; po dwa krzesła na dłuższych bokach
 export const DINING_ROOM = {
   walls: [
-    { n: 'w', at: 1284,  span: [426.5, 579], color: 0xc6c3c1, open: [426.5, 517, 230] },
-    { n: 'e', at: 965.5, span: [552, 579],   color: 0xc6c3c1 },
+    { n: 'w', at: 1284,  span: [426.5, 579], color: LIGHT_GREY, open: [426.5, 517, 230] },
+    { n: 'e', at: 965.5, span: [552, 579],   color: LIGHT_GREY },
     { n: 'n', at: 552,   span: [877, 965.5], color: 0x98a3b0, open: [877, 903.5] },
   ],
   table: { x: 1196, y: 471.75, l: 160, w: 80, h: 76 },
@@ -310,21 +312,22 @@ export const DINING_ROOM = {
 export const KITCHEN = {
   room: [965.5, 579, 1284, 912],
   walls: [
-    { n: 'w', at: 1284,  span: [579, 912],     color: 0xc6c3c1 },
-    { n: 'e', at: 965.5, span: [579, 912],     color: 0xc6c3c1 },
-    { n: 'n', at: 912,   span: [965.5, 1284],  color: 0xc6c3c1, open: [1054, 1194, 230, 93] },
+    { n: 'w', at: 1284,  span: [579, 912],     color: LIGHT_GREY },
+    { n: 'e', at: 965.5, span: [579, 912],     color: LIGHT_GREY },
+    { n: 'n', at: 912,   span: [965.5, 1284],  color: LIGHT_GREY, open: [1054, 1194, 230, 93] },
   ],
-  depth: 60, top: 94.5, thick: 4, plinth: 10,
-  upper: { z0: 149, z1: 222, depth: 35 },
-  towerH: 230,
-  south: { doors: [39, 33, 33, 44.5, 39] },                       // od wschodu
-  east: { tower: [662, 722], hob: [767, 847], uppers: [722, 767, 847, 911.5] },
-  west: { end: 687, split: 787, sink: [772, 850], bowl: [975, 772, 1021, 816], uppers: [687, 739.5, 792, 852, 911.5] },
-  display: { rect: [1244, 627, 1283.5, 661.8], h: 222 },
-  fridge: { at: [966.5, 592, 683.2], h: 179, d: 69, split: 642.5 },   // Samsung RS50N: 91,2 x 178,9 x 73,4 z uchwytami
+  // wymiary przeliczone z perspektywy zdjęć (skala: blat 94,5, cokół 10, zlew 62 x 44, płyta 59 x 52), ok. +-2 cm
+  depth: 58, top: 94.5, thick: 3.8, plinth: 10, drawers: [41.7, 73.8],
+  upper: { z0: 151.4, z1: 223.4, mid: 189, depth: 37 },
+  towerH: 224.7,
+  south: { filler: 4, doors: [43.5, 34.5, 34.5, 44.5, 36.5] },                     // od wschodu
+  east: { tower: [689.5, 750], hob: [789, 849], uppers: [750, 789, 849, 911.5] },
+  west: { end: 689.5, split: 789, sink: [974.6, 795.2, 1018.6, 857.2], bowl: [978, 798.5, 1015, 835.5], tap: [981.2, 840.6], uppers: [689.5, 737, 788, 849, 911.5] },
+  display: { rect: [1244, 654.5, 1283.5, 689.3], h: 222 },
+  fridge: { at: [966.5, 594.8, 686], h: 179, d: 69, split: 645.3 },   // Samsung RS50N: 91,2 x 178,9 x 73,4 z uchwytami
   tops: {                                                          // turn: kierunek przodu w stopniach (180 = na północ)
-    airfryer: { x: 1086, y: 886, turn: 180 }, kettle: { x: 1043, y: 890, turn: 180 }, coffee: { x: 1256, y: 883, turn: 225 },
-    thermomix: { x: 1006, y: 885, turn: 135 }, soda: { x: 980, y: 859, turn: 90 },
+    airfryer: { x: 1086, y: 892, turn: 180 }, kettle: { x: 1046, y: 895, turn: 180 }, coffee: { x: 1256, y: 883, turn: 225 },
+    thermomix: { x: 996, y: 891, turn: 135 }, soda: { x: 979, y: 867.5, turn: 90 },
   },
   blind: { rod: [1023, 1225], z: 244, span: [1045, 1204], bottom: 163 },
   stars: [[1049, 196], [1072, 150], [1095, 199], [1118, 151], [1141, 201], [1164, 149], [1187, 197], [1210, 152]].map(([x, z], i) => [x, z, i % 2 === 1]),   // [x, środek, duża]

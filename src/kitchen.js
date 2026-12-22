@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { KITCHEN as K, WINDOWS } from './plan.js';
 import { canvas, TOUCH } from './room-kit.js';
 import { createDownLights } from './down-lights.js';
+import { placeAppliances } from './appliances.js';
 
 export const KITCHEN_LAMPS = ['kuchnia_sufit', 'kuchnia_blat', 'gwiazdy_kuchnia'];
 
@@ -15,7 +16,7 @@ export function furnishKitchen({ root, kit, season, wallHeight }) {
   const low = m => { m.userData.stands = -1; return m; };        // niska zabudowa nie zasłania pokoju, więc nigdy nie robi się przezroczysta
   const lacquer = kit.track(new THREE.MeshStandardMaterial({ color: 0xf1f0ee, roughness: 0.1 })), piano = kit.track(new THREE.MeshStandardMaterial({ color: 0x0b0b0d, roughness: 0.08 }));
   const body = mat(0xa9a7a4, { roughness: 0.8 }), side = mat(0xeeedeb, { roughness: 0.3 }), matte = mat(0x141416, { roughness: 0.95 }), black = mat(0x17171a, { roughness: 0.4 });
-  const steel = mat(0xb9bcc0, { roughness: 0.25, metalness: 0.45 }), granite = mat(0x1d1d1f, { roughness: 0.75 }), grey = mat(0x3a3b3f, { roughness: 0.45 }), wood = mat(0xc08a4c, { roughness: 0.6 });
+  const steel = mat(0xb9bcc0, { roughness: 0.25, metalness: 0.45 }), granite = mat(0x26282b, { roughness: 0.6 }), grey = mat(0x3a3b3f, { roughness: 0.45 }), wood = mat(0xc08a4c, { roughness: 0.6 });
   paintWalls(K.walls);
 
   // --- dąb craft złoty: słoje wzdłuż blatu, ciemne pęknięcia i sęki; wzór w skali rzeczywistej ---
@@ -51,10 +52,10 @@ export function furnishKitchen({ root, kit, season, wallHeight }) {
   low(box(rect.w(W.bowl[1] - 2, W.bowl[3] + 2, 0.5, 3), 76, under, body, 0, room));       // plecy szafki za komorą zlewu
   // południe: pięć drzwiczek; po bokach blendy narożne
   const doorZ = [plinth + 0.3, under - 2];
-  { let x = X1 - D - 5; for (const w of S.doors) { low(front('s', x - w, x, ...doorZ, D)); x -= w; } for (const [a, b] of [[X1 - D - 5, X1 - D], [X0 + D, x]]) low(front('s', a, b, ...doorZ, D - 0.6)); }
+  { let x = X1 - D - S.filler; for (const w of S.doors) { low(front('s', x - w, x, ...doorZ, D)); x -= w; } for (const [a, b] of [[X1 - D - S.filler, X1 - D], [X0 + D, x]]) low(front('s', a, b, ...doorZ, D - 0.6)); }
   for (const s of ['e', 'w']) low(front(s, corner - 5, corner, ...doorZ, D - 0.6));
-  low(front('e', E.tower[1], E.hob[0], ...doorZ, D)); drawers('e', ...E.hob, D, [plinth, 38, 66, under]);
-  low(front('w', W.split, corner - 5, ...doorZ, D)); drawers('w', W.end, W.split, D, [plinth, 38, 66, under]);
+  low(front('e', E.tower[1], E.hob[0], ...doorZ, D)); drawers('e', ...E.hob, D, [plinth, ...K.drawers, under]);
+  low(front('w', W.split, corner - 5, ...doorZ, D)); drawers('w', W.end, W.split, D, [plinth, ...K.drawers, under]);
   low(box(rect.w(W.end - 1.8, W.end, 0.5, D), 0.4, under, side, 0.2, room));
 
   // blat: trzy kawałki; przy zlewie otwór na komorę, przy oknie wchodzi we wnękę aż do ramy
@@ -74,7 +75,7 @@ export function furnishKitchen({ root, kit, season, wallHeight }) {
 
   // szafki wiszące: dwa rzędy klap z rowkiem uchwytu
   for (const [s, ts] of [['e', E.uppers], ['w', W.uppers]]) {
-    const mid = (U.z0 + U.z1) / 2;
+    const mid = U.mid;
     box(rect[s](ts[0], ts.at(-1), 0.5, U.depth - 2), U.z0, U.z1, side, 0, room);
     ts.slice(1).forEach((t, i) => { front(s, ts[i], t, U.z0 + 0.1, mid - 1.8, U.depth); front(s, ts[i], t, mid + 0.2, U.z1, U.depth); });
   }
@@ -83,16 +84,16 @@ export function furnishKitchen({ root, kit, season, wallHeight }) {
   {
     const [a, b] = E.tower, H = K.towerH, face = (z0, z1, m, d = D) => front('e', a, b, z0, z1, d, m), x = X1 - D;
     box(rect.e(a, b, 0.5, D - 2), plinth, H, side, 0, room); plank(block(rect.e(a, b, 0.5, D - 6), 0.4, plinth), 1);
-    face(plinth + 0.2, 31.5, lacquer); face(33.5, 55.2, lacquer);
-    const oven = [56.2, 115.7], micro = [117.2, 156];
-    face(...oven, piano, D + 0.4); face(...micro, piano, D + 0.4); face(158, H, lacquer);
+    face(plinth + 0.2, 36.4, lacquer); face(38.3, 65.4, lacquer); face(65.4, 68.2, side, D - 1.5);
+    const oven = [68.7, 128.2], micro = [129.7, 169];
+    face(...oven, piano, D + 0.4); face(...micro, piano, D + 0.4); face(171.9, H, lacquer);
     const glow = new THREE.MeshBasicMaterial({ color: 0xff2a20, toneMapped: false }), px = x - 0.55, plate = (y0, y1, z0, z1, m, d = 0.2) => { const q = box([px - d, y0, px + 0.2, y1], z0, z1, m, 0, room); q.castShadow = false; return q; };
     const pane = mat(0x26272a, { roughness: 0.15 }), seam = mat(0x3c3d41, { roughness: 0.4 });
-    plate(a + 9, b - 9, 66, 98, pane); plate(a, b, 104.2, 104.7, seam); plate(a + 26, a + 34, 109, 111, glow, 0.25);
-    box([x - 5, a + 5, x - 3.4, b - 5], 100.5, 102, black, 0.5, room); for (const y of [a + 7, b - 7]) box([x - 3.6, y - 1, x, y + 1], 100.7, 101.8, black, 0, room);
+    plate(a + 9, b - 9, 78.5, 110.5, pane); plate(a, b, 116.7, 117.2, seam); plate(a + 26, a + 34, 121.5, 123.5, glow, 0.25);
+    box([x - 5, a + 5, x - 3.4, b - 5], 113, 114.5, black, 0.5, room); for (const y of [a + 7, b - 7]) box([x - 3.6, y - 1, x, y + 1], 113.2, 114.3, black, 0, room);
     // patrząc na front, prawa strona to południe: tam panel mikrofali z zegarem
-    plate(a + 11, b - 23, 127, 142, pane); plate(b - 14.2, b - 13.8, micro[0] + 0.5, micro[1] - 0.5, seam); plate(b - 10, b - 4.5, 148, 150.2, glow, 0.25);
-    for (let i = 0; i < 6; i++) plate(b - 8.5, b - 6, 128 + i * 2.8, 128.4 + i * 2.8, seam);
+    plate(a + 11, b - 23, 139.5, 154.5, pane); plate(b - 14.2, b - 13.8, micro[0] + 0.5, micro[1] - 0.5, seam); plate(b - 10, b - 4.5, 160.5, 162.7, glow, 0.25);
+    for (let i = 0; i < 6; i++) plate(b - 8.5, b - 6, 140.5 + i * 2.8, 140.9 + i * 2.8, seam);
   }
 
   // --- witryna przy słupku, przodem do jadalni ---
@@ -134,45 +135,24 @@ export function furnishKitchen({ root, kit, season, wallHeight }) {
     on(y0 + 4, y0 + 12, h - 9, h - 8, steel);
   }
 
-  // --- płyta indukcyjna, zlew z baterią ---
-  low(box([X1 - 58, (E.hob[0] + E.hob[1]) / 2 - 29.5, X1 - 6, (E.hob[0] + E.hob[1]) / 2 + 29.5], TOP, TOP + 0.6, mat(0x0c0c0e, { roughness: 0.35 }), 0.2, room));
+  // --- płyta indukcyjna 59 x 52, zlew granitowy 62 x 44 z komorą 37 x 37 i ociekaczem, bateria na ociekaczu ---
+  low(box([X1 - 56.8, (E.hob[0] + E.hob[1]) / 2 - 29.5, X1 - 4.8, (E.hob[0] + E.hob[1]) / 2 + 29.5], TOP, TOP + 0.6, mat(0x0c0c0e, { roughness: 0.35 }), 0.2, room));
   {
-    low(kit.tub(B, 78, TOP + 0.9, 79.5, 1.6, 4, granite)); const [x0, , x1] = B, y0 = B[3], y1 = W.sink[1];
-    low(box([x0, y0, x1, y1], TOP, TOP + 0.9, granite, 0.2, room));
-    for (let i = 0; i < 6; i++) low(box([x0 + 9 + i * 5, y0 + 4, x0 + 9.8 + i * 5, y1 - 4], TOP + 0.9, TOP + 1.3, black, 0, room));
-    const fx = X0 + 7, fy = (B[1] + B[3]) / 2; low(box([X0 + 3.5, B[1], x0 + 0.5, y1], TOP, TOP + 0.9, granite, 0.2, room));
-    low(cyl(2.4, 2.4, 6, black, fx, TOP + 0.9, fy, room)); low(rod([fx, TOP + 4, fy], [fx, TOP + 24, fy], 1.2, black, room));
-    low(add(new THREE.TorusGeometry(9, 1.2, 10, 24, Math.PI), black, fx + 9, TOP + 24, fy, room)); low(rod([fx + 18, TOP + 24, fy], [fx + 18, TOP + 17, fy], 1.4, black, room)); low(rod([fx, TOP + 5, fy], [fx + 1, TOP + 9, fy - 7], 0.7, black, room));
+    const [x0, y0, x1, y1] = W.sink, [tx, ty] = W.tap, rim = TOP + 0.9, chrome = mat(0xd4d6da, { roughness: 0.18, metalness: 0.5 }), dark = mat(0x101113, { roughness: 0.6 });
+    const plate = new THREE.Shape(quad(W.sink).map(p => new THREE.Vector2(...p))); plate.holes.push(new THREE.Path(quad([B[0] + 0.6, B[1] + 0.6, B[2] - 0.6, B[3] - 0.6]).map(p => new THREE.Vector2(...p))));
+    low(add(new THREE.ExtrudeGeometry(plate, { depth: 0.9, bevelEnabled: false }).rotateX(Math.PI / 2), granite, 0, rim, 0, room)); low(kit.tub(B, 77, rim - 0.1, 78.6, 0.8, 4, granite));
+    for (const d of [11, 18.4, 25.7, 33]) low(box([x0 + d - 0.8, B[3] + 0.4, x0 + d + 0.8, y1 - 3.3], rim - 0.2, rim + 0.35, granite, 0.25, room));
+    for (const [a, b, c, d] of [[x0 + 3.3, y1 - 3.4, x1 - 3.3, y1 - 3.1], [x0 + 3.2, B[3], x0 + 3.5, y1 - 3.2], [x1 - 3.5, B[3], x1 - 3.2, y1 - 3.2]]) low(box([a, b, c, d], rim, rim + 0.06, dark, 0, room));
+    const dx = (B[0] + B[2]) / 2, dy = B[1] + 26; low(cyl(5.7, 5.7, 0.4, steel, dx, 78.6, dy, room)); low(cyl(3.9, 3.9, 0.1, dark, dx, 79, dy, room)); low(cyl(1.9, 1.9, 0.5, chrome, dx, 79, dy, room)); low(cyl(2, 2, 0.5, chrome, x0 + 37.5, rim, ty, room));
+    // bateria: wylewka obrócona nad komorę, dźwignia po przeciwnej stronie
+    const g = new THREE.Group(); g.position.set(tx, rim, ty); g.rotation.y = Math.atan2(ty - dy, dx - tx) + 0.25; room.add(g); const c = (...a) => low(cyl(...a, g)), arc = 7.65, z = 23.15;
+    c(2.65, 2.65, 0.9, chrome, 0, 0, 0); c(2.25, 2.25, 8.4, granite, 0, 0.9, 0); c(1.2, 1.2, z - 9.3, granite, 0, 9.3, 0);
+    const end = 170 * Math.PI / 180; low(add(new THREE.TorusGeometry(arc, 1.2, 12, 28, end).rotateY(Math.PI), granite, arc, z, 0, g));
+    const ex = arc - Math.cos(end) * arc, ez = z + Math.sin(end) * arc; low(rod([ex, ez, 0], [ex + Math.sin(Math.PI - end) * 1.8, ez - 1.8, 0], 1.22, chrome, g));
+    low(rod([0, 4.4, 0], [-6.8, 4.4, 0], 2.05, granite, g)); low(rod([-5.7, 5, 0], [-5.7, 11.9, 0], 0.55, granite, g));
   }
 
-  // --- sprzęty na blacie; lokalnie: przód w stronę +z ---
-  const unit = ({ x, y, turn }) => {
-    const g = new THREE.Group(); g.position.set(x, TOP, y); g.rotation.y = turn * Math.PI / 180; room.add(g);
-    return { b: (r, z0, z1, m, q = 0) => low(box(r, z0, z1, m, q, g)), c: (r0, r1, h, m, x, z, y) => low(cyl(r0, r1, h, m, x, z, y, g)), r: (p, q, r, m) => low(rod(p, q, r, m, g)), a: (geo, m, x, z, y) => low(add(geo, m, x, z, y, g)) };
-  };
-  const T = K.tops, screen = mat(0x0d0f13, { roughness: 0.1 }), cream = mat(0xece9df, { roughness: 0.35 });
-  {
-    const f = unit(T.airfryer);                          // dwie szuflady z drewnianymi uchwytami
-    f.b([-22, -16, 22, 15], 0.6, 27, grey, 3.5); f.b([-21, -15, 21, 13], 26, 29.5, screen, 1.6);
-    for (const d of [-1, 1]) { f.b([d * 10.6 - 10, 12, d * 10.6 + 10, 15.8], 2.5, 18, grey, 1.4); f.b([d * 10.6 - 1.8, 15.5, d * 10.6 + 1.8, 19.5], 4.5, 16, wood, 1.5); }
-    f.b([-20.6, 14.6, 20.6, 15.2], 18.8, 19.2, screen);
-  }
-  {
-    const f = unit(T.coffee);                            // ekspres automatyczny
-    f.b([-12, -21, 12, 8], 0.4, 35, black, 1.8); f.b([-11.5, 7, 11.5, 16], 21, 34.5, black, 1.6); f.b([-12, 7, 12, 21], 0.4, 5, black, 0.8);
-    f.b([-10, 9, 10, 20], 5, 5.4, steel); f.b([-7, 15.9, 7, 16.3], 25.5, 32.5, screen); f.b([-2.6, 11, 2.6, 17.5], 15.5, 21.5, steel, 0.8); f.b([-11.6, 15.9, -10.9, 16.4], 21.5, 34, steel); f.b([10.9, 15.9, 11.6, 16.4], 21.5, 34, steel);
-  }
-  {
-    const f = unit(T.thermomix);                         // biały korpus, stalowe naczynie, ekran i pokrętło
-    f.b([-16, -15, 16, 12], 0.4, 13, cream, 4); f.b([-15, -15, 15, 4], 8, 25, cream, 5);
-    f.c(9.5, 7.5, 17, steel, 0, 13, 1); f.c(9.8, 9.8, 2.5, black, 0, 30, 1); f.c(4, 4.6, 3, black, 0, 32.4, 1); f.b([-2, -13, 2, -6], 18, 31, black, 1);
-    f.b([-10, 11.6, 5, 12.8], 2.6, 11, screen, 0.3); f.a(new THREE.CylinderGeometry(2.4, 2.4, 2, 20).rotateX(Math.PI / 2), steel, 9.6, 6.5, 12.6);
-  }
-  { const f = unit(T.soda); f.b([-6.5, -10, 6.5, 0], 0.4, 42, black, 2.4); f.b([-6.5, -8, 6.5, 9], 29, 43, black, 2.6); f.b([-6.5, -8, 6.5, 9], 0.4, 2.4, black, 0.8); f.c(3.8, 4.2, 20, clear, 0, 2.6, 3.4); f.c(1.6, 3.8, 5.5, clear, 0, 22.6, 3.4); }
-  {
-    const f = unit(T.kettle); f.c(6.4, 8, 20, cream, 0, 1.6, 0); f.c(8.4, 8.4, 1.4, cream, 0, 0.2, 0); f.c(5.6, 6.4, 1.6, cream, 0, 21.6, 0); f.c(1.4, 1.4, 1.4, cream, 0, 23.2, 0);
-    f.a(new THREE.TorusGeometry(6.4, 1.1, 8, 20, Math.PI), cream, -7, 12.5, 0).rotation.z = Math.PI / 2; f.b([-2.4, 6.9, 2.4, 7.6], 13, 16, new THREE.MeshBasicMaterial({ color: 0x3f6bff, toneMapped: false }));
-  }
+  placeAppliances({ kit, room, top: TOP, tops: K.tops, low, clear });
 
   // --- roleta rzymska i gwiazdy na szybie ---
   const linen = mat(0xefe9dc, { roughness: 1 });
