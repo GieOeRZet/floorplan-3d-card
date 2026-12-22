@@ -1,6 +1,6 @@
 // Widok z zewnątrz: dach kopertowy, podbitka i jej oświetlenie. Układ jak w reszcie modelu: (x, z, y).
 import * as THREE from 'three';
-import { SIZE, ROOF, RECESS, HALOGENS, FRONT_LEDS, ICICLES } from './plan.js';
+import { SIZE, ROOF, RECESS, SCONCES, HALOGENS, FRONT_LEDS, ICICLES } from './plan.js';
 
 const { over: O, soffit: ZS } = ROOF;
 const W = SIZE.w, D = SIZE.d, LAMPS = [...HALOGENS, ...FRONT_LEDS], N = LAMPS.length;
@@ -15,6 +15,8 @@ export function createWash(root) {
     uLampPos: { value: LAMPS.map(l => new THREE.Vector3(l.x, ZS, l.y)) },
     uLampCol: { value: LAMPS.map(() => new THREE.Color(0, 0, 0)) },
     uIcicles: { value: 0 },
+    uSconcePos: { value: SCONCES.map(s => new THREE.Vector3(s.x, s.top + 4, s.y + s.dir * 16)) },
+    uSconceCol: { value: SCONCES.map(() => new THREE.Color(0, 0, 0)) },
   };
   const apply = material => {
     material.onBeforeCompile = s => {
@@ -27,6 +29,7 @@ export function createWash(root) {
       s.fragmentShader = s.fragmentShader
         .replace('#include <common>', `#include <common>
           uniform float uOutside, uIcicles; uniform vec3 uLampPos[${N}]; uniform vec3 uLampCol[${N}];
+          uniform vec3 uSconcePos[${SCONCES.length}]; uniform vec3 uSconceCol[${SCONCES.length}];
           varying vec3 vPlan; varying vec3 vPlanN;`)
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
           bool inRecess = vPlan.x > ${(RECESS.x0 - 1).toFixed(1)} && vPlan.x < ${(RECESS.x1 + 1).toFixed(1)} && vPlan.z > ${(RECESS.y - 20).toFixed(1)};
@@ -40,6 +43,14 @@ export function createWash(root) {
             sum *= n.y > 0.5 ? 0.4 : 1.0;          // posadzka tarasu i ganku
             sum += vec3(0.62, 0.8, 1.0) * uIcicles * smoothstep(60.0, 225.0, vPlan.y) * (1.0 - abs(n.y));
             totalEmissiveRadiance += diffuseColor.rgb * sum;
+          }
+          // kinkiety: miękka plama na ścianie i na deskach przed nią, widoczna też w widoku wnętrza
+          if (outer && vPlan.y < ${ZS.toFixed(1)}) {
+            vec3 n = normalize(vPlanN);
+            for (int i = 0; i < ${SCONCES.length}; i++) {
+              vec3 l = uSconcePos[i] - vPlan; float d = length(l) + 0.001;
+              totalEmissiveRadiance += diffuseColor.rgb * uSconceCol[i] * max(dot(n, l / d), 0.0) / (d + 25.0) / (1.0 + d * d / 32000.0);
+            }
           }`);
     };
     material.customProgramCacheKey = () => 'wash';

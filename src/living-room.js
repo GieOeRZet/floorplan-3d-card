@@ -1,0 +1,358 @@
+// Salon wg zdjęć: narożnik, telewizor z Ambilight, szafka RTV i narożnik podświetlone diodami, akwarium, zegar, klimatyzator;
+// choinka, domki i gwiazdy tylko w okresie świątecznym.
+import * as THREE from 'three';
+import { LIVING_ROOM as R } from './plan.js';
+import { bounceOf, canvas, createKit } from './room-kit.js';
+import { createBulb } from './bulb.js';
+import { createGlow } from './glow.js';
+import { drawScreen } from './tv.js';
+
+const mean = colors => {                               // średni kolor paska jako lampa: barwa i siła 0..1
+  const m = [0, 1, 2].map(k => colors.reduce((s, c) => s + c[k], 0) / colors.length), top = Math.max(...m);
+  return { rgb: top ? m.map(v => v * 255 / top) : [0, 0, 0], level: Math.min(1, top / 128) };
+};
+
+export function furnishLivingRoom({ root, mat: shared, wallHeight, ambient, floors }) {
+  let seed = 51; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const { group, onWall, mat, textured, add, box, cyl, rod, prism, paintWalls, respond } = createKit({ root, mat: shared, wallHeight, room: 'salon' });
+  const [X0, Y0, X1] = R.room;
+  const white = mat(0xf0eeea, { roughness: 0.3 }), leather = mat(0xece7dc, { roughness: 0.5 }), black = mat(0x15161a, { roughness: 0.45 });
+  const chrome = mat(0xb9bcc0, { roughness: 0.25, metalness: 0.45 }), cloth = mat(0x4b4c50, { roughness: 1 });
+  const glass = new THREE.MeshStandardMaterial({ color: 0xbfe0dc, transparent: true, opacity: 0.3, roughness: 0.05, depthWrite: false });
+  const lampGroup = (kind, id, parent = root) => { const g = new THREE.Group(); g.userData.tap = [kind, id]; parent.add(g); return g; };
+  paintWalls(R.walls);
+
+  // --- szafka RTV: trzy fronty ze skośnymi podziałami, listwa grająca i konsola ---
+  const C = R.cabinet, cx1 = X0 + 0.8 + C.d;
+  {
+    const x0 = X0 + 0.8;
+    box([x0, C.y0, cx1 - 2, C.y1], C.z0, C.h - 1.8, white);
+    box([x0, C.y0, cx1, C.y1], C.h - 1.8, C.h, white);
+    const face = [[C.y1, C.y1], ...[...C.splits].reverse(), [C.y0, C.y0]];
+    for (let i = 0; i < 3; i++) {                      // front: trapez między kolejnymi podziałami
+      const [[a1, b1], [a0, b0]] = [face[i], face[i + 1]], g = 0.35, z0 = C.z0, z1 = C.h - 2.1;
+      const s = new THREE.Shape([[-(a1 - g), z1], [-(b1 - g), z0], [-(b0 + g), z0], [-(a0 + g), z1]].map(p => new THREE.Vector2(...p)));
+      add(new THREE.ExtrudeGeometry(s, { depth: 1.8, bevelEnabled: false }).rotateY(Math.PI / 2), white, cx1 - 1.9, 0, 0);
+    }
+    for (const x of [x0 + 4, cx1 - 6]) for (const y of [C.y0 + 5, (C.y0 + C.y1) / 2, C.y1 - 5]) box([x - 1.2, y - 1.2, x + 1.2, y + 1.2], 0.3, C.z0, chrome);
+    box([x0 + 6, R.tv.y - 42, x0 + 15, R.tv.y + 42], C.h, C.h + 6, black, 1);
+    box([x0 + 8, C.y0 + 34, x0 + 36, C.y0 + 62], C.h, C.h + 4.5, mat(0x1d1e23, { roughness: 0.3 }), 0.8);
+    box(R.sub, 0.3, 41, black, 0.8);
+  }
+
+  // --- telewizor na ścianie ---
+  const tvGroup = onWall(0, X0); tvGroup.userData.tap = ['tv', 'salon'];
+  const T = R.tv, tvRect = { y0: T.y - T.w / 2, y1: T.y + T.w / 2, z0: T.z - T.h / 2, z1: T.z + T.h / 2 };
+  const screenOff = mat(0x0a0b0e, { roughness: 0.08 }), screenOn = new THREE.MeshBasicMaterial({ toneMapped: false });
+  box([X0 + 4, T.y - 45, X0 + 8, T.y + 45], tvRect.z0 + 12, tvRect.z1 - 12, black, 0, tvGroup);
+  box([X0 + 8, tvRect.y0, X0 + 11, tvRect.y1], tvRect.z0, tvRect.z1, chrome, 0.6, tvGroup);
+  const screen = add(new THREE.PlaneGeometry(T.w - 1.6, T.h - 3).rotateY(Math.PI / 2), screenOff, X0 + 11.15, T.z + 0.7, T.y, tvGroup);
+  screen.castShadow = false;
+
+  // --- Ambilight: z każdej strony ekranu kolor najbliższej krawędzi obrazu ---
+  const AMB = { margin: 78, w: 72, h: 60 }, aw = T.w + 2 * AMB.margin, ah = T.h + 2 * AMB.margin;
+  const ambMap = new THREE.DataTexture(new Uint8Array(AMB.w * AMB.h * 4), AMB.w, AMB.h);
+  ambMap.magFilter = ambMap.minFilter = THREE.LinearFilter; ambMap.colorSpace = THREE.SRGBColorSpace;
+  const halo = add(new THREE.PlaneGeometry(aw, ah).rotateY(Math.PI / 2), new THREE.MeshBasicMaterial({ map: ambMap, color: 0xb4e0df, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }), X0 + 0.95, T.z, T.y, tvGroup);
+  halo.castShadow = halo.receiveShadow = halo.visible = false; halo.raycast = () => {};
+  const paintHalo = pick => {
+    const d = ambMap.image.data, sum = [0, 0, 0]; let n = 0;
+    for (let j = 0; j < AMB.h; j++) for (let i = 0; i < AMB.w; i++) {
+      const u = (i + 0.5) / AMB.w * aw - AMB.margin, v = (j + 0.5) / AMB.h * ah - AMB.margin;      // cm od lewego dolnego rogu telewizora
+      const nu = Math.min(T.w, Math.max(0, u)), nv = Math.min(T.h, Math.max(0, v)), r = Math.hypot(u - nu, v - nv) / AMB.margin;
+      const c = pick(nu / T.w, nv / T.h), k = Math.max(0, 1 - r) ** 1.5;
+      d.set([c[0] * k, c[1] * k, c[2] * k, 255], (j * AMB.w + i) * 4);
+      if (!r) { n++; for (let q = 0; q < 3; q++) sum[q] += c[q]; }
+    }
+    ambMap.needsUpdate = true;
+    return mean([sum.map(v => v / n)]);
+  };
+
+  // --- akwarium na białym cokole ---
+  const aqua = lampGroup('aquarium', 'salon', group);
+  const A = R.aquarium, leaf = new THREE.MeshStandardMaterial({ color: 0x6f9a3a, roughness: 0.8, emissive: 0x7fb83a, emissiveIntensity: 0 });
+  const tube = new THREE.MeshStandardMaterial({ color: 0xdfe6ea, roughness: 0.5, emissive: 0xe8fbff, emissiveIntensity: 0 });
+  const aquaGlow = createGlow(new THREE.PlaneGeometry(1, 1).rotateY(Math.PI / 2), u => Math.sin(Math.PI * u) ** 2, { from: -0.9, to: 1.9, spread: 0.35, tint: 0x9fe2e8, strength: 0.75 });
+  {
+    const [x0, y0, x1, y1] = A.rect, z0 = A.h, z1 = z0 + A.tank;
+    box([x0, y0, x1, y1], 0.3, z0 - 0.4, white, 0, aqua);
+    box([x0 + 0.5, y0 + 0.5, x1 - 0.5, y1 - 0.5], z0, z0 + 5, mat(0x1a1b1d, { roughness: 1 }), 0, aqua);
+    box([x0 + 0.1, y0 + 0.3, x0 + 0.7, y1 - 0.3], z0, z1 - 0.4, black, 0, aqua);
+    const stems = 30, per = 13, leaves = new THREE.InstancedMesh(new THREE.OctahedronGeometry(1, 0).scale(2.3, 0.5, 2.3), leaf, stems * per);
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
+    for (let s = 0; s < stems; s++) {
+      const sx = x0 + 3 + rnd() * 20, sy = y0 + 3.5 + rnd() * (y1 - y0 - 7), top = 17 + rnd() * 13;
+      for (let i = 0; i < per; i++) {
+        e.set(rnd() * 0.8 - 0.4, rnd() * 6, rnd() * 0.8 - 0.4);
+        const size = 0.7 + rnd() * 0.6;
+        m.compose(new THREE.Vector3(sx + rnd() * 2, z0 + 5 + top * (i + 1) / per, sy + rnd() * 2), q.setFromEuler(e), new THREE.Vector3(size, size, size));
+        leaves.setMatrixAt(s * per + i, m);
+        leaves.setColorAt(s * per + i, new THREE.Color().setHSL(0.21 + rnd() * 0.08, 0.6, 0.35 + rnd() * 0.3));
+      }
+    }
+    leaves.castShadow = false; leaves.receiveShadow = true; aqua.add(leaves);
+    const pane = box([x0, y0, x1, y1], z0, z1, glass, 0, aqua); pane.castShadow = false;
+    for (const x of [x0, x1]) for (const y of [y0, y1]) box([x - 0.25, y - 0.25, x + 0.25, y + 0.25], z0, z1, mat(0x8fb7b4, { roughness: 0.2 }), 0, aqua);
+    box([x0 + 9, y0 + 1, x0 + 21, y1 - 1], z1 + 4.4, z1 + 6.6, black, 0.5, aqua);
+    const l = box([x0 + 10, y0 + 2, x0 + 20, y1 - 2], z1 + 4, z1 + 4.4, tube, 0, aqua); l.castShadow = false;
+    for (const y of [y0 + 1.5, y1 - 1.5]) box([x0 + 9, y - 0.4, x0 + 21, y + 0.4], z1, z1 + 5, black, 0, aqua);
+    const g = onWall(0, X0); aquaGlow.mesh.scale.set(1, 72, 100); aquaGlow.mesh.position.set(X0 + 0.95, z1 + 12, (y0 + y1) / 2); g.add(aquaGlow.mesh);
+  }
+
+  // --- zasłony: szarobrązowe z białym pasem wycinanych płatków między czarnymi listwami ---
+  {
+    const { rod: [a, b], z, panels } = R.curtains, g = onWall(1, Y0), y = Y0 + 11;
+    rod([a, z, y], [b, z, y], 1.2, chrome, g);
+    for (const x of [a, b]) add(new THREE.SphereGeometry(2.2, 16, 12), chrome, x, z, y, g);
+    const fabric = textured(canvas(256, 1024, (c, w, h) => {
+      c.fillStyle = '#6d6762'; c.fillRect(0, 0, w, h);
+      c.fillStyle = '#f0efed'; c.fillRect(0, h * 0.26, w, h * 0.35);
+      for (let r = 0; r < 9; r++) for (let i = 0; i < 6; i++) {
+        const px = (i + 0.5) * w / 6, py = h * 0.283 + r * h * 0.038;
+        c.fillStyle = '#4b4844'; c.beginPath(); c.arc(px, py, 15, 0, 7); c.fill();
+        c.fillStyle = 'rgba(0,0,0,.25)'; c.beginPath(); c.arc(px + 10, py + 7, 15, 0, 7); c.fill();
+        c.fillStyle = '#ffffff'; c.beginPath(); c.arc(px + 9, py + 4, 15, 0, 7); c.fill();
+      }
+      for (const t of [0.23, 0.61]) { c.fillStyle = '#17171a'; c.fillRect(0, h * t, w, h * 0.033); c.fillStyle = '#c9c9cc'; c.fillRect(0, h * (t === 0.23 ? 0.228 : 0.643), w, 3); }
+    }), { side: THREE.DoubleSide });
+    for (const [c0, c1] of panels) {
+      const folds = 5, geo = new THREE.PlaneGeometry(c1 - c0, z + 2, folds * 10, 1), p = geo.attributes.position;
+      for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin((p.getX(i) / (c1 - c0) + 0.5) * folds * Math.PI * 2) * 3.8);
+      geo.computeVertexNormals();
+      add(geo, fabric, (c0 + c1) / 2, (z + 4) / 2 + 1, y, g);
+    }
+  }
+
+  // --- narożnik: szare siedziska i zagłówki, kremowa podstawa ---
+  {
+    const { x0, x1, y0, y1, d } = R.sofa, ye = y1 - 30, back = 27, seat = [22, 45];
+    prism([[x0 + 2, y0 + 1], [x1 - 1, y0 + 1], [x1 - 1, y1 - 4], [x1 - d + 4, y1 - 4], [x1 - d + 4, y0 + d - 3], [x0 + 2, y0 + d - 3]], 7, 26, leather);
+    for (const [x, y] of [[x0 + 14, y0 + 14], [x0 + 14, y0 + d - 16], [x1 - d + 14, y1 - 16], [x1 - 14, y1 - 16], [x1 - 14, y0 + 14]]) box([x - 6, y - 4, x + 6, y + 4], 0.3, 7, chrome);
+    // siedziska: szezlong pod oknem i dwa miejsca przy ścianie
+    box([x0 + 2, y0 + back - 4, x1 - d + 1, y0 + d - 1], ...seat, cloth, 5);
+    box([x1 - d + 1.5, y0 + back - 4, x1 - back + 4, y0 + d - 1], ...seat, cloth, 5);
+    const mid = (y0 + d + ye) / 2;
+    for (const [a, b] of [[y0 + d - 0.5, mid - 0.4], [mid + 0.4, ye]]) box([x1 - d + 2, a, x1 - back + 4, b], ...seat, cloth, 5);
+    // oparcia: niski wałek dookoła, nad nim podnoszone zagłówki
+    box([x0 + 2, y0, x1, y0 + back], 24, 67, cloth, 6); box([x1 - back, y0 + 4, x1, ye + 3], 24, 67, cloth, 6);
+    box([x0 + 3, y0 + 1, x0 + 78, y0 + 18], 60, 88, cloth, 6);
+    for (const [a, b] of [[mid - 74, mid - 0.4], [mid + 0.4, mid + 74]]) box([x1 - 18, a, x1 - 1, b], 60, 88, cloth, 6);
+    box([x1 - 15, y0 + 2, x1, mid - 75], 56, 74, cloth, 5); box([x0 + 79, y0 + 1, x1 - 4, y0 + 15], 56, 74, cloth, 5);
+    // podłokietnik: kremowy bok, szara poduszka
+    box([x1 - d, ye, x1 - 1, y1], 7, 56, leather, 6); box([x1 - d + 6, ye - 2, x1 - 2, y1 - 1], 50, 64, cloth, 5);
+  }
+
+  // --- okrągły czarny dywan i szklany stolik na białej podstawie ---
+  {
+    const fur = textured(canvas(256, 256, g => { g.fillStyle = '#17181c'; g.fillRect(0, 0, 256, 256); for (let i = 0; i < 3000; i++) { g.fillStyle = i % 2 ? 'rgba(66,68,78,.28)' : 'rgba(0,0,0,.3)'; g.fillRect(rnd() * 256, rnd() * 256, 2, 5); } }), { roughness: 1 });
+    cyl(R.rug.r, R.rug.r, 2.4, fur, R.rug.x, 0.4, R.rug.y);
+    const { x, y, w, l, h } = R.table;
+    box([x - 24, y - 40, x + 24, y + 40], 2.9, 7, white);
+    box([x - 24, y + 14, x + 24, y + 40], 7, 26, white); box([x - 24, y - 40, x + 24, y + 40], 26, 29, white);
+    for (const k of [-1, 1]) cyl(2.2, 2.2, h - 30, chrome, x, 29, y + k * 26);
+    const top = box([x - w / 2, y - l / 2, x + w / 2, y + l / 2], h - 1, h, glass); top.castShadow = false;
+    for (const k of [-1, 1]) { box([x - w / 2, y + k * l / 2 - 0.2, x + w / 2, y + k * l / 2 + 0.2], h - 1, h, mat(0x7fb0a8, { roughness: 0.2 })); box([x + k * w / 2 - 0.2, y - l / 2, x + k * w / 2 + 0.2, y + l / 2], h - 1, h, mat(0x7fb0a8, { roughness: 0.2 })); }
+  }
+
+  // --- zegar z chromowanych cyfr, pokazuje prawdziwą godzinę ---
+  const hands = {};
+  {
+    const { y, z, r } = R.clock, g = onWall(0, X1), size = r * 2 + 24, k = 512 / size;
+    const face = new THREE.MeshStandardMaterial({ transparent: true, depthWrite: false, roughness: 0.4, map: canvas(512, 512, c => {
+      c.fillStyle = '#4a4e55'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      ['twelve', '1', '2', 'three', '4', '5', 'six', '7', '8', 'nine', '10', '11'].forEach((t, i) => {
+        const a = i * Math.PI / 6, word = t.length > 2;
+        c.save(); c.translate(256 + Math.sin(a) * r * k, 256 - Math.cos(a) * r * k);
+        if (i === 0 || i === 6) c.rotate(-Math.PI / 2);
+        c.font = word ? '700 34px system-ui, sans-serif' : `700 ${t === '7' ? 66 : 52}px Georgia, serif`;
+        c.fillText(t, 0, 0); c.restore();
+      });
+    }) });
+    const p = add(new THREE.PlaneGeometry(size, size).rotateY(-Math.PI / 2), face, X1 - 1.2, z, y, g); p.castShadow = false;
+    const cap = add(new THREE.CylinderGeometry(3.6, 3.6, 1.6, 28).rotateZ(Math.PI / 2), chrome, X1 - 1.6, z, y, g); cap.castShadow = false;
+    for (const [id, len, w, x] of [['h', 21, 1.8, 2.8], ['m', 31, 1.3, 3.4]]) {
+      const m = add(new THREE.BoxGeometry(0.4, len + 6, w).translate(0, len / 2 - 3, 0), chrome, X1 - x, z, y, g); m.castShadow = false; hands[id] = m;
+    }
+  }
+
+  // --- klimatyzator ---
+  {
+    const { y0, y1, z0, z1 } = R.ac, g = onWall(0, X1), body = mat(0xf4f3f0, { roughness: 0.25 });
+    box([X1 - 21, y0, X1 - 0.6, y1], z0 + 3, z1, body, 4, g); box([X1 - 16, y0 + 1, X1 - 0.6, y1 - 1], z0, z0 + 8, body, 3, g);
+    box([X1 - 21.2, y0 + 6, X1 - 18, y1 - 6], z0 + 6.5, z0 + 7.1, mat(0x55585c), 0, g);
+    box([X1 - 19, y0 + 7, X1 - 12, y1 - 7], z0 + 1.6, z0 + 2.6, mat(0xd9dadb), 0, g);
+  }
+
+  // --- pasek LED w narożniku i pod szafką ---
+  const strips = {};
+  {
+    const S = R.strip, g = lampGroup('lamp', 'pasek_salon'), tape = new THREE.MeshStandardMaterial({ color: 0xe6e6e8, roughness: 0.6, emissive: 0 });
+    const turn = m => { m.rotation.y = Math.PI / 4; m.castShadow = false; m.userData.keep = m.userData.solid = true; };
+    turn(add(new THREE.BoxGeometry(2, S.h, 1), chrome, S.x - 0.7, S.h / 2 + 0.3, S.y + 0.7, g));      // profil: tył do pokoju, diody w stronę rogu
+    turn(add(new THREE.BoxGeometry(2.2, S.h, 1.4), tape, S.x, S.h / 2 + 0.3, S.y, g));
+    const side = (w, at, place) => {
+      const h = wallHeight - 6, glow = createGlow(new THREE.PlaneGeometry(w, h), u => (0.12 / (0.12 + (u * w / 55) ** 2)) * (1 - u) ** 1.2, { to: h / S.h, spread: 0.075, tint: at ? 0xd8d6d4 : 0xa8d8d6, strength: 0.95 });
+      place(glow.mesh, w, h); onWall(at ? 0 : 1, at ? X1 : Y0).add(glow.mesh);
+      return glow;
+    };
+    strips.pasek_salon = { on: false, rgb: [255, 255, 255], power: 0, full: S.power, tape,
+      glows: [side(68, 0, (m, w, h) => { m.scale.x = -1; m.position.set(X1 - w / 2, h / 2, Y0 + 0.95); }), side(170, 1, (m, w, h) => { m.rotation.y = -Math.PI / 2; m.position.set(X1 - 0.95, h / 2, Y0 + w / 2); })] };
+  }
+  {
+    const g = lampGroup('lamp', 'pasek_rtv'), tape = new THREE.MeshStandardMaterial({ color: 0xe6e6e8, roughness: 0.6, emissive: 0 }), len = C.y1 - C.y0;
+    const m = add(new THREE.BoxGeometry(1.2, len - 4, 0.6).rotateX(Math.PI / 2), tape, cx1 - 5, C.z0 - 0.4, (C.y0 + C.y1) / 2, g); m.castShadow = false;
+    // podłoga: najjaśniej pod przednią krawędzią, zanik w głąb pokoju; v rośnie na północ, czyli w prawo, gdy patrzymy na telewizor
+    const depth = C.d + 95, over = 45, glow = createGlow(new THREE.PlaneGeometry(depth, len + 2 * over).rotateX(-Math.PI / 2), u => {
+      const d = u * depth - (C.d - 5); return d < 0 ? 0.55 + 0.45 * Math.exp(-((d / 16) ** 2)) : (1 / (1 + (d / 20) ** 2)) * (1 - d / 100);
+    }, { from: -over / len, to: 1 + over / len, spread: 0.07, tint: 0xb3aca6, strength: 1 });
+    glow.mesh.position.set(X0 + 0.8 + depth / 2, 0.75, (C.y0 + C.y1) / 2); g.add(glow.mesh);
+    strips.pasek_rtv = { on: false, rgb: [255, 255, 255], power: 0, full: R.under.power, tape, glows: [glow] };
+  }
+
+  // --- lampa: dwie wygięte szyny z czterema mlecznymi kloszami ---
+  const L = R.lamp, opal = new THREE.MeshStandardMaterial({ color: 0xf6f3ee, roughness: 0.4, emissive: 0 });
+  {
+    const g = lampGroup('room', 'salon'), parts = [], wave = t => Math.sin(t * Math.PI) * 9, zr = wallHeight - 13;
+    parts.push(add(new THREE.CylinderGeometry(8, 8, 2.4, 36), black, L.x, wallHeight - 2, L.y, g));
+    for (const k of [-3.5, 3.5]) {
+      const line = new THREE.CatmullRomCurve3(Array.from({ length: 13 }, (_, i) => { const t = i / 6 - 1; return new THREE.Vector3(L.x + t * 48, zr, L.y + wave(t) + k); }));
+      parts.push(add(new THREE.TubeGeometry(line, 40, 0.8, 8), chrome, 0, 0, 0, g), rod([L.x + k, zr, L.y + k * 0.8], [L.x + k, wallHeight - 2, L.y + k * 0.8], 0.6, chrome, g));
+    }
+    for (const t of [-0.84, -0.28, 0.28, 0.84]) {
+      const x = L.x + t * 48, y = L.y + wave(t);
+      parts.push(box([x - 1.5, y - 6, x + 1.5, y + 6], zr - 1, zr + 1, black, 0, g), cyl(1.4, 1.4, 5, chrome, x, zr - 6, y, g));
+      parts.push(cyl(4.4, 4.4, 17, opal, x, zr - 23, y, g), cyl(5.6, 5.6, 19, glass, x, zr - 24.5, y, g));
+    }
+    for (const m of parts) m.castShadow = false;
+  }
+
+  // --- święta: choinka, domki i skrzaty na szafce, gwiazdy w oknie, obrus ---
+  const season = new THREE.Group(); season.visible = false; group.add(season);
+  const xmas = {};
+  {
+    const T0 = R.tree, g = lampGroup('lamp', 'choinka', season), needles = mat(0x28483a, { roughness: 1, side: THREE.DoubleSide, flatShading: true });
+    cyl(13, 10, 22, mat(0x8c1c24, { roughness: 0.6 }), T0.x, 0.4, T0.y, g); cyl(2.5, 3, 30, mat(0x5a4230), T0.x, 20, T0.y, g);
+    const tiers = 9, base = 26, radius = z => T0.r * Math.max(0.05, 1 - ((z - base) / (T0.h - base)) ** 1.15);
+    for (let i = 0; i < tiers; i++) {                  // piętra gałęzi z poszarpanym brzegiem
+      const z = base + (T0.h - base) * i / tiers, r = radius(z), n = 44, geo = new THREE.ConeGeometry(r, 30 - i * 0.9, n, 1, true), p = geo.attributes.position;
+      for (let v = 0; v < p.count; v++) if (p.getY(v) < 0) { const j = v % (n + 1) % n, q = (j % 2 ? 0.74 : 1) * (0.9 + 0.1 * Math.sin(j * 2.7 + i)); p.setXYZ(v, p.getX(v) * q, p.getY(v) + (j % 2 ? 4 : -1.5), p.getZ(v) * q); }
+      geo.computeVertexNormals();
+      add(geo, needles, T0.x, z + 12, T0.y, g).rotation.y = i * 1.3;
+    }
+    const on = (z, a, k = 0.93) => [T0.x + Math.cos(a) * radius(z) * k, z, T0.y + Math.sin(a) * radius(z) * k];
+    const balls = [mat(0x1d2c5e, { roughness: 0.2, metalness: 0.3 }), mat(0xc9ced6, { roughness: 0.2, metalness: 0.4 })];
+    for (let i = 0; i < 34; i++) { const z = base + 6 + (T0.h - base - 24) * i / 34, [x, h, y] = on(z, i * 2.4); add(new THREE.SphereGeometry(3, 14, 10), balls[i % 2], x, h, y, g); }
+    for (const [turns, from, w, m] of [[5, 0, 1.7, mat(0xaeb9cf, { roughness: 0.4, metalness: 0.3 })]]) {
+      const pts = Array.from({ length: 90 }, (_, i) => new THREE.Vector3(...on(base + 8 + (T0.h - base - 20) * i / 89, from + i / 89 * turns * 6.283, 0.95)));
+      add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 260, w, 6), m, 0, 0, 0, g);
+    }
+    const count = 130, dots = [0x2f52ff, 0xe8f0ff].map(color => {
+      const m = new THREE.InstancedMesh(new THREE.SphereGeometry(1.25, 8, 6), new THREE.MeshBasicMaterial({ color, toneMapped: false }), count / 2);
+      m.visible = false; g.add(m); return m;
+    });
+    const pos = new THREE.Matrix4();
+    for (let i = 0; i < count; i++) dots[i % 2].setMatrixAt(i >> 1, pos.makeTranslation(...on(base + 4 + (T0.h - base - 12) * i / count, i * 2.39996, 0.99)));
+    cyl(0.2, 1.6, 12, balls[1], T0.x, T0.h, T0.y, g);
+    xmas.choinka = v => dots.forEach(m => { m.visible = v; });
+  }
+  {
+    const g = lampGroup('lamp', 'domki', season), snow = mat(0xf3f3f1, { roughness: 0.9 }), warm = new THREE.MeshStandardMaterial({ color: 0x7a5a3a, emissive: 0xffa640, emissiveIntensity: 0 });
+    const house = (x, y, w, d, h, wall) => {
+      const z = C.h + 3;
+      box([x - d / 2, y - w / 2, x + d / 2, y + w / 2], z, z + h, wall, 0, g);
+      const roof = new THREE.Shape([[-w / 2 - 1, 0], [w / 2 + 1, 0], [0, w * 0.55]].map(p => new THREE.Vector2(...p)));
+      add(new THREE.ExtrudeGeometry(roof, { depth: d + 2, bevelEnabled: false }).rotateY(Math.PI / 2), snow, x - d / 2 - 1, z + h, y, g);
+      for (const k of w > 8 ? [-0.25, 0.25] : [0]) { const p = box([x + d / 2, y + k * w - 1, x + d / 2 + 0.3, y + k * w + 1], z + h * 0.3, z + h * 0.75, warm, 0, g); p.castShadow = false; }
+    };
+    const x = X0 + 25, red = mat(0xa8483a), cream = mat(0xd8b98a);
+    for (const y of [C.y1 - 36, C.y0 + 18]) box([x - 10, y - 12, x + 10, y + 12], C.h, C.h + 3, snow, 1.2, g);
+    house(x - 1, C.y1 - 36, 15, 11, 8, red); house(x - 4, C.y0 + 12, 9, 8, 7, cream); house(x + 1, C.y0 + 21, 8, 8, 6, red); cyl(0.3, 2, 12, red, x - 4, C.h + 3, C.y0 + 20, g);
+    for (const [a, b] of [[x + 6, C.y1 - 27], [x - 5, C.y1 - 46], [x + 6, C.y0 + 9]]) cyl(0.1, 2.6, 9, mat(0x3c5a48), a, C.h + 3, b, g);
+    xmas.domki = v => { warm.emissiveIntensity = v ? 1.4 : 0; };
+    for (const y of [R.tv.y + 20, R.tv.y - 22]) {       // skrzaty z białymi czapkami
+      add(new THREE.SphereGeometry(5.5, 18, 14), snow, x, C.h + 5, y, season); cyl(0.4, 4.6, 19, snow, x, C.h + 8, y, season);
+      add(new THREE.SphereGeometry(1.3, 10, 8), mat(0xe2ad96), x + 5, C.h + 8, y, season);
+    }
+    for (const [px, py, hat, leg] of [[1062, 62, 0xb01e2a, 0x7d1820], [1070, 80, 0xb9bcc2, 0x8d8f94]]) {        // wysokie skrzaty obok choinki
+      const h = mat(hat, { roughness: 1 }); for (const k of [-4, 4]) cyl(1.6, 1.8, 44, mat(leg), px + k, 0.4, py, season);
+      add(new THREE.SphereGeometry(1, 18, 14).scale(9, 13, 8), mat(0x6a6a70), px, 54, py, season); add(new THREE.SphereGeometry(6.5, 16, 12), snow, px, 66, py + 3, season); cyl(0.6, 7.5, 46, h, px, 70, py, season);
+    }
+    // papierowe gwiazdy przed szybami
+    const hang = onWall(1, Y0); season.add(hang);
+    for (const [sx, sz, color] of [[1022, 178, 0xf2f1ee], [1150, 182, 0xb3202c]]) {
+      const star = new THREE.Shape(Array.from({ length: 14 }, (_, i) => { const a = i * Math.PI / 7, r = i % 2 ? 9 : 27; return new THREE.Vector2(Math.sin(a) * r, Math.cos(a) * r); }));
+      add(new THREE.ExtrudeGeometry(star, { depth: 1, bevelEnabled: true, bevelThickness: 3.5, bevelSize: 0.1, bevelOffset: -4, bevelSegments: 1 }), mat(color, { roughness: 0.9, flatShading: true }), sx, sz, Y0 + 20, hang);
+      rod([sx, sz + 24, Y0 + 20.5], [sx, 228, Y0 + 20.5], 0.2, snow, hang);
+    }
+    // obrus ułożony w karo, rogi zwisają za krawędź szkła
+    const { x: tx, y: ty, w, h } = R.table, geo = new THREE.PlaneGeometry(74, 74, 36, 36).rotateX(-Math.PI / 2).rotateY(Math.PI / 4), p = geo.attributes.position;
+    for (let i = 0; i < p.count; i++) { const over = Math.abs(p.getX(i)) - w / 2 - 0.6; if (over > 0) p.setXYZ(i, Math.sign(p.getX(i)) * (w / 2 + 0.6 + over * 0.12), -over * 0.98, p.getZ(i)); }
+    geo.computeVertexNormals(); add(geo, mat(0xa3182c, { roughness: 0.95, side: THREE.DoubleSide }), tx, h + 0.4, ty, season);
+  }
+
+  // --- światła ---
+  const ceiling = { bulb: createBulb(root, L.x, L.z, L.y), on: false, rgb: [255, 255, 255], power: 0 };
+  const tvLight = { on: false, rgb: [255, 255, 255], power: 0 };
+  const expose = () => {
+    const all = [ceiling, ...Object.values(strips), tvLight];
+    respond(ceiling.on ? ambient.eye('salon', ceiling.power * L.adapt) : 1, bounceOf(all, 0.004), floors);
+  };
+  const lightStrip = (s, colors) => {                  // colors = kolory kolejnych diod; null = zgaszony
+    s.on = !!colors;
+    for (const g of s.glows) g.show(colors);
+    if (colors) { const { rgb, level } = mean(colors); Object.assign(s, { rgb, power: s.full * level }); s.tape.emissive.setRGB(...rgb.map(v => v / 255), THREE.SRGBColorSpace); s.tape.emissiveIntensity = level; }
+    else s.tape.emissiveIntensity = 0;
+    expose();
+  };
+  let shown;                                           // ostatnio narysowany stan telewizora
+  return {
+    refreshShadows: ceiling.bulb.refresh,
+    adapt: expose,
+    setCeiling(on, rgb, brightness = 1) {
+      Object.assign(ceiling, { on, rgb, power: L.power * (0.3 + 0.7 * brightness) });
+      ceiling.bulb.set(on, rgb, ceiling.power);
+      opal.emissive.setRGB(...rgb.map(v => v / 255), THREE.SRGBColorSpace); opal.emissiveIntensity = on ? 0.4 + 0.6 * brightness : 0;
+      expose();
+    },
+    setLamp(id, on, rgb, brightness = 1) {
+      if (xmas[id]) xmas[id](on);
+      else lightStrip(strips[id], on ? Array(24).fill((rgb ?? [255, 255, 255]).map(v => v * (0.35 + 0.65 * brightness))) : null);
+    },
+    setLeds(id, colors) { lightStrip(strips[id], colors); },
+    /** app = null: wyłączony; ambilight: false = zgaszony, true = za obrazem, [r, g, b] = stały kolor. */
+    setTv(app, ambilight) {
+      const key = JSON.stringify([app, ambilight]);
+      if (key === shown) return;
+      shown = key;
+      screenOn.map?.dispose();
+      const image = app === null ? null : drawScreen(app);
+      if (image) { const t = new THREE.CanvasTexture(image); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; if (!screenOn.map) screenOn.needsUpdate = true; screenOn.map = t; }
+      screen.material = image ? screenOn : screenOff;
+      tvLight.on = halo.visible = !!(image && ambilight);
+      if (tvLight.on) {
+        const tiny = document.createElement('canvas'); tiny.width = 16; tiny.height = 9;
+        tiny.getContext('2d').drawImage(image, 0, 0, 16, 9);
+        const soft = document.createElement('canvas'); soft.width = 96; soft.height = 54;      // z powrotem w górę: łagodne przejścia zamiast pasów
+        const g = soft.getContext('2d'); g.drawImage(tiny, 0, 0, 96, 54);
+        const px = g.getImageData(0, 0, 96, 54).data, fixed = Array.isArray(ambilight) && ambilight;
+        const { rgb, level } = paintHalo((u, v) => {
+          if (fixed) return fixed;
+          const i = (Math.min(53, Math.floor((1 - v) * 54)) * 96 + Math.min(95, Math.floor(u * 96))) * 4, c = [px[i], px[i + 1], px[i + 2]];
+          return c.map(q => q * Math.min(2.2, 200 / Math.max(80, ...c)));       // Ambilight rozjaśnia ciemne krawędzie obrazu
+        });
+        Object.assign(tvLight, { rgb, power: 5 * level });
+      }
+      expose();
+    },
+    setAquarium(on, brightness = 1) {
+      const k = on ? 0.35 + 0.65 * brightness : 0;
+      tube.emissiveIntensity = k; leaf.emissiveIntensity = 0.7 * k;
+      aquaGlow.show(on ? Array(8).fill([190, 235, 240].map(v => v * k)) : null);
+    },
+    setSeason(on) { if (season.visible === on) return false; season.visible = on; ceiling.bulb.refresh(); return true; },
+    setTime(date) {
+      const m = date.getMinutes(), h = date.getHours() % 12 + m / 60;
+      hands.m.rotation.x = -m * Math.PI / 30; hands.h.rotation.x = -h * Math.PI / 6;
+    },
+  };
+}

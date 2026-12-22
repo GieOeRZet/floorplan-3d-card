@@ -14,7 +14,7 @@ writeFileSync(process.env.FLOORPLAN_PREVIEW || 'dist/podglad.html', `<!doctype h
 nav{position:fixed;top:0;left:0;right:0;z-index:1;pointer-events:none;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:8px}
 button{pointer-events:auto;font:inherit;color:inherit;background:#2c333f;border:1px solid #465064;border-radius:8px;padding:7px 14px;cursor:pointer}
 p{margin:0;height:36px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:12px;line-height:1.2;opacity:.75}</style></head>
-<body><nav><button data-k="door">Drzwi</button><button data-k="window">Okna</button><button data-k="shutter">Rolety</button><button data-k="light">Światła</button><button data-k="outdoor">Podbitka</button><button data-k="season">Święta</button><button id="niebo"></button></nav>
+<body><nav><button data-k="door">Drzwi</button><button data-k="window">Okna</button><button data-k="shutter">Rolety</button><button data-k="light">Światła</button><button data-k="outdoor">Podbitka</button><button data-k="season">Święta</button><button id="tv"></button><button id="niebo"></button></nav>
 <div id="card"></div><p>Przeciągnij: obrót · kółko/szczypnięcie: zoom · dotknij pokój, aby go przybliżyć · dwuklik: reset widoku</p>
 <script>${js}</script>
 <script>
@@ -22,9 +22,9 @@ const rooms = ['garderoba','lazienka','sypialnia','pokoj_pn','salon','jadalnia',
 const doors = ['wejsciowe','kotlownia','wiatrolap','wc','pokoj_pd','sypialnia','pokoj_pn','garderoba','lazienka','spizarnia'];
 const windows = ['sypialnia_l','sypialnia_p','pokoj_pn_l','pokoj_pn_p','salon','jadalnia','lazienka','pokoj_pd_l','pokoj_pd_p','kotlownia','kuchnia_l','kuchnia_p'];
 const shutters = ['sypialnia','pokoj_pn','salon','jadalnia','lazienka','pokoj_pd','kotlownia','kuchnia'];
-const ids = { light: [...rooms, 'lustro_wc', 'sypialnia_2', 'sypialnia_1', 'panele_pn', 'pasek_pd'].map(i => 'light.' + i), door: doors.map(i => 'binary_sensor.drzwi_' + i),
+const ids = { light: [...rooms, 'lustro_wc', 'sypialnia_2', 'sypialnia_1', 'panele_pn', 'pasek_pd', 'pasek_salon', 'pasek_rtv', 'choinka', 'domki', 'akwarium', 'ambilight'].map(i => 'light.' + i), door: doors.map(i => 'binary_sensor.drzwi_' + i),
   window: windows.map(i => 'binary_sensor.okno_' + i), shutter: shutters.map(i => 'cover.' + i),
-  outdoor: ['light.halogen_rogi', 'light.halogen_srodki', 'light.led_front', 'light.sople'], season: ['input_boolean.swieta'] };
+  outdoor: ['light.halogen_rogi', 'light.halogen_srodki', 'light.led_front', 'light.sople', 'light.taras'], season: ['input_boolean.swieta'] };
 const pictures = ${process.env.FLOORPLAN_PICTURES ? readFileSync(process.env.FLOORPLAN_PICTURES, 'utf8') : 'undefined'};   // prywatne obrazy, tylko w lokalnym buildzie
 const names = ${process.env.FLOORPLAN_NAMES || '{}'};   // prywatne nazwy pokoi, tylko w lokalnym buildzie
 const q = new URLSearchParams(location.search);
@@ -50,7 +50,7 @@ class FakeWled {
 window.WebSocket = FakeWled;
 ids.door.forEach(e => states[e] = { state: 'on', attributes: {} });
 ids.window.forEach(e => states[e] = { state: 'off', attributes: {} });
-['light.sople', 'input_boolean.swieta'].forEach(e => states[e] = { state: 'on', attributes: {} });
+['light.sople', 'input_boolean.swieta', 'light.akwarium', 'light.ambilight', 'light.choinka', 'light.domki', 'switch.akwarium_filtr'].forEach(e => states[e] = { state: 'on', attributes: {} });
 // atrapa nieba: przycisk zmienia porę dnia i pogodę
 const skies = [['Zima, słońce', 180, 16.5, 'sunny'], ['Lato, słońce', 180, 63, 'sunny'], ['Pochmurno', 180, 30, 'cloudy'], ['Zachód', 240, 4, 'sunny'], ['Zmierzch, deszcz', 235, -1, 'rainy'], ['Noc', 330, -40, 'clear-night']];
 let sky = +(q.get('niebo') || 0);
@@ -61,6 +61,11 @@ const showSky = () => {
   document.getElementById('niebo').textContent = 'Niebo: ' + text;
 };
 showSky();
+states['sensor.akwarium'] = { state: '24.0', attributes: { friendly_name: 'Temperatura wody', unit_of_measurement: '°C' } };
+const apps = [null, 'Netflix', 'Prime Video', 'Spotify', 'Player', 'YouTube', 'TV'];
+let app = +(q.get('tv') || 1);
+const showTv = () => { states['media_player.tv'] = { state: apps[app] ? 'on' : 'off', attributes: { app_name: apps[app] } }; document.getElementById('tv').textContent = 'TV: ' + (apps[app] || 'wyłączony'); };
+showTv();
 ids.shutter.forEach(e => states[e] = { state: 'open', attributes: { current_position: 100 } });
 const set = (e, on) => {
   if (e === 'light.sypialnia') ['light.sypialnia_2', 'light.sypialnia_1'].forEach(i => set(i, on));     // grupa
@@ -71,17 +76,21 @@ const isOn = e => e.startsWith('cover.') ? states[e].attributes.current_position
 const hass = () => ({ states: { ...states }, callService: (d, s, { entity_id }) => { set(entity_id, s === 'toggle' ? !isOn(entity_id) : s === 'turn_on'); card.hass = hass(); } });
 const map = (list, entities, key) => Object.fromEntries(list.map((i, n) => [i, { [key]: entities[n] }]));
 card.setConfig({ aspect_ratio: 'auto', elevation: +(q.get('el') || 70), azimuth: +(q.get('az') || 0), mirror: q.has('mirror'), labels: !q.has('bez-nazw'),
-  rooms: Object.fromEntries(rooms.map((i, n) => [i, { light: ids.light[n], name: names[i], color: i === 'wc' || i.startsWith('pokoj_') || i === 'lazienka' || i === 'wiatrolap' || i === 'garderoba' ? [255, 253, 250] : undefined }])), doors: map(doors, ids.door, 'entity'),
-  windows: map(windows, ids.window, 'entity'), shutters: map(shutters, ids.shutter, 'entity'), lamps: { lustro_wc: { entity: 'light.lustro_wc' }, sypialnia_2: { entity: 'light.sypialnia_2' }, sypialnia_1: { entity: 'light.sypialnia_1' }, panele_pn: { entity: 'light.panele_pn', color: [255, 120, 190] }, pasek_pd: { entity: 'light.pasek_pd', live: 'sensor.wlvp', color: [150, 170, 255] } },
+  rooms: Object.fromEntries(rooms.map((i, n) => [i, { light: ids.light[n], name: names[i], color: i === 'wc' || i.startsWith('pokoj_') || i === 'lazienka' || i === 'wiatrolap' || i === 'garderoba' || i === 'salon' ? [255, 253, 250] : undefined }])), doors: map(doors, ids.door, 'entity'),
+  windows: map(windows, ids.window, 'entity'), shutters: map(shutters, ids.shutter, 'entity'), lamps: { lustro_wc: { entity: 'light.lustro_wc' }, sypialnia_2: { entity: 'light.sypialnia_2' }, sypialnia_1: { entity: 'light.sypialnia_1' }, panele_pn: { entity: 'light.panele_pn', color: [255, 120, 190] }, pasek_pd: { entity: 'light.pasek_pd', live: 'sensor.wlvp', color: [150, 170, 255] },
+    pasek_salon: { entity: 'light.pasek_salon', live: 'sensor.wlvp' }, pasek_rtv: { entity: 'light.pasek_rtv', live: 'sensor.wlvp' }, choinka: { entity: 'light.choinka' }, domki: { entity: 'light.domki' } },
+  tv: { entity: 'media_player.tv', ambilight: 'light.ambilight' },
+  aquarium: { light: 'light.akwarium', title: 'Akwarium', entities: ['sensor.akwarium', { entity: 'light.akwarium', name: 'Oświetlenie' }, { entity: 'switch.akwarium_filtr', name: 'Filtr' }] },
   pictures, view: q.has('zewnatrz') ? 'outside' : 'inside', night: { entity: 'sun.sun' }, daylight: q.has('bez-dnia') ? undefined : { orientation: ${+(process.env.FLOORPLAN_ORIENTATION || 180)}, sun: 'sun.sun', weather: 'weather.dom' },
   outdoor: { halogen_rogi: { entity: 'light.halogen_rogi' }, halogen_srodki: { entity: 'light.halogen_srodki' }, led_front: { entity: 'light.led_front', live: 'sensor.wlvp' },
-    sople: { entity: 'light.sople', season: 'input_boolean.swieta' } } });
+    sople: { entity: 'light.sople', season: 'input_boolean.swieta' }, taras: { entity: 'light.taras' } } });
 card.addEventListener('hass-more-info', e => {
   const id = e.detail.entityId, p = states[id].attributes.current_position;
   if (id.startsWith('cover.')) { const n = p === 100 ? 50 : p === 50 ? 0 : 100; states[id] = { state: n ? 'open' : 'closed', attributes: { current_position: n } }; }
-  else set(id, !isOn(id));
+  else if (id !== 'media_player.tv') set(id, !isOn(id));
   card.hass = hass();
 });
+document.getElementById('tv').onclick = () => { app = (app + 1) % apps.length; showTv(); card.hass = hass(); };
 document.getElementById('niebo').onclick = () => { sky = (sky + 1) % skies.length; showSky(); card.hass = hass(); };
 for (const b of document.querySelectorAll('button[data-k]')) b.onclick = () => {
   const list = ids[b.dataset.k], on = !list.some(isOn);

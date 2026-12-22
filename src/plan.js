@@ -253,10 +253,33 @@ export const WARDROBE = {
   left: { rect: [32.5, 153, 133, 211], h: 201 },
   lamp: { x: 146, y: 104, z: 203, power: 26, adapt: 0.02 },
 };
+// Salon wg zdjęć (skala z telewizora 65" i okna w jadalni, ok. +-10 cm): zachód i północ turkusowe, wschód jasnoszary
+export const LIVING_ROOM = {
+  room: [877, 32, 1284, 364.5],
+  walls: [
+    { n: 's', at: 32,   span: [877, 1284],  color: 0x7fb1b0, open: [946, 1215, 230] },
+    { n: 'e', at: 877,  span: [32, 392],    color: 0x7fb1b0 },
+    { n: 'w', at: 1284, span: [32, 426.5],  color: 0xc6c3c1 },
+  ],
+  tv: { y: 180, z: 130, w: 145, h: 83 },
+  cabinet: { y0: 72, y1: 292, d: 42, z0: 8, h: 40, splits: [[156, 163], [218, 225]] },   // skośne podziały frontów: [góra, dół]
+  sub: [879, 295, 914, 321],
+  aquarium: { rect: [880, 326, 915, 361], h: 84, tank: 38 },
+  curtains: { rod: [890, 1272], z: 245, panels: [[899, 948], [1213, 1262]] },
+  sofa: { x0: 1078, x1: 1282, y0: 46, y1: 300, d: 98 },
+  table: { x: 1125, y: 222, w: 60, l: 110, h: 42 },
+  rug: { x: 1118, y: 228, r: 66 },
+  clock: { y: 186, z: 172, r: 40 },
+  ac: { y0: 246, y1: 346, z0: 214, z1: 244 },
+  strip: { x: 1279, y: 37, h: 200, power: 6 },          // pasek w narożniku, 5 cm od ścian, świeci w róg; pierwsza dioda na dole
+  under: { power: 4 },                                  // pasek pod szafką RTV; pierwsza dioda z lewej (patrząc na telewizor)
+  tree: { x: 1010, y: 92, r: 50, h: 165 },
+  lamp: { x: 1080, y: 205, z: 230, power: 36, adapt: 0.008 },
+};
 // Obrazy wczytywane z prywatnego pliku użytkownika (opcja pictures); bez niego gładkie pola
 export const PICTURES = ['plakat_1', 'plakat_2', 'plakat_3', 'obraz', 'szalik', 'koszulka'];
 // Dodatkowe lampy (poza światłem pokoju)
-export const LAMPS = ['lustro_wc', 'sypialnia_2', 'sypialnia_1', 'panele_pn', 'pasek_pd'];
+export const LAMPS = ['lustro_wc', 'sypialnia_2', 'sypialnia_1', 'panele_pn', 'pasek_pd', 'pasek_salon', 'pasek_rtv', 'choinka', 'domki'];
 
 // Zewnętrze: tylko taras i schody [x0, y0, x1, y1, z_góry]
 export const OUTSIDE = [
@@ -271,7 +294,7 @@ export const PORCH = { x: [383.5, 932.5], levels: [[894, 952, -2, -16.5, 4], [95
 
 // --- z zewnątrz: dach kopertowy, podbitka, oświetlenie ---
 // over: wysięg od elewacji; soffit: spód podbitki; fascia: góra deski czołowej; pitch: spadek połaci (przekrój A-A)
-export const ROOF = { over: 60, soffit: 233, fascia: 270, pitch: 30, chimney: [551, 575, 613, 620], chimneyTop: 596 };
+export const ROOF = { over: 60, soffit: 243, fascia: 270, pitch: 30, chimney: [551, 575, 613, 620], chimneyTop: 596 };
 export const RECESS = { x0: 383.5, x1: 932.5, y: 894 };   // cofnięta ściana przy wejściu
 
 const spread = (a, b, n) => Array.from({ length: n }, (_, i) => a + (b - a) * i / (n - 1));
@@ -300,4 +323,11 @@ export const ICICLES = (() => {
   return out;
 })();
 
-export const OUTDOOR = ['halogen_rogi', 'halogen_srodki', 'led_front', 'sople'];
+// Kinkiety: 30 cm od krawędzi okna lub drzwi, góra mocowania na wysokości górnej krawędzi okien; dir: -1 = patrzy na północ rzutu, 1 = na południe
+export const SCONCES = [
+  { id: 'taras', x: 916, y: 0, dir: -1, top: 230 }, { id: 'taras', x: 1245, y: 0, dir: -1, top: 230 },
+  { id: 'kinkiet_sypialnia', x: 267, y: 0, dir: -1, top: 230 },
+  { id: 'kinkiety_wejscie', x: 668.5, y: 894, dir: 1, top: 230 }, { id: 'kinkiety_wejscie', x: 828, y: 894, dir: 1, top: 230 },
+];
+
+export const OUTDOOR = ['halogen_rogi', 'halogen_srodki', 'led_front', 'sople', 'taras', 'kinkiet_sypialnia', 'kinkiety_wejscie'];

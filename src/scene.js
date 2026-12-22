@@ -7,15 +7,18 @@ import { furnishSouthRoom } from './south-room.js';
 import { furnishBathroom } from './bathroom.js';
 import { furnishVestibule } from './vestibule.js';
 import { furnishWardrobe } from './wardrobe.js';
+import { furnishLivingRoom } from './living-room.js';
+import { hangSconces } from './sconces.js';
 import { createDaymap } from './daylight-shader.js';
 import { averageLevel, skyOf, spreadDaylight, sunDirection } from './daylight.js';
 import { layPorch } from './porch.js';
 import { houseFaces } from './house.js';
 import { buildExterior, createWash } from './exterior.js';
 import { roomAt, roomBox } from './zoom.js';
-import { SIZE, ROOMS, DOORS, DOORWAYS, WINDOWS, SLIDING_PANTRY, DOOR_H, WALL_TILES, CISTERN, ROOF } from './plan.js';
+import { SIZE, ROOMS, DOORS, DOORWAYS, WINDOWS, SLIDING_PANTRY, DOOR_H, WALL_TILES, CISTERN, ROOF, SCONCES } from './plan.js';
 
 const V = THREE.Vector3;
+const LIVING = ['pasek_salon', 'pasek_rtv', 'choinka', 'domki'];
 
 // Cięcie domu płaszczyzną: pozycja próbkowana wewnątrz trójkąta, inaczej wygładzanie zostawia na krawędziach pojedyncze piksele
 for (const k of ['clipping_planes_pars_vertex', 'clipping_planes_pars_fragment'])
@@ -295,8 +298,10 @@ export function createScene(container, opts) {
   const bathroom = furnishBathroom({ root, mat, wallHeight, ambient, floor: rooms.get('lazienka').material });
   const vestibule = furnishVestibule({ root, mat, wallHeight, ambient, floor: rooms.get('wiatrolap').material });
   const wardrobe = furnishWardrobe({ root, mat, wallHeight, ambient, floor: rooms.get('garderoba').material });
+  const livingRoom = furnishLivingRoom({ root, mat, wallHeight, ambient, floors: ['salon', 'jadalnia', 'kuchnia', 'przedpokoj'].map(id => rooms.get(id).material) });   // jedna podłoga: przysłona wspólna, bez widocznej granicy
   layPorch(mesh, wash);
-  const refreshShadows = () => { wc.refreshShadows(); bedroom.refreshShadows(); northRoom.refreshShadows(); southRoom.refreshShadows(); bathroom.refreshShadows(); vestibule.refreshShadows(); wardrobe.refreshShadows(); };
+  const sconces = hangSconces(root, wash);
+  const refreshShadows = () => { wc.refreshShadows(); bedroom.refreshShadows(); northRoom.refreshShadows(); southRoom.refreshShadows(); bathroom.refreshShadows(); vestibule.refreshShadows(); wardrobe.refreshShadows(); livingRoom.refreshShadows(); };
 
   function label(text, x, y) {
     const cv = document.createElement('canvas'), g = cv.getContext('2d');
@@ -693,6 +698,7 @@ export function createScene(container, opts) {
   // --- zbliżenie na jedno pomieszczenie ---
   // Najpierw cały dom, na to ciemna zasłona, a na wierzch samo pomieszczenie wycięte z domu (bez ścian od strony widza).
   let zoom = null, blend = 0, tween = 0;      // zoom = { id, rect, walls }, blend = siła przyciemnienia 0..1
+  scene.traverse(o => { if (o.isLight) o.layers.enable(1); });
   const cuts = [[1, 0], [0, 1], [-1, 0], [0, -1]].map(([x, z]) => new THREE.Plane(new V(x, 0, z), 0));
   const veil = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
     transparent: true, depthTest: false, depthWrite: false, uniforms: { a: { value: 0 } },
@@ -701,10 +707,11 @@ export function createScene(container, opts) {
   const veilScene = new THREE.Scene(); veilScene.add(veil);
   // Drzwi, okna, zasłony, farba i obrazki znikają razem ze swoją ścianą. Drobiazgi wiszące na ścianie
   // rozpoznajemy po kształcie: całe w pasie 4 cm od lica i ponad podłogą (keep = to jednak część mebla).
-  const hung = [];
+  const hung = [], pieces = [];                // pieces: wszystkie bryły z gabarytami, do wyszukania mebli zasłaniających widok
   root.updateWorldMatrix(true, true);
   {
     const toRoot = root.matrixWorld.clone().invert(), b = new THREE.Box3();
+    root.traverse(o => { if (o.isMesh && !o.userData.solid) { b.setFromObject(o).applyMatrix4(toRoot); pieces.push({ o, a: [b.min.x, b.min.z], z: [b.min.y, b.max.y], b: [b.max.x, b.max.z] }); } });
     const tag = o => {
       if (o.isMesh && !o.userData.wall && !o.userData.keep) {
         const { min, max } = b.setFromObject(o).applyMatrix4(toRoot), id = min.y > 20 && roomAt((min.x + max.x) / 2, (min.z + max.z) / 2, 20);
@@ -734,6 +741,40 @@ export function createScene(container, opts) {
       p.applyMatrix4(root.matrixWorld);
     });
   };
+  // Wysokie meble stojące przy ścianie od strony widza (z tym, co na nich i w nich) rysujemy półprzejrzyście
+  const HUG = 66, DEEP = 96, blockers = new Map();      // głębokość mebla od ściany: zwykły, narożny lub stojący bokiem
+  const findBlockers = (id, side) => {
+    const key = id + side, { rect, walls } = roomBox(id), k = side % 2;
+    if (blockers.has(key)) return blockers.get(key);
+    const reach = p => side < 2 ? p.b[k] - rect[side] : rect[side] - p.a[k], gap = p => side < 2 ? p.a[k] - rect[side] : rect[side] - p.b[k];
+    const mid = (p, i) => (p.a[i] + p.b[i]) / 2, shared = (p, q, i) => Math.min(p.b[i], q.b[i]) - Math.max(p.a[i], q.a[i]);
+    const row = walls[side] ? pieces.filter(p => p.z[1] > 4 && p.z[0] < 215 && reach(p) > 0 && reach(p) <= DEEP && [0, 1].every(i => mid(p, i) > rect[i] && mid(p, i) < rect[i + 2])) : [];
+    // wysokie bryły dotykające ściany, potem wszystko, co stoi w ich obrysie albo pod nimi
+    const found = new Set(row.filter(p => p.z[1] > 90 && p.z[0] < 150 && (reach(p) <= HUG || gap(p) < 8)));
+    for (let grown = true; grown;) {
+      grown = false;
+      for (const p of row) {
+        if (found.has(p)) continue;
+        const joins = q => [0, 1].every(i => mid(p, i) > q.a[i] - 3 && mid(p, i) < q.b[i] + 3)
+          || (reach(p) <= HUG && [0, 1].every(i => shared(p, q, i) > Math.min(1, (p.b[i] - p.a[i]) / 2)));
+        if ([...found].some(joins)) { found.add(p); grown = true; }
+      }
+    }
+    const list = [...found].map(p => p.o);
+    blockers.set(key, list);
+    return list;
+  };
+  const ghosts = () => new Set(zoom.near.flatMap((near, i) => near ? findBlockers(zoom.id, i) : []));
+  const drawGhosts = list => {
+    const saved = [...new Set([...list].flatMap(o => o.material))].map(m => [m, { blending: m.blending, blendSrc: m.blendSrc, blendDst: m.blendDst, blendSrcAlpha: m.blendSrcAlpha, blendDstAlpha: m.blendDstAlpha, blendAlpha: m.blendAlpha, colorWrite: m.colorWrite, depthWrite: m.depthWrite }]);
+    camera.layers.set(1);
+    for (const [m] of saved) Object.assign(m, { colorWrite: false, depthWrite: true });
+    renderer.render(scene, camera);           // sama głębia, żeby przez mebel nie było widać jego własnego wnętrza
+    for (const [m, s] of saved) Object.assign(m, { colorWrite: s.colorWrite, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.ConstantAlphaFactor, blendDst: THREE.OneMinusConstantAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, blendAlpha: 0.3 });
+    renderer.render(scene, camera);
+    for (const [m, s] of saved) Object.assign(m, s);
+    camera.layers.set(0);
+  };
   const draw = () => {
     renderer.render(scene, camera);
     if (!zoom || !blend) return;
@@ -754,7 +795,11 @@ export function createScene(container, opts) {
       cap.position.set(i % 2 ? along : across, wallHeight / 2, i % 2 ? across : along);
       cap.visible = true;
     }
+    const ghost = ghosts();
+    ghost.forEach(o => o.layers.set(1));
     renderer.render(scene, camera);
+    if (ghost.size) drawGhosts(ghost);
+    ghost.forEach(o => o.layers.set(0));
     for (const o of gone) o.visible = true;
     renderer.clippingPlanes = [];
     renderer.render(capScene, camera);
@@ -877,8 +922,10 @@ export function createScene(container, opts) {
     ray.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2), camera);
     if (tween) return;
     if (zoom) aimCuts();                      // w zbliżeniu reaguje tylko to, co należy do pomieszczenia
-    const cutAway = o => { for (; o; o = o.parent) if (nearWall(o)) return true; return false; };
-    const hit = ray.intersectObjects(root.children, true).find(x => !x.object.isSprite && x.object.visible
+    const ghost = zoom ? ghosts() : null;     // dotyk przechodzi przez półprzejrzyste meble
+    const cutAway = o => { if (ghost.has(o)) return true; for (; o; o = o.parent) if (nearWall(o)) return true; return false; };
+    const shownAll = o => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
+    const hit = ray.intersectObjects(root.children, true).find(x => !x.object.isSprite && shownAll(x.object)
       && (!zoom || (cuts.every(p => p.distanceToPoint(x.point) >= 0) && !cutAway(x.object))));
     // widok całego domu: dotknięcie przybliża pomieszczenie, przytrzymanie działa tak jak dotknięcie w zbliżeniu
     if (hit && onZoom && !outside && !zoom && e.timeStamp - since < 500) {
@@ -917,15 +964,16 @@ export function createScene(container, opts) {
       m.emissiveMap = m.map;
       const power = on ? 0.25 + 0.55 * brightness : 0;
       // te pomieszczenia mają prawdziwe źródła światła; tu zostaje tylko lekkie odbicie od podłogi
-      m.emissiveIntensity = power * (['wc', 'garderoba', 'sypialnia', 'pokoj_pn', 'pokoj_pd', 'lazienka', 'wiatrolap'].includes(id) ? 0.08 : 1);
-      const lamp = { wc: wc.setPlafon, lazienka: bathroom.setCeiling, wiatrolap: vestibule.setCeiling, garderoba: wardrobe.setCeiling, pokoj_pd: southRoom.setCeiling, pokoj_pn: northRoom.setCeiling }[id];
+      m.emissiveIntensity = power * (['wc', 'garderoba', 'salon', 'sypialnia', 'pokoj_pn', 'pokoj_pd', 'lazienka', 'wiatrolap'].includes(id) ? 0.08 : 1);
+      const lamp = { wc: wc.setPlafon, lazienka: bathroom.setCeiling, wiatrolap: vestibule.setCeiling, garderoba: wardrobe.setCeiling, salon: livingRoom.setCeiling, pokoj_pd: southRoom.setCeiling, pokoj_pn: northRoom.setCeiling }[id];
       if (lamp) remember(id, 'sufit', () => lamp(on, rgb, brightness));
       render();
     },
     // rgb = null: tryb wielobarwny
     setLamp(id, on, rgb, brightness) {
       const lamp = { lustro_wc: wc.setLamp, panele_pn: northRoom.setTiles, pasek_pd: southRoom.setStrip }[id] ?? (BEDROOM_LAMPS.includes(id) && ((...a) => bedroom.setLamp(id, ...a)));
-      if (id === 'pasek_pd') { lamp(on, rgb, brightness); remember('pokoj_pd', id, southRoom.adapt); }     // ponowne ustawienie skasowałoby kolory na żywo
+      if (LIVING.includes(id)) livingRoom.setLamp(id, on, rgb, brightness);
+      else if (id === 'pasek_pd') { lamp(on, rgb, brightness); remember('pokoj_pd', id, southRoom.adapt); }     // ponowne ustawienie skasowałoby kolory na żywo
       else if (lamp) remember(LAMP_ROOM[id], id, () => lamp(on, rgb, brightness));
       render();
     },
@@ -934,10 +982,17 @@ export function createScene(container, opts) {
     /** Zbliżenie na pomieszczenie; null = powrót do całego domu. */
     zoomTo(id) { if (!outside) flyTo(id); },
     setNight(on) { if (on !== night) { night = on; daylight(); render(); } },
-    setOutdoor(id, on, rgb, brightness) { exterior.set(id, on, rgb, brightness); render(); },
-    // rzeczywiste kolory kolejnych diod paska: 'led_front' (podbitka) albo 'pasek_pd'
-    setLeds(id, colors) { (id === 'pasek_pd' ? southRoom : exterior).setLeds(colors); render(); },
-    setSeason(on) { exterior.setSeason(on); render(); },
+    setOutdoor(id, on, rgb, brightness) { (SCONCES.some(s => s.id === id) ? sconces : exterior).set(id, on, rgb, brightness); render(); },
+    // rzeczywiste kolory kolejnych diod paska: 'led_front' (podbitka), 'pasek_pd', 'pasek_salon', 'pasek_rtv'
+    setLeds(id, colors) {
+      if (LIVING.includes(id)) livingRoom.setLeds(id, colors); else (id === 'pasek_pd' ? southRoom : exterior).setLeds(colors);
+      render();
+    },
+    /** Telewizor: app = nazwa aplikacji lub null; ambilight: false, true (za obrazem) albo [r, g, b]. */
+    setTv(app, ambilight) { livingRoom.setTv(app, ambilight); render(); },
+    setAquarium(on, brightness) { livingRoom.setAquarium(on, brightness); render(); },
+    setTime(date) { livingRoom.setTime(date); render(); },
+    setSeason(on) { exterior.setSeason(on); livingRoom.setSeason(on); render(); },
     dispose() { observer.disconnect(); cancelAnimationFrame(pending); cancelAnimationFrame(pendingLight); cancelAnimationFrame(tween); controls.dispose(); renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove(); },
   };
 }

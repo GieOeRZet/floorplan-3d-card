@@ -4,11 +4,14 @@ import { OPENINGS, SHUTTERS, openingValue, shutterClosed, lampColor, seasonOn, o
 import { sunPosition, weatherOf } from './daylight.js';
 import { openPictures } from './pictures.js';
 import { watchLeds, parseLeds } from './live.js';
+import { tvApp } from './tv.js';
+import { createPopup, POPUP_CSS } from './popup.js';
 
 const NEUTRAL = [255, 253, 250];
 // żyrandol w sypialni bez własnych encji świeci razem ze światłem pokoju
 const lampEntity = (c, id) => c.lamps?.[id]?.entity ?? (id.startsWith('sypialnia_') ? c.rooms?.sypialnia?.light : undefined);
-const CHIPS = { halogen_rogi: 'Rogi', halogen_srodki: 'Środki', led_front: 'LED front', sople: 'Sople' };
+const CHIPS = { halogen_rogi: 'Rogi', halogen_srodki: 'Środki', led_front: 'LED front', sople: 'Sople', taras: 'Taras', kinkiet_sypialnia: 'Kinkiet', kinkiety_wejscie: 'Wejście' };
+const STRIPS = ['pasek_pd', 'pasek_salon', 'pasek_rtv'];      // paski we wnętrzu z podglądem kolorów na żywo
 
 class Floorplan3dCard extends HTMLElement {
   setConfig(config) {
@@ -55,23 +58,22 @@ class Floorplan3dCard extends HTMLElement {
       .bar button.on{background:#e8b04a;border-color:#e8b04a;color:#1d1a12}
       .bar button[hidden],.room[hidden]{display:none}
       .room{align-self:center;margin-left:6px;pointer-events:none;font:600 17px system-ui,sans-serif;color:#e6ebf2;text-shadow:0 1px 4px #000}
-      .bar .back{font-size:16px;padding:11px 20px;border-radius:22px}
+      .bar .back{font-size:16px;padding:11px 20px;border-radius:22px}${POPUP_CSS}
     </style><ha-card><div class="view"></div><div class="bar"></div></ha-card>`;
     const bar = root.querySelector('.bar');
+    this._popup = createPopup(root.querySelector('ha-card'), {
+      onToggle: entity_id => this._hass?.callService('homeassistant', 'toggle', { entity_id }),
+      onMore: entityId => this._moreInfo(entityId),
+    });
     const button = (text, onclick) => bar.appendChild(Object.assign(document.createElement('button'), { type: 'button', textContent: text, onclick }));
     this._backButton = button('← Powrót', () => this._zoomTo(null));
     this._backButton.className = 'back';
     this._roomTitle = bar.appendChild(Object.assign(document.createElement('div'), { className: 'room' }));
     this._viewButton = button('', () => { this._outside = !this._outside; this._showView(); });
-    this._chips = OUTDOOR.filter(id => c.outdoor?.[id]?.entity).map(id => [id, button(CHIPS[id], () => {
-      const o = c.outdoor[id];
-      this._hass?.callService('homeassistant', outdoorLit(o, this._hass.states) ? 'turn_off' : 'turn_on', { entity_id: o.master || o.entity });
-      // zgaszony segment WLED trzeba zapalić razem z włącznikiem głównym
-      if (o.master && this._hass?.states[o.entity]?.state === 'off') this._hass.callService('homeassistant', 'turn_on', { entity_id: o.entity });
-    })]);
+    this._chips = OUTDOOR.filter(id => c.outdoor?.[id]?.entity).map(id => [id, button(CHIPS[id], () => this._toggle(c.outdoor[id]))]);
     try {
       this._scene = createScene(root.querySelector('.view'), {
-        wallHeight: Math.max(235, c.wall_height ?? DEFAULT_WALL_H),
+        wallHeight: Math.max(245, c.wall_height ?? DEFAULT_WALL_H),
         elevation: c.elevation ?? 70,
         azimuth: c.azimuth ?? 0,
         labels: c.labels ?? true,
@@ -83,12 +85,14 @@ class Floorplan3dCard extends HTMLElement {
         // pokój i lampa: przełącz światło; drzwi/okno/roleta: okno "więcej informacji" encji
         onTap: (kind, id) => {
           const cfg = this._config;
+          if (kind === 'aquarium' && cfg.aquarium) { this._popup.open(cfg.aquarium); return; }
+          if (kind === 'lamp' && cfg.lamps?.[id]?.master) { this._toggle(cfg.lamps[id]); return; }
           const entity = { room: cfg.rooms?.[id]?.light, door: cfg.doors?.[id]?.entity,
             // okno bez własnej encji otwiera swoją roletę (zwinięta jest trudna do trafienia)
-            window: cfg.windows?.[id]?.entity ?? cfg.shutters?.[WINDOWS.find(w => w.sashes.includes(id))?.id]?.entity, shutter: cfg.shutters?.[id]?.entity, lamp: lampEntity(cfg, id) }[kind];
+            window: cfg.windows?.[id]?.entity ?? cfg.shutters?.[WINDOWS.find(w => w.sashes.includes(id))?.id]?.entity, shutter: cfg.shutters?.[id]?.entity, lamp: lampEntity(cfg, id), outdoor: cfg.outdoor?.[id]?.entity, tv: cfg.tv?.entity }[kind];
           if (!entity) return;
-          if (kind === 'room' || kind === 'lamp') this._hass?.callService('homeassistant', 'toggle', { entity_id: entity });
-          else this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: entity }, bubbles: true, composed: true }));
+          if (['room', 'lamp', 'outdoor'].includes(kind)) this._hass?.callService('homeassistant', 'toggle', { entity_id: entity });
+          else this._moreInfo(entity);
         },
       });
     } catch (e) {
@@ -100,7 +104,8 @@ class Floorplan3dCard extends HTMLElement {
       view.textContent = `Nie udało się uruchomić widoku 3D: ${e.message}`;
       return;
     }
-    if (c.daylight) this._clock = setInterval(() => this._syncNature(), 60000);
+    this._scene.setTime(new Date());
+    this._clock = setInterval(() => { this._scene.setTime(new Date()); this._syncNature(); }, 60000);
     this._sync();
     this._showView();
     this._loadPictures(this._scene);
@@ -121,7 +126,16 @@ class Floorplan3dCard extends HTMLElement {
     } catch (e) { console.warn('floorplan-3d-card: nie wczytano obrazów', e); }
   }
 
+  _moreInfo(entityId) { this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId }, bubbles: true, composed: true })); }
+
+  // światło z osobnym włącznikiem głównym; zgaszony segment WLED trzeba zapalić razem z nim
+  _toggle(o) {
+    this._hass?.callService('homeassistant', outdoorLit(o, this._hass.states) ? 'turn_off' : 'turn_on', { entity_id: o.master || o.entity });
+    if (o.master && this._hass?.states[o.entity]?.state === 'off') this._hass.callService('homeassistant', 'turn_on', { entity_id: o.entity });
+  }
+
   _zoomTo(id) {
+    this._popup.hide();
     this._zoom = id;
     this._scene.zoomTo(id);
     this._showView();
@@ -140,10 +154,10 @@ class Floorplan3dCard extends HTMLElement {
   // Podgląd LED na żywo: tylko paski, które widać w bieżącym widoku i które świecą
   _syncLive() {
     const c = this._config, states = this._hass?.states || {};
-    const led = c.outdoor?.led_front, strip = c.lamps?.pasek_pd;
+    const led = c.outdoor?.led_front;
     const entry = o => states[o.live]?.attributes?.entry_id;
     this._watch('led_front', this._outside && outdoorLit(led, states) ? entry(led) : undefined, 30);
-    this._watch('pasek_pd', !this._outside && strip && states[strip.entity]?.state === 'on' ? entry(strip) : undefined);
+    for (const id of STRIPS) this._watch(id, !this._outside && outdoorLit(c.lamps?.[id], states) ? entry(c.lamps[id]) : undefined);
   }
 
   _watch(id, entryId, count) {
@@ -171,9 +185,9 @@ class Floorplan3dCard extends HTMLElement {
   }
 
   _plainLamp(id) {
-    const c = this._config, s = this._hass?.states[lampEntity(c, id)];
+    const c = this._config, s = this._hass?.states[lampEntity(c, id)], master = c.lamps?.[id]?.master;
     const color = id === 'lustro_wc' ? lampColor(s) : s?.attributes?.rgb_color ?? c.lamps?.[id]?.color ?? NEUTRAL;
-    this._scene.setLamp(id, s?.state === 'on', color, (s?.attributes?.brightness ?? 255) / 255);
+    this._scene.setLamp(id, s?.state === 'on' && (!master || this._hass.states[master]?.state === 'on'), color, (s?.attributes?.brightness ?? 255) / 255);
   }
 
   // Słońce: współrzędne domu z Home Assistanta (hass.config) i bieżący czas; pogoda z encji
@@ -194,11 +208,12 @@ class Floorplan3dCard extends HTMLElement {
   _sync() {
     if (!this._scene) return;
     this._syncNature();
+    this._popup.update(this._hass);
     const c = this._config, states = this._hass?.states || {};
     // odświeżaj tylko, gdy zmieniła się któraś z naszych encji
     const ids = [...Object.values(c.rooms || {}).map(r => r.light),
       ...['doors', 'windows', 'shutters', 'lamps', 'outdoor'].flatMap(k => Object.values(c[k] || {}).flatMap(x => [x.entity, x.master, x.live])),
-      c.outdoor?.sople?.season, c.night?.entity];
+      c.outdoor?.sople?.season, c.night?.entity, c.tv?.entity, c.tv?.ambilight, c.aquarium?.light];
     const last = ids.map(id => states[id]);
     if (this._last && last.every((s, i) => s === this._last[i])) return;
     this._last = last;
@@ -208,7 +223,11 @@ class Floorplan3dCard extends HTMLElement {
       this._scene.setRoomLight(id, s?.state === 'on', s?.attributes?.rgb_color ?? color, (s?.attributes?.brightness ?? 255) / 255);
     }
     // pasek z podglądem na żywo ma już swoje kolory; po zgaszeniu wraca do stanu encji
-    for (const id of LAMPS) if (!this._live[id]?.leds || states[lampEntity(c, id)]?.state !== 'on') this._plainLamp(id);
+    for (const id of LAMPS) if (!this._live[id]?.leds || !outdoorLit(c.lamps[id], states)) this._plainLamp(id);
+    const amb = states[c.tv?.ambilight], fixed = amb?.attributes?.rgb_color, tank = states[c.aquarium?.light];
+    // stały kolor tylko w trybie ręcznym; za obrazem telewizor nie podaje kolorów, więc bierzemy je z planszy na ekranie
+    this._scene.setTv(tvApp(states[c.tv?.entity]), amb?.state === 'on' && (fixed && /manual|custom_color/i.test(amb.attributes.effect || '') ? [...fixed] : true));
+    this._scene.setAquarium(tank?.state === 'on', (tank?.attributes?.brightness ?? 255) / 255);
     const outdoorOn = OUTDOOR.map(id => {
       const s = states[c.outdoor?.[id]?.entity], on = outdoorLit(c.outdoor?.[id], states);
       if (id === 'led_front') { if (!on || !this._live.led_front?.leds) this._plainLeds(); }

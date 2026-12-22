@@ -34,6 +34,15 @@ lamps:                 # dodatkowe lampy; efekt = pierścień wielobarwny, bez e
   sypialnia_1: { entity: light.sypialnia_pojedyncze }  # i trzeci osobno; bez encji świecą razem ze światłem pokoju
   panele_pn: { entity: light.panele_led }              # panele LED na ścianie pokoju północnego
   pasek_pd: { entity: light.pasek_naroznik, live: sensor.wlvp_pasek }   # pionowy pasek LED w narożniku pokoju południowego, pierwsza dioda na dole; live jak w led_front
+  pasek_salon: { entity: light.pasek_salon, live: sensor.wlvp_salon }   # pionowy pasek w narożniku salonu, pierwsza dioda na dole
+  pasek_rtv: { entity: light.pasek_rtv, master: light.pasek_rtv_main, live: sensor.wlvp_rtv }   # pod szafką RTV, pierwsza dioda z lewej
+  choinka: { entity: light.choinka }     # choinka i domki stoją tylko w sezonie (outdoor.sople.season)
+  domki: { entity: switch.domki }
+tv: { entity: media_player.tv, ambilight: light.tv_ambilight }          # plansza uruchomionej aplikacji i poświata na ścianie
+aquarium:              # dotknięcie akwarium otwiera okienko z tą listą
+  light: light.akwarium
+  title: Akwarium
+  entities: [sensor.temperatura_wody, { entity: light.akwarium, name: Oświetlenie }]
 pictures_key: "..."    # klucz, gdy plik jest zaszyfrowany (tools/pack-pictures.mjs)
 room_zoom: true        # dotknięcie pomieszczenia przybliża je; false = od razu przełącza światło
 pictures: /local/obrazy.json   # prywatne obrazy w pokoju południowym: { "plakat_1": "data:image/webp;base64,...", ... }
@@ -47,13 +56,18 @@ outdoor:               # oświetlenie podbitki (widok z zewnątrz)
     master: light.led_front_main       # włącznik główny WLED, jeśli jest osobną encją
     live: sensor.wlvp_led_front        # integracja WLED Live View Proxy: prawdziwe kolory każdej diody
   sople: { entity: switch.sople, season: input_boolean.swieta }   # season: czy w ogóle są, entity: czy świecą
+  taras: { entity: light.taras }         # kinkiety przy oknie tarasu; tak samo kinkiet_sypialnia i kinkiety_wejscie
 daylight:              # prawdziwe słońce, pogoda i pora dnia; bez tej sekcji wnętrze jest zawsze równo oświetlone
   orientation: 180     # azymut (stopnie), w który patrzy górna krawędź rzutu (ta z tarasem): 0 = północ, 180 = południe
   weather: weather.dom # zachmurzenie i deszcz; opcjonalnie
 night: { entity: sun.sun }   # zmrok; bez encji - gdy świeci cokolwiek na zewnątrz
 ```
 
-Zbliżenie: dotknij pomieszczenie, a kamera do niego podleci, reszta domu się przyciemni i zniknie ściana od strony widza. Obracaj i przybliżaj dowolnie; dotknięcia działają wtedy na światła, drzwi, okna i rolety tego pomieszczenia. `← Powrót` wraca do całego domu. Przytrzymanie w widoku całego domu przełącza światło bez zbliżania.
+Zbliżenie: dotknij pomieszczenie, a kamera do niego podleci, reszta domu się przyciemni i zniknie ściana od strony widza. Obracaj i przybliżaj dowolnie; dotknięcia działają wtedy na światła, drzwi, okna i rolety tego pomieszczenia. `← Powrót` wraca do całego domu. Przytrzymanie w widoku całego domu przełącza światło bez zbliżania. Wysokie meble stojące przy ścianie od strony widza robią się półprzejrzyste, a dotyk przez nie przechodzi.
+
+Telewizor pokazuje planszę rozpoznanej aplikacji (`app_name`, a gdy jej brak - `source`). Home Assistant nie podaje bieżących kolorów Ambilight, więc poświata bierze je z planszy, a w trybie ręcznym ze stałego koloru lampy.
+
+Okienko akwarium: `light` i `input_boolean` przełączają się od razu; `switch`, `climate` i `sensor` pokazują stan, a dotknięcie otwiera okno encji, żeby przypadkiem nie wyłączyć filtra ani grzałki.
 
 Światło dzienne: położenie słońca karta liczy co minutę ze współrzędnych domu zapisanych w Home Assistant (nigdzie indziej nie trafiają). Promienie wpadają przez prawdziwe otwory okien, a okap dachu zasłania wysokie słońce. Światło rozproszone rozchodzi się od okien po pokojach i przez uchylone drzwi; opuszczona roleta je odcina, częściowo opuszczona przepuszcza część. W nocy zostaje czytelny, chłodny półmrok.
 
@@ -65,7 +79,7 @@ Obrazy (`pictures`): `plakat_1 plakat_2 plakat_3 obraz szalik koszulka`; bez pli
 Bez `live` pasek LED ma jeden kolor i jasność z encji. Bez `season` sopli nie ma.
 Bez encji: drzwi uchylone, okna zamknięte, rolety podniesione. Drzwi z czujnikiem są zamknięte, a uchylają się, gdy czujnik zgłasza otwarcie. Dotknięcie drzwi, okna lub rolety otwiera okno encji; okno bez własnej encji otwiera swoją roletę. Lampy umeblowanych pomieszczeń rzucają prawdziwe światło z cieniami, więc przez uchylone drzwi wpada ono do sąsiednich.
 
-Wykończenie: okna i rolety złoty dąb, drzwi wewnętrzne dąb arctic, wejściowe antracyt. Taras: PSK, uchylne lewe skrzydło. Umeblowane są: sypialnia (`src/bedroom.js`), oba pokoje (`src/north-room.js`, `src/south-room.js`), łazienka (`src/bathroom.js`), wiatrołap (`src/vestibule.js`), garderoba (`src/wardrobe.js`) i WC (`src/wc.js`, `src/wc-decor.js`); wspólne klocki są w `src/room-kit.js`. Lampy sufitowe świecą razem ze światłem pokoju.
+Wykończenie: okna i rolety złoty dąb, drzwi wewnętrzne dąb arctic, wejściowe antracyt. Taras: PSK, uchylne lewe skrzydło. Umeblowane są: sypialnia (`src/bedroom.js`), oba pokoje (`src/north-room.js`, `src/south-room.js`), łazienka (`src/bathroom.js`), wiatrołap (`src/vestibule.js`), garderoba (`src/wardrobe.js`), salon (`src/living-room.js`) i WC (`src/wc.js`, `src/wc-decor.js`); wspólne klocki są w `src/room-kit.js`. Lampy sufitowe świecą razem ze światłem pokoju.
 Przedpokój, salon, jadalnia, kuchnia (jedna ciągła podłoga): gres drewnopodobny 20 x 120 cm, wzdłuż osi taras-kuchnia, przesunięcie 1/3 na przemian.
 Sypialnia z garderobą i oba pokoje: panele w tym samym układzie (wymiar deski przyjęty 20 x 120 cm).
 Wiatrołap ze spiżarnią: biały gres "marmur" 60 x 60 cm; kotłownia: gres "beton" 60 x 60 cm; WC: gładki biały 60 x 60 cm, łazienka: jasny gres 60 x 60 cm i ściany w płytkach 30 x 90 cm; WC: ściany w płytkach 25 x 75 cm; wszystkie fuga na fugę.
