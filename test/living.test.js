@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { tvApp, screenOf } from '../src/tv.js';
 import { blurLeds } from '../src/glow.js';
-import { LIVING_ROOM, SCONCES, WINDOWS, ROOF, GROUND_Z, PORCH, TERRACE, TERRACE_ROWS, DEFAULT_WALL_H, DOOR_H, CHIMNEY, BOILER_ROOM } from '../src/plan.js';
+import { LIVING_ROOM, SCONCES, WINDOWS, ROOF, GROUND_Z, PLINTH_Z, PORCH, TERRACE, TERRACE_ROWS, DEFAULT_WALL_H, DOOR_H, CHIMNEY, BOILER_ROOM } from '../src/plan.js';
 
 test('telewizor: wyłączony, aplikacja, źródło', () => {
   assert.equal(tvApp(undefined), null);
@@ -42,6 +42,7 @@ test('wysokości: zero = podłoga, podbitka 260 cm, cokół 28 cm = dwie deski p
   assert.deepEqual(PORCH.levels.map(l => l[2] - l[3]), [14, 14]);
   assert.equal(PORCH.levels[0][2], 0);
   assert.equal(TERRACE.top - GROUND_Z, 14);
+  assert.equal(PLINTH_Z, TERRACE.top);
 });
 
 test('taras: 4 m szerokości, okno na środku, całe deski 14 cm z odstępem 5 mm', () => {

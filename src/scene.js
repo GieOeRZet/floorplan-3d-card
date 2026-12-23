@@ -81,7 +81,7 @@ export function createScene(container, opts) {
       if (tag === 'deck') c.set(dir[2] > 0 ? 0xa9a49b : 0x8c877f);
       else if (dir[2] > 0 && zMax === wallHeight) c.set(0x3d434c);
       else if (zMax === 0 && dir[2] > 0) c.set(0x8f7a63);                  // progi
-      else if (zMax <= 0) c.set(0x9a948a);
+      else if (tag === 'plinth') c.set(0x9a948a);
       else c.set(0xf1eee8);
       const q = [pts[0], pts[3], pts[2], pts[1]];          // odwrócenie nawinięcia do układu three
       for (const i of [0, 1, 2, 0, 2, 3]) {
