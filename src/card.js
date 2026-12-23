@@ -99,8 +99,6 @@ class Floorplan3dCard extends HTMLElement {
         wallHeight: Math.max(DEFAULT_WALL_H, c.wall_height ?? DEFAULT_WALL_H),
         elevation: c.elevation ?? 70,
         azimuth: c.azimuth ?? 0,
-        labels: c.labels ?? true,
-        names: Object.fromEntries(Object.entries(c.rooms || {}).map(([id, r]) => [id, r.name])),
         mirror: c.mirror ?? false,
         orientation: c.daylight?.orientation,
         interactive: c.interactive ?? true,

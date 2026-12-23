@@ -57,13 +57,13 @@ export const SLIDING_PANTRY = { id: 'spizarnia', x: 800, y0: 726, y1: 804, trave
 
 // Okna: otwór w planie, parapet (z0), nadproże (z1), głębokość osi ramy od elewacji (depth).
 // sashes: skrzydła od lewej do prawej PATRZĄC NA RZUT (dla ścian E/W: od góry rzutu w dół).
-// outer: strona elewacji (n/s/e/w). Każde skrzydło można uchylić; każde okno ma roletę zewnętrzną.
+// null = pole stałe, bez klamki. outer: strona elewacji (n/s/e/w). Każde okno ma roletę zewnętrzną i parapet zewnętrzny (sill: false = próg przy tarasie).
 export const WINDOWS = [
   { id: 'sypialnia', rect: [297, 0, 437, 32],        z0: 0,   z1: 230, outer: 'n', depth: 19, sashes: ['sypialnia_l', 'sypialnia_p'] },
   { id: 'pokoj_pn',  rect: [637, 0, 777, 32],        z0: 90,  z1: 230, outer: 'n', depth: 19, sashes: ['pokoj_pn_l', 'pokoj_pn_p'] },
   // taras: PSK - lewe skrzydło uchylne, prawe stałe (null)
-  { id: 'salon',     rect: [946, 0, 1215, 32],       z0: 0,   z1: 230, outer: 'n', depth: 16, sashes: ['salon', null], psk: true },
-  { id: 'jadalnia', rect: [1284, 426.5, 1316, 517], z0: 0,   z1: 230, outer: 'e', depth: 19, sashes: ['jadalnia'] },
+  { id: 'salon',     rect: [946, 0, 1215, 32],       z0: 0,   z1: 230, outer: 'n', depth: 16, sashes: ['salon', null], psk: true, sill: false },
+  { id: 'jadalnia', rect: [1284, 426.5, 1316, 517], z0: 0,   z1: 230, outer: 'e', depth: 19, sashes: [null] },
   { id: 'lazienka',  rect: [0, 301, 32, 421],        z0: 160, z1: 230, outer: 'w', depth: 19, sashes: ['lazienka'] },
   { id: 'pokoj_pd',  rect: [121.5, 912, 261.5, 944], z0: 90,  z1: 230, outer: 's', depth: 19, sashes: ['pokoj_pd_l', 'pokoj_pd_p'] },
   { id: 'kotlownia', rect: [452.5, 862, 542.5, 894], z0: 90,  z1: 210, outer: 's', depth: 19, sashes: ['kotlownia'] },
@@ -289,6 +289,7 @@ export const BOILER_ROOM = {
   tank: { x: 397, y: 650, r: 33.5, h: 110 },
   blue: { x: 380, y: 598, r: 16, z: [151, 188] },                         // naczynie przeponowe c.w.u. za bojlerem
   grey: { x: 584, y: 636, r: 18, h: 52 },                                 // naczynie przeponowe CO przy kominie
+  cart: { rect: [585.3, 580.4, 604.3, 616], h: 80, levels: [7, 27.5, 49, 71] },          // regalik na kółkach z workami, wsunięty między komin a ścianę
   racks: { x: [363.5, 393.5], y: [[706, 766], [766, 826]], h: 130 },
   // listwy magnetyczne w dwóch prostych rzędach: [wysokość, od y (na północ), długości odcinków]
   strips: [[207, 839.5, [47, 20, 30, 30, 20]], [180, 839.5, [47, 20, 30, 30, 20]]],
@@ -418,11 +419,11 @@ export const ICICLES = (() => {
   return out;
 })();
 
-// Kinkiety: 30 cm od krawędzi okna lub drzwi, najwyższy punkt lampy równo z górną krawędzią okien; dir: -1 = patrzy na północ rzutu, 1 = na południe
+// Kinkiety: 30 cm od krawędzi okna lub drzwi, najwyższy punkt lampy równo z górną krawędzią okien, a przy wejściu - drzwi; dir: -1 = patrzy na północ rzutu, 1 = na południe
 export const SCONCES = [
   { id: 'taras', x: 916, y: 0, dir: -1, top: 230 }, { id: 'taras', x: 1245, y: 0, dir: -1, top: 230 },
   { id: 'kinkiet_sypialnia', x: 267, y: 0, dir: -1, top: 230 },
-  { id: 'kinkiety_wejscie', x: 668.5, y: 894, dir: 1, top: 230 }, { id: 'kinkiety_wejscie', x: 828, y: 894, dir: 1, top: 230 },
+  { id: 'kinkiety_wejscie', x: 668.5, y: 894, dir: 1, top: DOOR_H }, { id: 'kinkiety_wejscie', x: 828, y: 894, dir: 1, top: DOOR_H },
 ];
 
 export const OUTDOOR = ['halogen_rogi', 'halogen_srodki', 'led_front', 'sople', 'taras', 'kinkiet_sypialnia', 'kinkiety_wejscie'];

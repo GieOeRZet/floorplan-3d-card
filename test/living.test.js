@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { tvApp, screenOf } from '../src/tv.js';
 import { blurLeds } from '../src/glow.js';
-import { LIVING_ROOM, SCONCES, WINDOWS, ROOF, GROUND_Z, PORCH, TERRACE, TERRACE_ROWS, DEFAULT_WALL_H } from '../src/plan.js';
+import { LIVING_ROOM, SCONCES, WINDOWS, ROOF, GROUND_Z, PORCH, TERRACE, TERRACE_ROWS, DEFAULT_WALL_H, DOOR_H, CHIMNEY, BOILER_ROOM } from '../src/plan.js';
 
 test('telewizor: wyłączony, aplikacja, źródło', () => {
   assert.equal(tvApp(undefined), null);
@@ -29,10 +29,10 @@ test('poświata: pierwsza dioda świeci na początku paska, równy pasek daje r�
   assert.ok(flat[4][0] > 0.95 && flat[4].every(v => v === flat[4][0]));
 });
 
-test('kinkiety: 30 cm od okna tarasu, góra lampy równo z górą okna, całość pod podbitką', () => {
+test('kinkiety: 30 cm od okna tarasu, góra lampy równo z górą okna (przy wejściu - drzwi), całość pod podbitką', () => {
   const w = WINDOWS.find(q => q.id === 'salon'), xs = SCONCES.filter(s => s.id === 'taras').map(s => s.x);
   assert.deepEqual(xs, [w.rect[0] - 30, w.rect[2] + 30]);
-  for (const s of SCONCES) { assert.equal(s.top, w.z1); assert.ok(s.top < ROOF.soffit); }
+  for (const s of SCONCES) { assert.equal(s.top, s.id === 'kinkiety_wejscie' ? DOOR_H : w.z1); assert.ok(s.top < ROOF.soffit); }
 });
 
 test('wysokości: zero = podłoga, podbitka 260 cm, cokół 28 cm = dwie deski po 14 cm', () => {
@@ -61,4 +61,10 @@ test('stolik 80 x 80 na środku dywanu 100 cm, po 20 cm od obu ramion sofy', () 
   assert.deepEqual([table.x, table.y], [rug.x, rug.y]);
   assert.equal(sofa.x1 - sofa.d - (table.x + 40), 20);
   assert.equal(table.y - 40 - (sofa.y0 + sofa.d), 20);
+});
+
+test('regalik z workami mieści się między kominem a ścianą i ma 80 cm', () => {
+  const { rect: [x0, y0, x1, y1], h, levels } = BOILER_ROOM.cart, [rx0, ry0, rx1] = BOILER_ROOM.room ?? [361.5, 579, 607.5], v = BOILER_ROOM.grey;
+  assert.ok(x0 > CHIMNEY[2] && x1 < rx1 && y0 > ry0); assert.equal(h, 80); assert.equal(levels.at(-1) + 9, h);
+  assert.ok(Math.hypot(Math.max(x0 - v.x, 0), Math.max(v.y - y1, 0)) > v.r);      // nie wchodzi w naczynie
 });

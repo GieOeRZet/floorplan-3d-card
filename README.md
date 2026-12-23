@@ -14,13 +14,12 @@ type: custom:floorplan-3d-card
 elevation: 70        # kąt widoku z góry (90 = pionowo)
 azimuth: 0           # obrót; 0 = wejście na dole
 wall_height: 260     # cm
-labels: true
 mirror: false        # true, jeśli dom zbudowano w odbiciu lustrzanym
 rooms:
   salon:     { light: light.salon }
   kotlownia: { light: light.kotlownia }
   wc:        { light: light.wc, color: [255, 253, 250] }   # barwa, gdy encja jej nie podaje; domyślnie biały neutralny
-  pokoj_pn:  { name: Mój pokój }     # własna nazwa na etykiecie
+  pokoj_pn:  { name: Mój pokój }     # własna nazwa (przy przybliżeniu, w menu i alarmach)
 doors:                 # otwarte = uchylone 15°
   wejsciowe: { entity: binary_sensor.drzwi_wejsciowe }
 windows:               # otwarte = uchył skrzydła
@@ -65,7 +64,7 @@ ventilation:           # okienko rekuperatora; każde pole poza modes to encja, 
   outdoor: sensor.czerpnia                 # tak samo supply (nawiew), extract (wywiew), exhaust (wyrzutnia)
   supply_flow: sensor.nawiew_m3h           # tak samo extract_flow, supply_speed, extract_speed
   recovered: sensor.odzyskana_moc          # oraz efficiency, consumption, running, bypass_open, frost
-temperatures:          # przycisk "Temperatury": kolor podłogi i liczba przy nazwie; wpis bez kropki = ten sam kolor co w innym pokoju
+temperatures:          # przycisk "Temperatury": kolor podłogi i liczba stopni; wpis bez kropki = ten sam kolor co w innym pokoju
   salon: sensor.salon_temp        # czujnik albo termostat
   kuchnia: salon
 boiler:                # kotłownia: płomień w palniku, temperatura na sterowniku kotła i na bojlerze
@@ -133,7 +132,7 @@ Noc i pogoda: księżyc świeci z prawdziwego miejsca na niebie, mocniej przy pe
 
 Pomieszczenia: `garderoba lazienka sypialnia pokoj_pn salon jadalnia kuchnia przedpokoj pokoj_pd kotlownia wiatrolap wc spizarnia`.
 Drzwi: `wejsciowe kotlownia wiatrolap wc pokoj_pd sypialnia pokoj_pn garderoba lazienka spizarnia`.
-Okna (skrzydła): `sypialnia_l sypialnia_p pokoj_pn_l pokoj_pn_p salon jadalnia lazienka pokoj_pd_l pokoj_pd_p kotlownia kuchnia_l kuchnia_p`.
+Okna (skrzydła): `sypialnia_l sypialnia_p pokoj_pn_l pokoj_pn_p salon lazienka pokoj_pd_l pokoj_pd_p kotlownia kuchnia_l kuchnia_p`.
 Rolety: `sypialnia pokoj_pn salon jadalnia lazienka pokoj_pd kotlownia kuchnia`.
 Obrazy (`pictures`): `plakat_1 plakat_2 plakat_3 obraz szalik koszulka`; bez pliku w ich miejscu są gładkie pola, a szalika i koszulki nie ma.
 Bez `live` pasek LED ma jeden kolor i jasność z encji. Bez `season` sopli nie ma.

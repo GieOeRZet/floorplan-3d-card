@@ -5,6 +5,7 @@ import { ConvexGeometry } from 'three/addons/geometries/ConvexGeometry.js';
 import { BOILER_ROOM as R, CHIMNEY } from './plan.js';
 import { canvas, createKit } from './room-kit.js';
 import { hangTools } from './tools.js';
+import { placeBagCart } from './bag-cart.js';
 import { createLocalLamp } from './local-lamp.js';
 
 export function furnishBoilerRoom({ root, mat: shared, wallHeight, floor }) {
@@ -173,6 +174,8 @@ export function furnishBoilerRoom({ root, mat: shared, wallHeight, floor }) {
     vessel(x, y, r, 5, h, grey);
     cyl(r + 0.3, r + 0.3, 1.2, grey, x, 5 + (h - 5) * 0.5, y); cyl(1.4, 1.4, 6, brass, x, h - 0.5, y);
   }
+
+  placeBagCart({ add, mat, cart: R.cart });
 
   // --- regały z tworzywa: cztery półki w sześciokąty na okrągłych słupkach ---
   const levels = [], pvc = mat(0x232427, { roughness: 0.65 });

@@ -12,6 +12,7 @@ import { furnishBoilerRoom } from './boiler-room.js';
 import { furnishLivingRoom } from './living-room.js';
 import { AROUND, isLight, tapOf, createDoubleTap } from './touch.js';
 import { hangSconces } from './sconces.js';
+import { innerSill, outerSill, OUTER_SILL } from './sills.js';
 import { createDaymap } from './daylight-shader.js';
 import { averageLevel, skyOf, spreadDaylight, sunDirection, smooth } from './daylight.js';
 import { layPorch } from './porch.js';
@@ -36,7 +37,7 @@ export async function loadPicture(url) {
 }
 
 export function createScene(container, opts) {
-  const { wallHeight, elevation, azimuth, labels, names = {}, mirror, interactive, onTap, onZoom, onDraw, orientation } = opts;
+  const { wallHeight, elevation, azimuth, mirror, interactive, onTap, onZoom, onDraw, orientation } = opts;
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
@@ -293,7 +294,7 @@ export function createScene(container, opts) {
     m.userData.tap = ['surface', r.id];
     rooms.set(r.id, m);
     if (r.id === 'wc') wcSurfaces.push(m.material);
-    if (labels) { const s = label(names[r.id] || r.name, ...(r.label || [(x0 + x1) / 2, (y0 + y1) / 2])); s.userData.room = r.id; root.add(s); }
+    { const s = label(...(r.label || [(x0 + x1) / 2, (y0 + y1) / 2])); s.userData.room = r.id; root.add(s); }
   }
 
   const bedroom = furnishBedroom({ root, mat, wallHeight, ambient, floor: rooms.get('sypialnia').material });
@@ -310,11 +311,11 @@ export function createScene(container, opts) {
   const sconces = hangSconces(root, wash);
   const refreshShadows = () => { wc.refreshShadows(); bedroom.refreshShadows(); northRoom.refreshShadows(); southRoom.refreshShadows(); bathroom.refreshShadows(); vestibule.refreshShadows(); wardrobe.refreshShadows(); livingRoom.refreshShadows(); };
 
-  function label(text, x, y) {
+  // napis nad pokojem: tylko liczba stopni w mapie temperatur
+  function label(x, y) {
     const s = new THREE.Sprite(new THREE.SpriteMaterial({ depthTest: false }));
     s.position.set(x, wallHeight, y);   // na koronie ścian: etykieta zostaje nad swoim pokojem przy obrocie
-    s.renderOrder = 10; s.userData.name = text;
-    writeLabel(s, text);
+    s.renderOrder = 10; s.visible = false;
     return s;
   }
   function writeLabel(s, text) {
@@ -533,7 +534,7 @@ export function createScene(container, opts) {
 
   // --- okna i rolety ---
   const glass = new THREE.MeshStandardMaterial({ color: 0x9fd4f5, transparent: true, opacity: 0.32, roughness: 0.1, depthWrite: false });
-  const sillMat = mat(0xf2f0ec, { roughness: 0.4 });
+  const sillMat = mat(0xf2f0ec, { roughness: 0.4 }), sillCap = wash.apply(mat(0x9c5a2c, { roughness: 0.55 }));
   // profil ramy z otworami (jedna bryła, bez łączeń w narożnikach)
   const profile = (w, h, rim, depth, holes = [[rim, w - rim]]) => {
     const s = new THREE.Shape();
@@ -607,27 +608,27 @@ export function createScene(container, opts) {
     });
 
     // roleta zewnętrzna: skrzynka, prowadnice, pancerz
-    const boxH = Math.min(17, h * 0.22), boxD = w.depth - 4.5;
+    // skrzynka wystaje 3 cm przed elewację, a pancerz zjeżdża tuż przy ramie
+    const boxH = Math.min(17, h * 0.22), face = w.depth - 3.5, boxD = face + 2, foot = w.sill === false ? 0 : OUTER_SILL, rail = h - boxH - foot, at = face - 3;
     const shutter = tappable(new THREE.Group(), 'shutter', w.id);
-    boxIn(shutter, len, boxH, boxD, len / 2, h - boxH / 2, boxD / 2, oakWinBox);
-    for (const x of [2, len - 2]) boxIn(shutter, 4, h - boxH, 5, x, (h - boxH) / 2, 6, oakWinBox);
+    boxIn(shutter, len, boxH, boxD, len / 2, h - boxH / 2, boxD / 2 - 3, oakWinBox);
+    for (const x of [2, len - 2]) boxIn(shutter, 4, rail, 5, x, foot + rail / 2, at, oakWinBox);
     const tex = new THREE.CanvasTexture(slats);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-    const curtain = boxIn(shutter, len - 6, 1, 2, len / 2, 0, 6, wash.apply(new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6 })));
+    const curtain = boxIn(shutter, len - 6, 1, 1.6, len / 2, 0, at, wash.apply(new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6 })));
     g.add(shutter);
     movers.set(`roleta:${w.id}`, closed => {      // 0 = zwinięta, 1 = opuszczona
-      const drop = Math.max(0, Math.min(1, closed)) * (h - boxH);
+      const drop = Math.max(0, Math.min(1, closed)) * rail;
       curtain.visible = drop > 0.5;
       curtain.scale.y = Math.max(drop, 0.5);
       curtain.position.y = h - boxH - drop / 2;
       tex.repeat.set(1, drop / 5.5);
     });
 
-    if (w.z0 > 0 && w.id !== 'kuchnia') {          // w kuchni parapetem jest blat (kitchen.js); parapet wewnętrzny
-      const thick = alongX ? y1 - y0 : x1 - x0;
-      boxIn(g, len + 8, 3, 14, len / 2, 1.5, thick + 2, w.id.startsWith('pokoj_') || w.id === 'kotlownia' ? oakWinBox : sillMat);
-    }
+    if (w.sill !== false) g.add(...outerSill(len, face, { oak: oakWin, cap: sillCap }));
+    if (w.z0 > 0 && w.id !== 'kuchnia')            // w kuchni parapetem jest blat (kitchen.js), okna do podłogi go nie mają
+      g.add(innerSill(len, w.depth + 3.5, alongX ? y1 - y0 : x1 - x0, w.id === 'lazienka' ? sillMat : oakWin));
   }
 
   // --- światło ---
@@ -735,6 +736,7 @@ export function createScene(container, opts) {
   const render = () => { if (!pending) pending = requestAnimationFrame(() => { pending = 0; draw(); }); };
 
   const labelSprites = root.children.filter(o => o.isSprite);
+  const showLabels = () => labelSprites.forEach(s => { s.visible = !!s.userData.shown && !zoom && !outside; });
   // kolorowe podłogi mapy temperatur: tuż nad podłogą, pod dywanami i meblami; tworzone przy pierwszym włączeniu
   const heat = new Map();
   const heatFloor = r => {
@@ -886,7 +888,7 @@ export function createScene(container, opts) {
     const to = { t: target.clone(), r: dist, el: id ? ZOOM_EL : elevation, az: id ? ROOMS.find(r => r.id === id).view ?? from.az : azimuth };
     to.az = from.az + ((to.az - from.az + 540) % 360 + 360) % 360 - 180;
     zoom ??= last;                            // przy powrocie zasłona schodzi jeszcze z tego samego pokoju
-    labelSprites.forEach(s => { s.visible = !id && !outside; });
+    showLabels();
     const start = performance.now(), mix = THREE.MathUtils.lerp;
     const step = now => {
       const k = animate ? Math.min(1, Math.max(0, now - start) / 650) : 1, e = k * k * (3 - 2 * k);
@@ -959,7 +961,7 @@ export function createScene(container, opts) {
     if (zoom) flyTo(null, false);
     outside = on;
     if (on) root.add(exterior.group); else root.remove(exterior.group);
-    labelSprites.forEach(s => { s.visible = !on; });
+    showLabels();
     wash.uniforms.uOutside.value = on ? 1 : 0;
     refreshShadows();
     daylight();
@@ -1074,7 +1076,8 @@ export function createScene(container, opts) {
         if (m) m.visible = !!h;
         if (h) { const f = m || heatFloor(r); f.visible = true; f.material.color.setRGB(...h.rgb.map(v => v / 255), THREE.SRGBColorSpace); }
       }
-      for (const s of labelSprites) { const h = map?.[s.userData.room]; writeLabel(s, h?.text ? `${s.userData.name} ${h.text}` : s.userData.name); }
+      for (const s of labelSprites) { const h = map?.[s.userData.room]; s.userData.shown = !!h?.text; if (h?.text) writeLabel(s, h.text); }
+      showLabels();
       render();
     },
     /** Narożniki pokoju na ekranie (px, na wysokości korony ścian); null, gdy widać coś innego niż cały dom. */
