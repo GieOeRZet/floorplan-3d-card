@@ -27,7 +27,7 @@ function build(s, list, mask, always) {
         vHome = (uHomeInv * modelMatrix * homeP).xyz;`);
   }
   s.uniforms.uHas = { value: mask };
-  list.forEach((f, i) => { Object.assign(s.uniforms, f.uniforms); f.shader(s, always & 1 << i ? 'true' : `((uHas & ${1 << i}) != 0)`); });
+  list.forEach((f, i) => { for (const u of Object.values(f.uniforms)) u.shared = true; Object.assign(s.uniforms, f.uniforms); f.shader(s, always & 1 << i ? 'true' : `((uHas & ${1 << i}) != 0)`); });
   s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform highp int uHas;');
   s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform highp int uHas;${root ? ' uniform mat4 uHomeInv; varying vec3 vHome;' : ''}`);
 }

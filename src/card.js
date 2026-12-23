@@ -5,7 +5,7 @@ import { OPENINGS, SHUTTERS, gateOpen, openingValue, shutterClosed, lampColor, s
 import { sunPosition, weatherOf } from './daylight.js';
 import { houseTime } from './time.js';
 import { openPictures } from './pictures.js';
-import { watchLeds, parseLeds } from './live.js';
+import { watchLeds, parseLeds, FRAME } from './live.js';
 import { tvApp } from './tv.js';
 import { createPopup, POPUP_CSS } from './popup.js';
 import { createHive, HIVE_CSS } from './hive.js';
@@ -96,7 +96,8 @@ class Floorplan3dCard extends HTMLElement {
         onPick: item => { if (item.entity === this._config.aircon?.entity) { this._hive.close(); this._openPopup('aircon'); return; } this._dock.open({ title: item.name || this._hass?.states[item.entity]?.attributes?.friendly_name || item.entity, entities: [{ ...item, modes: true }] }); this._hive.dock(this._dock.height()); },
         onUnpick: () => { this._dock.hide(); this._hive?.dock(0); },
         onPopup: name => this._openPopup(name),
-        onOpen: open => { this._alarms.show(!open); this._badges?.show(open); return this._badges?.height() || 0; },
+        onOpen: open => { this._covered = open && box.clientWidth < 700;      // menu przykrywa dom: paski na żywo raz na sekundę
+          this._alarms.show(!open); this._badges?.show(open); return this._badges?.height() || 0; },
       });
       if (c.menu.badges?.length) this._badges = createBadges(box, c.menu.badges, { onOpen: b => this._openBadge(b), onMore: id => this._moreInfo(id), onToggle: id => this._hass?.callService('homeassistant', 'toggle', { entity_id: id }) });
       this._dock = createPopup(box, { ...actions, dock: true, onHide: () => this._hive.dock(0) });
@@ -279,7 +280,7 @@ class Floorplan3dCard extends HTMLElement {
     feed.end = watchLeds(entryId, text => {
       feed.leds = text && parseLeds(text, count);
       if (feed.leds) this._scene.setLeds(id, feed.leds); else this._plain(id);
-    });
+    }, () => this._covered ? 1000 : FRAME);
   }
 
   _stopLive() { for (const f of Object.values(this._live || {})) f.end(); this._live = {}; }

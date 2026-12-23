@@ -41,6 +41,12 @@ Własna karta Home Assistanta `custom:floorplan-3d-card`: dom 1:1 w centymetrach
 - Dotknięcie pokoju działa od razu, jeszcze przed meblami (`zoomTo` nie czeka). Po wyjściu na inny pulpit dom czeka 15 min gotowy (`park` w `card.js`).
 - `OrbitControls` po niezgłoszonym puszczeniu palca liczy go dalej i blokuje obrót wnętrza; czyści to `pointerdown` w `scene.js`. Test: `tools/podglad/palec.cjs`.
 
+- `build.mjs` poprawia three.js przy budowaniu: wartości z `uniforms` w `hooks.js` (oprócz tekstur) idą do programu raz na rysowanie. Nie zmieniaj ich w trakcie jednego `render`. Pominięcie podpinania tekstur robi czarne meble.
+- Błędy shaderów są sprawdzane tylko przy `FLOORPLAN_DEBUG` (podgląd ma je włączone, adres z `szybko` mierzy czas jak w karcie).
+- `userData.far` = uproszczona bryła do widoku całego domu (`coarse` w `batch.js`, narzędzia w kotłowni); w zbliżeniu rysuje się oryginał.
+- Pasek na żywo w innym pokoju niż przybliżony nie przerysowuje domu, a pod otwartym menu na telefonie odświeża się raz na sekundę.
+- Tekstury to ok. 215 MB w karcie graficznej. Ten sam canvas ma mieć jedno `source` (`decor` w `scene.js`).
+
 ## Praca i sprawdzanie
 
 - `npm test`; `npm run build` (dist jest w repo, zawsze budowany bez zmiennych `FLOORPLAN_*`).

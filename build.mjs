@@ -2,7 +2,18 @@ import { build } from 'esbuild';
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import * as mdi from '@mdi/js';
 
-await build({ entryPoints: ['src/card.js'], bundle: true, minify: true, format: 'iife', charset: 'utf8', outfile: 'dist/floorplan-3d-card.js' });
+// Wartości wspólne wszystkich materiałów (światła z hooks.js) wysyłamy do programu raz na rysowanie, a nie przy każdym materiale od nowa.
+// Tekstury trzeba podpinać za każdym razem: ich miejsce w karcie graficznej zajmuje kolejny materiał.
+const once = { name: 'raz-na-rysowanie', setup: b => b.onLoad({ filter: /three\.module\.js$/ }, ({ path }) => {
+  let contents = readFileSync(path, 'utf8');
+  for (const [from, to] of [['if ( v.needsUpdate !== false ) {', 'if ( v.needsUpdate !== false && ! ( v.shared === true && ! v.value?.isTexture && u.sent === v && u.sentAt === drawing ) ) { u.sent = v; u.sentAt = drawing;'],
+    ['this.render = function ( scene, camera ) {', 'this.render = function ( scene, camera ) { drawing ++;'], ['class WebGLUniforms {', 'let drawing = 0;\nclass WebGLUniforms {']]) {
+    if (contents.split(from).length !== 2) throw new Error(`Inna wersja three: ${from}`);
+    contents = contents.replace(from, to);
+  }
+  return { contents, loader: 'js' };
+}) };
+await build({ plugins: [once], entryPoints: ['src/card.js'], bundle: true, minify: true, format: 'iife', charset: 'utf8', outfile: 'dist/floorplan-3d-card.js' });
 
 // ikony mdi użyte w karcie i w podglądzie; w Home Assistancie rysuje je jego własny ha-icon
 const sources = [...readdirSync('src').map(f => 'src/' + f), 'build.mjs'].map(f => readFileSync(f, 'utf8')).join('');
@@ -25,7 +36,7 @@ p{margin:0;height:36px;display:flex;align-items:center;justify-content:center;te
 const icons = ${JSON.stringify(icons)};
 customElements.define('ha-icon', class extends HTMLElement { connectedCallback() { this.style.display = 'inline-flex'; this.innerHTML = '<svg viewBox="0 0 24 24" style="position:static;width:var(--mdc-icon-size,24px);height:var(--mdc-icon-size,24px);margin:0"><path fill="currentColor" d="' + (icons[this.getAttribute('icon')] || '') + '"/></svg>'; } });
 </script>
-<script>${js}</script>
+<script>FLOORPLAN_DEBUG = !location.search.includes('szybko');</script><script>${js}</script>
 <script>
 const rooms = ['garderoba','lazienka','sypialnia','pokoj_pn','salon','jadalnia','kuchnia','przedpokoj','pokoj_pd','kotlownia','wiatrolap','wc','spizarnia'];
 const doors = ['wejsciowe','kotlownia','wiatrolap','wc','pokoj_pd','sypialnia','pokoj_pn','garderoba','lazienka','spizarnia'];

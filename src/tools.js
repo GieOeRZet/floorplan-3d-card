@@ -1,4 +1,5 @@
 // Narzędzia ręczne na listwach magnetycznych, wg zdjęć: klucze, wkrętaki w uchwycie, imbusy, szczypce, młotek, piły, pilniki.
+import { coarse } from './batch.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
@@ -123,5 +124,6 @@ export function hangTools({ add, mat, group, x: X, rows: [top, low], from }) {
     if (!byMaterial.has(m.material)) byMaterial.set(m.material, []);
     byMaterial.get(m.material).push(geo); m.geometry.dispose(); group.remove(m);
   }
-  for (const [m, parts] of byMaterial) add(mergeGeometries(parts), m, 0, 0, 0, group);
+  // w widoku całego domu narzędzia mają po parę pikseli: tam idzie uproszczona kopia, z bliska zawsze pełna bryła
+  for (const [m, parts] of byMaterial) { const o = add(mergeGeometries(parts), m, 0, 0, 0, group); o.userData.far = coarse(o.geometry, 0.6); }
 }

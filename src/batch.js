@@ -9,6 +9,23 @@ export const LAYER = { MAIN: 0, GHOST: 1, SOLO: 2, BATCH: 3, NEAR: 4, CAST: 5 };
 
 const MAPS = ['map', 'emissiveMap', 'normalMap', 'bumpMap', 'roughnessMap', 'metalnessMap', 'alphaMap', 'aoMap', 'lightMap'];
 
+/** Uproszczona kopia drobnej bryły na widok całego domu: wierzchołki z jednej kratki (cell cm) stają się jednym. */
+export function coarse(geometry, cell) {
+  const p = geometry.attributes.position, n = geometry.attributes.normal, idx = geometry.index, ids = new Map(), at = [], normal = [], index = [], count = [];
+  const own = Array.from({ length: p.count }, (_, i) => {
+    const key = [p.getX(i), p.getY(i), p.getZ(i)].map(v => Math.round(v / cell)).join();
+    let k = ids.get(key); if (k === undefined) { ids.set(key, k = count.length); at.push(0, 0, 0); normal.push(0, 0, 0); count.push(0); }
+    at[k * 3] += p.getX(i); at[k * 3 + 1] += p.getY(i); at[k * 3 + 2] += p.getZ(i); normal[k * 3] += n.getX(i); normal[k * 3 + 1] += n.getY(i); normal[k * 3 + 2] += n.getZ(i); count[k]++;
+    return k;
+  });
+  for (let i = 0, m = idx ? idx.count : p.count; i < m; i += 3) { const [a, b, c] = [0, 1, 2].map(k => own[idx ? idx.getX(i + k) : i + k]); if (a !== b && b !== c && a !== c) index.push(a, b, c); }
+  const g = new THREE.BufferGeometry(), v = new THREE.Vector3();
+  for (let k = 0; k < count.length; k++) { for (let j = 0; j < 3; j++) at[k * 3 + j] /= count[k]; v.fromArray(normal, k * 3); if (v.lengthSq() < 1e-6) v.set(1, 0, 0); v.normalize().toArray(normal, k * 3); }
+  g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(normal, 3));
+  if (geometry.attributes.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(count.length * 2), 2));
+  return g.setIndex(index);
+}
+
 /** Jedna geometria z wielu; matrix przenosi każdą do wspólnego układu. */
 export function joinGeometries(parts, names, pal) {
   let nv = 0, ni = 0;
@@ -63,7 +80,7 @@ export function* batchScene(tops, roomOf) {
     for (const c of o.children) walk(c, next);
   };
   for (const top of tops) { top.updateWorldMatrix(true, true); walk(top, top); }
-  const join = ({ anchor, list }, names, pal) => { const inv = anchor.matrixWorld.clone().invert(); return joinGeometries(list.map(o => ({ geometry: o.geometry, matrix: inv.clone().multiply(o.matrixWorld) })), names, pal); };
+  const join = ({ anchor, list }, names, pal) => { const inv = anchor.matrixWorld.clone().invert(); return joinGeometries(list.map(o => ({ geometry: o.userData.far ?? o.geometry, matrix: inv.clone().multiply(o.matrixWorld) })), names, pal); };
   const place = (geometry, material, { anchor }, layer) => { const m = new THREE.Mesh(geometry, material); m.layers.set(layer); m.raycast = () => {}; m.userData.batch = true; anchor.add(m); return m; };
   const hollow = new Map(), casts = [...shades.values()], bodies = [...looks.values()].filter(l => l.list.length > 1);
   for (const s of casts) {

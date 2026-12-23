@@ -9,11 +9,11 @@ export function parseLeds(text, n) {
   return Array.from({ length: n }, (_, i) => all[Math.min(all.length - 1, Math.floor((i + 0.5) * all.length / n))]);
 }
 
-const FRAME = 100;      // najwyżej 10 obrazów na sekundę - oszczędza tablet
+export const FRAME = 100;      // najwyżej 10 obrazów na sekundę - oszczędza tablet
 const SILENCE = 6000;   // integracja po 5 s ciszy porzuca pasek i sama nie wraca, więc łączymy się od nowa
 
-/** onLeds(tekst) przy każdej zmianie; onLeds(null), gdy podgląd ucichł. Zwraca funkcję kończącą. */
-export function watchLeds(entryId, onLeds) {
+/** onLeds(tekst) przy każdej zmianie; onLeds(null), gdy podgląd ucichł; pace() = odstęp między obrazami w ms. Zwraca funkcję kończącą. */
+export function watchLeds(entryId, onLeds, pace = () => FRAME) {
   let ws, last, shown, timer = 0, stopped = false, heard = Date.now();
   const open = () => {
     heard = Date.now();
@@ -27,7 +27,7 @@ export function watchLeds(entryId, onLeds) {
       if (!timer) timer = setTimeout(() => {
         timer = 0;
         if (!stopped && last !== shown) onLeds(shown = last);
-      }, FRAME);
+      }, pace());
     };
   };
   const guard = setInterval(() => {

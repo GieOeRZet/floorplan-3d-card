@@ -33,6 +33,7 @@ import { SIZE, ROOMS, DOORS, DOORWAYS, WINDOWS, SLIDING_PANTRY, DOOR_H, WALL_TIL
 
 const V = THREE.Vector3;
 const LIVING = ['pasek_salon', 'pasek_rtv', 'choinka', 'domki', 'jadalnia_2', 'jadalnia_1', 'kuchnia_sufit', 'kuchnia_blat', 'gwiazdy_kuchnia'];
+const OPEN_PLAN = ['salon', 'jadalnia', 'kuchnia', 'przedpokoj'];      // jedna przestrzeń: paski z salonu widać w każdym z tych zbliżeń
 
 // Cięcie domu płaszczyzną: pozycja próbkowana wewnątrz trójkąta, inaczej wygładzanie zostawia na krawędziach pojedyncze piksele
 for (const k of ['clipping_planes_pars_vertex', 'clipping_planes_pars_fragment'])
@@ -49,6 +50,7 @@ export function createScene(container, opts) {
   const { wallHeight, elevation, azimuth, mirror, interactive, orientation } = opts;
   const { onTap, onZoom, onDraw, onLost } = opts; let hand = { onTap, onZoom, onDraw, onLost };       // po przeniesieniu do nowej karty słucha już jej
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  renderer.debug.checkShaderErrors = !!globalThis.FLOORPLAN_DEBUG;      // samo pytanie o błędy zatrzymuje start; w podglądzie jest włączone
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -369,12 +371,13 @@ export function createScene(container, opts) {
   };
   const decor = (canvas, repeat) => {
     const t = new THREE.CanvasTexture(canvas);
+    if (sources.has(canvas)) t.source = sources.get(canvas); else sources.set(canvas, t.source);      // jeden obraz trafia do karty graficznej raz, choć ma różne powtórzenia
     t.colorSpace = THREE.SRGBColorSpace;
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
     t.repeat.set(...repeat);
     return new THREE.MeshStandardMaterial({ map: t, roughness: 0.6 });
   };
-  const goldenOak = grain('#b57d35', ['#8a5418', '#d29c4e', '#70420f']);
+  const sources = new Map(), goldenOak = grain('#b57d35', ['#8a5418', '#d29c4e', '#70420f']);
   // dąb arctic wg wzornika: chłodna, jasna szarość, szerokie smugi, gęste drobne słoje i krótkie pory; 1024 px = 1 m
   const arcticOak = (() => {
     const N = 1024, cv = document.createElement('canvas'); cv.width = cv.height = N;
@@ -1347,7 +1350,8 @@ export function createScene(container, opts) {
     // rzeczywiste kolory kolejnych diod paska: 'led_front' (podbitka), 'pasek_pd', 'pasek_salon', 'pasek_rtv'
     setLeds: later((id, colors) => {
       if (LIVING.includes(id)) livingRoom.setLeds(id, colors); else (id === 'pasek_pd' ? southRoom : exterior).setLeds(colors);
-      render();
+      // ruchomy efekt w innym pokoju niż przybliżony nie rysuje domu od nowa; kolory wejdą przy następnym rysowaniu
+      if (zoom && !tween && !(LIVING.includes(id) ? OPEN_PLAN : [LAMP_ROOM[id]]).includes(zoom.id)) dirty = true; else render();
     }),
     /** Telewizor: app = nazwa aplikacji lub null; ambilight: false, true (za obrazem) albo [r, g, b]. */
     setTv: later((app, ambilight) => { livingRoom.setTv(app, ambilight); render(); }),
