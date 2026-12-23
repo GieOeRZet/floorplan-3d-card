@@ -1,0 +1,5 @@
+const { chromium } = require('playwright');(async()=>{const [,,f,off]=process.argv;const T=Date.now(),t=()=>((Date.now()-T)/1000).toFixed(1);const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']}),p=await b.newPage({viewport:{width:300,height:260}});
+await p.goto('file://'+__dirname+'/../../pub/'+f+'?niebo=5');await p.evaluate(()=>card._scene.ready);const l=[f,'gotowe',t()];
+await p.evaluate(()=>{card._scene.setRoomLight('wc',true,[255,253,250],1);const {renderer:r}=card._scene.three,g=r.getContext();g.readPixels(0,0,1,1,g.RGBA,g.UNSIGNED_BYTE,new Uint8Array(4))});l.push('lampa',t());
+await p.evaluate(()=>card._zoomTo('wc'));await p.waitForTimeout(1500);l.push('zblizenie',t());
+l.push(await p.evaluate(()=>{const {renderer:r,scene:s,camera:c}=card._scene.three,g=r.getContext(),px=new Uint8Array(4);const a=[];for(let i=0;i<4;i++){const q=performance.now();r.render(s,c);g.readPixels(0,0,1,1,g.RGBA,g.UNSIGNED_BYTE,px);a.push(Math.round(performance.now()-q))}return a.join('/')}),t());console.log(l.join(' '));process.exit()})();

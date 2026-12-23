@@ -1,0 +1,61 @@
+# Pamięć projektu
+
+Przeczytaj całość przed pracą i dopisuj tu nowe ustalenia w tym samym commicie co zmiana.
+**Repozytorium jest publiczne.** Nie trafiają tu: imiona, prywatne nazwy encji, adresy, współrzędne, dokładna orientacja domu, klucze ani zdjęcia. Te dane są w konfiguracji karty na pulpicie Home Assistanta (`rooms`, `daylight.orientation`, `pictures_key`); stamtąd je czytaj.
+
+## Co to jest
+
+Własna karta Home Assistanta `custom:floorplan-3d-card`: dom 1:1 w centymetrach z planu, three.js + esbuild, bez gotowych integracji. Rozmawiamy po polsku. Opis dla użytkownika i pełna konfiguracja: `README.md`.
+
+## Zasady, których się trzymamy
+
+- Tylko to, co wynika z planu, zdjęć albo opisu. Niczego nie dorysowuj; założenia wypisz.
+- Perspektywa i kadr wnętrza się nie zmieniają. Po każdej zmianie porównaj obraz ze starą wersją.
+- Karta ma być lekka na telefonie. Bez fotorealizmu, stylu komiksowego i blueprintu: było, zostało wycofane.
+- Drzwi wewnętrzne uchylone ok. 15°, gdy nie mają czujnika. Okna otwierają się do środka, rolety są na zewnątrz i pokazują prawdziwą pozycję.
+- Żarówki neutralne białe; ciepłe tylko lampki nocne, LED-y i lampy podjazdu.
+- Ozdoby świąteczne i ich światło tylko w sezonie (przełącznik `season`).
+- Nie ma: znaczników osób na modelu, miniatur, herbu ani napisów klubu, nazw marek.
+- Rzut całej działki z góry jest wyłączony ze względu na zasoby (`plot.overview: true` go przywraca). Garaż i ogrodzenie są w widoku z zewnątrz i budują się dopiero po wejściu w niego.
+- Kamery: odłożone do odwołania.
+- Dotknięcie bramy lub garażu na modelu tylko otwiera menu. Prawdziwych urządzeń nie przełączaj bez wyraźnej prośby. Innych pulpitów niż ten z kartą nie zmieniaj.
+
+## Układ
+
+- Plan: x w prawo, y w dół (front = większe y), z w górę; w three `(x, z, y)` w lokalnym układzie `root`. `GROUND_Z` −28, `PLINTH_Z` −14, ściany 260. Wszystkie wymiary są w `src/plan.js`.
+- `src/scene.js` spina całość (render tylko na żądanie), `src/card.js` to element i stany HA, pokoje i sprzęty mają osobne pliki, działka jest w `src/plot.js`.
+- `src/batch.js`: nieruchome bryły są scalone. To, co się rusza, musi mieć `userData.live`.
+- Światło: łatki shaderów przez `onBeforeCompile` + `markHook` + `customProgramCacheKey`; kolejność `wash.apply`, własna łatka, `daymap.cover`. Nie dodawaj `PointLight` z cieniem.
+- `src/door-light.js`: światło pokoju wychodzi przez uchylone drzwi, ale nie przez podłogę ani mur.
+
+## Pułapki, na których już straciliśmy czas
+
+- Jasne kreski na elewacji to boki mebli ustawione krawędzią do kamery (wygładzanie krawędzi). Usuwa je `sink` w `scene.js` przez `polygonOffset`. Musi być stale włączony i zmieniać tylko wartość, we wnętrzu 1e-6: przełączanie albo zero przygotowuje ok. 190 materiałów od nowa (pierwsza klatka 27 s zamiast 4 s na renderowaniu programowym).
+- Dwie ściany w jednej płaszczyźnie migoczą i przebijają; odsuń je o co najmniej 1 cm.
+- Drobne poziome krawędzie pod śniegiem dają morę.
+- Nowa sekcja lub klucz konfiguracji wymaga wpisu w `SECTIONS` w `src/problems.js`, inaczej karta go odrzuci.
+
+## Praca i sprawdzanie
+
+- `npm test`; `npm run build` (dist jest w repo, zawsze budowany bez zmiennych `FLOORPLAN_*`).
+- Podgląd do zdjęć: `FLOORPLAN_PREVIEW=pub/index.html node build.mjs`, potem jeszcze raz samo `node build.mjs`. Katalog `pub/` nie trafia do repo. Dla porównania zachowaj w nim także poprzednią wersję.
+- Skrypty w `tools/podglad/` (Playwright, wynik w `pub/`). Niebo: 0 zima, 1 lato, 2 chmury, 3 zachód, 5 noc, 6 śnieg.
+  - `zew.cjs <niebo> <światła 0/1> <bramy 0/1> <nazwa> [W H skala] [az el odl x z y]`: z zewnątrz
+  - `dz.cjs <niebo> <światła> <bramy>`: rzut działki
+  - `pokoj.cjs <plik> <nazwa> <obrót w px>...`: zbliżenie WC
+  - `SHOTS='[[true,175,6,1300,717,80,0]]' roz.cjs <plik> <niebo> <nazwa> <pokój>`: gdzie dociera światło pokoju
+  - `wejscie.cjs <plik>`, `zbliz.cjs <plik>`: czas i koszt wejścia w widok z zewnątrz i w pokój
+- Bez karty graficznej nocne ujęcia trwają 1–2 min; najwyżej dwie przeglądarki naraz. Sprawdzaj godzinę pliku, żeby nie oceniać starego zdjęcia.
+
+## Wdrożenie
+
+1. Testy, przegląd zmian pod kątem prywatnych danych, commit i push na `main`.
+2. Poczekaj, aż plik `dist/floorplan-3d-card.js` z raw.githubusercontent.com będzie równy lokalnemu (do ok. 5 min).
+3. HACS w Home Assistancie: `update_information`, potem `download`.
+4. Sprawdź rozmiar pliku w `www/community/floorplan-3d-card/` i końcówkę `?v=…-<commit>` w zasobach pulpitu.
+
+## Otwarte sprawy
+
+- Pomiar płynności po odchudzeniu na telefonie. Poprzednio: dom 36–44 kl./s, z zewnątrz 58, pokoje 16–22.
+- Brakuje: zdjęć przedpokoju i kwiatów przy tarasie, encji światła garderoby i lampek nocnych, czujników kotła.
+- Założenia do potwierdzenia: wysokość pergoli 230 cm, wysokość ogrodzenia i garażu, wnętrze garażu.

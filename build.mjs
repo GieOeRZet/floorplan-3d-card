@@ -187,7 +187,7 @@ card.setConfig({ aspect_ratio: 'auto', elevation: +(q.get('el') || 70), azimuth:
   pictures, view: q.has('dzialka') ? 'plot' : q.has('zewnatrz') ? 'outside' : 'inside', night: { entity: 'sun.sun' }, daylight: q.has('bez-dnia') ? undefined : { orientation: ${+(process.env.FLOORPLAN_ORIENTATION || 180)}, sun: 'sun.sun', weather: 'weather.dom' },
   outdoor: { halogen_rogi: { entity: 'light.halogen_rogi' }, halogen_srodki: { entity: 'light.halogen_srodki' }, led_front: { entity: 'light.led_front', live: 'sensor.wlvp' },
     sople: { entity: 'light.sople', season: 'input_boolean.swieta' }, taras: { entity: 'light.taras' }, podjazd: { entity: 'light.podjazd' }, garaz: { entity: 'light.garaz' } },
-  plot: { gate: { entity: gates[0] }, wicket: { entity: 'script.furtka' }, garage_left: { entity: gates[1] }, garage_right: { entity: gates[2] } } });
+  plot: { overview: q.has('dzialka'), gate: { entity: gates[0] }, wicket: { entity: 'script.furtka' }, garage_left: { entity: gates[1] }, garage_right: { entity: gates[2] } } });
 card.addEventListener('hass-more-info', e => {
   const id = e.detail.entityId, p = states[id].attributes.current_position;
   if (id.startsWith('cover.')) { const n = p === 100 ? 50 : p === 50 ? 0 : 100; states[id] = { state: n ? 'open' : 'closed', attributes: { current_position: n } }; }
