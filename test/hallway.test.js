@@ -7,6 +7,5 @@ test('przedpokój: lampy, rama i sprzęty mieszczą się w nim i nie zasłaniaj�
   assert.equal(H.spots.xs.length, 3); assert.ok(LAMP_ROOMS.includes('przedpokoj')); assert.equal(H.spots.y, (y0 + y1) / 2);
   const doors = side => H.walls.filter(w => w.n === side && w.open).map(w => w.open);
   const clear = (side, a, b) => assert.ok(a > x0 && b < x1 && doors(side).every(([p, q]) => b < p || a > q), `${side} ${a}-${b}`);
-  clear('n', ...H.treadmill.x); clear('n', ...H.intercom.x); clear('n', ...H.ventilation.x); clear('s', H.frame.x - H.frame.r, H.frame.x + H.frame.r);
-  assert.ok(H.treadmill.y[0] > y0 + 90 && H.treadmill.y[1] < y1);
+  clear('n', ...H.intercom.x); clear('n', ...H.ventilation.x); clear('s', H.frame.x - H.frame.r, H.frame.x + H.frame.r);
 });

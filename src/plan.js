@@ -478,7 +478,6 @@ export const HALLWAY = {
   switches: [[665, 673]], doubleSwitch: { y: [502, 518], z: [109, 117] }, sockets: [{ n: 'n', x: 643, z: 18 }, { n: 's', x: 484, z: 23 }],
   sensors: [{ wall: 'w', y: 494, z: 213 }, { wall: 'n', x: 704, z: 220 }],
   shelf: { corner: [227.6, 551.4], r: 26, levels: [4, 38, 69, 99] },
-  treadmill: { x: [493, 561], y: [509, 543], h: 154 },
 };
 
 // --- działka: nieruchomy rzut z góry ---

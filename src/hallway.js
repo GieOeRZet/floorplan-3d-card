@@ -1,4 +1,4 @@
-// Przedpokój wg zdjęć: trzy halogeny z niebieską obwódką, okrągła rama na pasku, panele wideodomofonu i rekuperacji, regalik ze storczykiem, złożona bieżnia.
+// Przedpokój wg zdjęć: trzy halogeny z niebieską obwódką, okrągła rama na pasku, panele wideodomofonu i rekuperacji, narożny regalik ze storczykiem.
 import * as THREE from 'three';
 import { HALLWAY as H } from './plan.js';
 import { canvas, TOUCH } from './room-kit.js';
@@ -10,7 +10,7 @@ export function furnishHallway({ root, kit, wallHeight }) {
   const { mat, textured, add, box, cyl, rod, onWall } = kit;
   const place = g => { g.userData.tap = ['surface', 'przedpokoj']; return g; };
   const group = place(new THREE.Group()); root.add(group);
-  const white = mat(0xf0eeea, { roughness: 0.3 }), black = mat(0x15161a, { roughness: 0.45 }), dark = mat(0x23252a, { roughness: 0.6 }), steel = mat(0xb9bcc0, { roughness: 0.25, metalness: 0.45 });
+  const white = mat(0xf0eeea, { roughness: 0.3 }), black = mat(0x15161a, { roughness: 0.45 }), steel = mat(0xb9bcc0, { roughness: 0.25, metalness: 0.45 });
   const south = place(onWall(1, SOUTH)), north = place(onWall(1, NORTH)), west = place(onWall(0, WEST));
 
   // --- okrągła rama: czarna obręcz na pasku, białe passe-partout z dziewięcioma zdjęciami (same plamy barw, bez postaci) ---
@@ -45,7 +45,7 @@ export function furnishHallway({ root, kit, wallHeight }) {
     }
   }
 
-  // --- narożny regalik: ćwierćkoliste półki, czarne słupki; na górze storczyk ---
+  // --- narożny regalik: ćwierćkoliste półki, czarne słupki; na górze storczyk, najniższa półka na razie pusta ---
   {
     const { corner: [cx, cy], r, levels } = H.shelf, wood = mat(0x7a4c36, { roughness: 0.6 }), gold = mat(0xc9a04a, { roughness: 0.25, metalness: 0.45 });
     const tray = new THREE.Shape(); tray.moveTo(0, 0); tray.lineTo(r, 0); tray.absarc(0, 0, r, 0, Math.PI / 2, false); tray.lineTo(0, 0);
@@ -68,23 +68,6 @@ export function furnishHallway({ root, kit, wallHeight }) {
         add(new THREE.SphereGeometry(0.7, 8, 6), heart, 0, 0, 0.3, g).castShadow = false;
       }
     }
-  }
-
-  // --- złożona bieżnia przy ścianie: pionowy pas, ramiona z uchwytami, podstawa na kółkach ---
-  {
-    const { x: [x0, x1], y: [y0, y1], h } = H.treadmill, back = y1 - 7;
-    box([x0 + 4, y0 + 9, x1 - 4, y0 + 16], 12, h - 8, dark, 1, group);                                  // pas z płytą
-    for (const [a, b] of [[x0, x0 + 6], [x1 - 6, x1]]) {
-      box([a, y0 + 7, b, y0 + 18], 7, h - 6, black, 2, group);                                          // boczne listwy
-      box([a + 1, back, b - 1, back + 5], 6, h - 14, black, 1, group);                                  // słupki
-      const grip = add(new THREE.CapsuleGeometry(3, 16, 6, 14), black, (a + b) / 2, h - 5, back - 5, group); grip.rotation.x = Math.PI / 2;
-      const hub = add(new THREE.CylinderGeometry(7, 7, 4, 28), black, a === x0 ? a - 1 : b + 1, 96, back - 4, group); hub.rotation.z = Math.PI / 2;
-      box([a, y0, b, y1], 4, 9, black, 1, group);                                                       // stopa
-      rod([(a + b) / 2, 8, y0 + 2], [(a + b) / 2, 40, back + 2], 1.6, black, group);
-      for (const y of [y0 + 3, y1 - 3]) { const w = add(new THREE.CylinderGeometry(3, 3, 2.4, 18), dark, (a + b) / 2, 3.2, y, group); w.rotation.z = Math.PI / 2; }
-    }
-    box([x0 + 5, back - 2, x1 - 5, back + 5], h - 22, h - 10, black, 2, group);                         // konsola
-    for (const z of [70, 6]) box([x0 + 5, back + 1, x1 - 5, back + 4], z, z + 3, black, 0, group);
   }
 
   // --- halogeny: srebrna płytka w grubym szkle, chromowany pierścień i żarówka; razem z nią świecą na niebiesko same krawędzie szkła ---
