@@ -85,6 +85,16 @@ alarms:                # czerwony pasek u góry i pulsujący pokój; okna i drzw
     - { entity: binary_sensor.zalanie, room: lazienka, name: Woda na podłodze }
 goodnight: { keep: [sypialnia] }         # "Dobranoc": lista tego, co świeci i jest podniesione, i jeden przycisk; keep = pokoje domyślnie niezaznaczone
 leaving: {}            # "Wychodzę": to samo bez wyjątków; oba otwiera się z menu: { name: Dobranoc, icon: mdi:weather-night, popup: goodnight }
+energy:                # okienko "Energia" (w menu: { name: Energia, icon: mdi:lightning-bolt-outline, popup: energy })
+  total: sensor.licznik_energii          # licznik kWh ze statystykami długoterminowymi: dziś, wczoraj, ostatnie dni
+  power: [sensor.moc_l1, sensor.moc_l2, sensor.moc_l3]    # pobór teraz, sumowany
+  parts: [{ entity: sensor.licznik_jacuzzi, name: Jacuzzi, icon: mdi:hot-tub }]     # ile z dzisiejszego zużycia poszło na...
+  fuel: { used: sensor.pellet_doba, stock: sensor.pellet_zapas, days: sensor.pellet_dni }   # opcjonalnie; praca palnika bierze się z boiler
+people:                # małe zdjęcia przy wejściu: w domu wyraźne, poza domem przygaszone; bez śledzenia po pokojach
+  list: [person.a, person.b]
+  near: [Podjazd]                        # strefy, które też znaczą "jest u siebie"
+timeline: false        # ukrywa przycisk "Oś dnia" (ostatnie 24 h z historii HA; wczytuje się dopiero po otwarciu)
+wall: { idle: 60 }     # tryb na ścianę: po tylu sekundach bez dotyku zostaje dom, godzina, pogoda i alarmy; włącza się na urządzeniu
 menu:                  # plaster miodu w prawym dolnym rogu
   groups:
     - { name: Rolety, icon: mdi:window-shutter, all: cover.rolety, items: [{ entity: cover.salon, name: Salon }] }      # all: "Wszystkie"
@@ -151,6 +161,11 @@ Skrzydła wewnętrzne mają 5 pasków: `glass` w `src/plan.js` mówi, ile z nich
 Lampa z cieniami świeci tylko we własnym pokoju. Za uchylone drzwi wychodzi miękka poświata zależna od szerokości szpary (`src/door-light.js`); przy zamkniętych drzwiach gaśnie.
 
 Karta najpierw pokazuje ściany, podłogi, drzwi i okna, a wyposażenie dokłada chwilę później. Nieruchome bryły są połączone (`src/batch.js`), cienie liczą się tylko po zmianie, a przy obracaniu na wolniejszym urządzeniu obraz ma chwilowo mniej pikseli.
+
+## To urządzenie
+
+Przytrzymanie przycisku "Pokaż z zewnątrz" otwiera panel z ustawieniami tylko dla tego telefonu lub tabletu: trybem na ścianę i pomiarem płynności
+(karta sama obraca dom w każdym widoku i wypisuje klatki na sekundę).
 
 ## Zmiany względem rzutu
 - Drzwi spiżarni przeniesione z kuchni na wiatrołap (70/200, przesuwne).

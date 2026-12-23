@@ -73,6 +73,8 @@ const showSky = () => {
 };
 showSky();
 Object.entries({ 'sensor.palnik': '5', 'sensor.palnik_moc': '60', 'sensor.kociol': '58.4', 'sensor.woda': '47.2', 'binary_sensor.zamek': 'off', 'binary_sensor.kociol_alarm': 'off' }).forEach(([e, state]) => states[e] = { state, attributes: {} });
+Object.entries({ 'sensor.faza_1': '231.2', 'sensor.faza_2': '194.1', 'sensor.prad': '0', 'sensor.jacuzzi': '0' }).forEach(([e, state]) => states[e] = { state, attributes: {} });
+[['a', 'home', 'Ala'], ['b', 'Podjazd', 'Bartek'], ['c', 'not_home', 'Celina']].forEach(([i, state, friendly_name]) => states['person.' + i] = { state, attributes: { friendly_name } });
 // atrapa akwarium: kanały światła, termostat, timer i historia temperatury
 [['sun', 0], ['grow', 5], ['front', 153], ['tyl', 178]].forEach(([i, b]) => states['light.akwarium_' + i] = { state: b ? 'on' : 'off', attributes: { brightness: b || null } });
 ['switch.akwarium_grzalka', 'input_boolean.akwarium_karmienie', 'input_boolean.akwarium_serwis'].forEach(e => states[e] = { state: 'off', attributes: {} });
@@ -134,8 +136,15 @@ const hass = () => (groups(), { states: { ...states }, callService: (d, s, { ent
   if (entity_id.startsWith('light.akwarium_') && isOn(entity_id)) states[entity_id].attributes.brightness = (brightness_pct ?? 60) * 2.55;
   if (entity_id === 'input_boolean.akwarium_karmienie') states['timer.karmienie'] = { state: isOn(entity_id) ? 'active' : 'idle', attributes: { duration: '1:00:00', finishes_at: new Date(Date.now() + 3600000).toISOString() } };
   card.hass = hass();
-}, config: { latitude: 52, longitude: 19 }, callWS: async ({ start_time, end_time, entity_ids: [id] }) => {
-  const a = new Date(start_time) / 1000, b = new Date(end_time) / 1000;
+}, config: { latitude: 52, longitude: 19 }, callWS: async ({ type, start_time, end_time, entity_ids, statistic_ids, period, no_attributes }) => {
+  const a = new Date(start_time) / 1000, b = end_time ? new Date(end_time) / 1000 : Date.now() / 1000;
+  // atrapy: statystyki prądu, praca palnika i doba z życia domu
+  if (type.startsWith('recorder')) { const step = period === 'day' ? 86400 : 3600; return Object.fromEntries(statistic_ids.map((id, k) => { let sum = 0; const n = Math.floor((b - a) / step); return [id, Array.from({ length: n }, (_, i) => { const change = (period === 'day' ? 10.5 : 0.45) * (1 + 0.45 * Math.sin(i * 1.9 + k)) / (1 + 5 * k); sum += change; states[id] = { state: String(sum + 0.2), attributes: { unit_of_measurement: 'kWh' } }; return { start: (a + i * step) * 1000, change, state: sum }; })]; })); }
+  if (entity_ids[0] === 'sensor.palnik') return { 'sensor.palnik': [0, 1, 2, 5, 6, 0, 1, 2, 5].map((s, i) => ({ s: String(s), lu: a + (b - a) * i / 10 })), 'sensor.palnik_moc': [{ s: '0', lu: a }, { s: '62', lu: a + (b - a) * 0.3 }] };
+  if (entity_ids.length > 1) return Object.fromEntries(entity_ids.map((id, k) => { const s = states[id], lit = /^(light|switch)/.test(id), bin = /^binary/.test(id), cover = /^cover/.test(id); if (!s) return [id, []];
+    if (!lit && !bin && !cover) return [id, [{ s: s.state, a: s.attributes, lu: a }]];
+    return [id, Array.from({ length: 7 }, (_, i) => { const on = (i + k) % (bin ? 5 : 3) === 1; return { s: cover ? (on ? 'closed' : 'open') : on ? 'on' : 'off', a: cover ? { current_position: on ? 0 : 100 } : {}, lu: a + (b - a) * (i ? i / 7 + (k % 11) / 90 : 0) }; })]; }));
+  const [id] = entity_ids;
   if (id === 'weather.dom') return { [id]: skies[sky][0].includes('nieg') ? [{ s: 'snowy', a: { temperature: -2 }, lu: b - 36000 }, { s: 'cloudy', a: { temperature: -2 }, lu: b - 20000 }] : [] };
   return { [id]: Array.from({ length: 200 }, (_, i) => ({ s: (23.9 + 0.25 * Math.sin(i / 14) + 0.08 * Math.sin(i / 3)).toFixed(2), lu: a + (b - a) * i / 199 })) };
 } });
@@ -149,6 +158,7 @@ card.setConfig({ aspect_ratio: 'auto', elevation: +(q.get('el') || 70), azimuth:
   temperatures: { salon: 'climate.salon', jadalnia: 'salon', kuchnia: 'salon', sypialnia: 'climate.sypialnia', pokoj_pn: 'climate.pokoj_pn', pokoj_pd: 'climate.pokoj_pd', lazienka: 'climate.lazienka', wiatrolap: 'climate.wc' },
   boiler: { burner: 'sensor.palnik', power: 'sensor.palnik_moc', temperature: 'sensor.kociol', water: 'sensor.woda' },
   alarms: { lock: 'binary_sensor.zamek', items: [{ entity: 'binary_sensor.kociol_alarm', room: 'kotlownia', name: 'Kocioł', attribute: 'opis' }] },
+  energy: { total: 'sensor.prad', power: ['sensor.faza_1', 'sensor.faza_2'], parts: [{ entity: 'sensor.jacuzzi', name: 'Jacuzzi', icon: 'mdi:hot-tub' }] }, people: { list: ['person.a', 'person.b', 'person.c'], near: ['Podjazd'] },
   goodnight: { keep: ['sypialnia', 'pokoj_pn', 'pokoj_pd'] }, leaving: {},
   aquarium: { light: 'light.akwarium', title: 'Akwarium', entities: [{ entity: 'sensor.akwarium', name: 'Temperatura', graph: true }, { entity: 'light.akwarium', name: 'Oświetlenie', wide: true },
     { entity: 'input_boolean.akwarium_karmienie', name: 'Karmienie', timer: 'timer.karmienie' }, { entity: 'switch.akwarium_filtr', name: 'Filtracja', toggle: true }, { entity: 'switch.akwarium_grzalka', name: 'Grzałka', toggle: true }, { entity: 'input_boolean.akwarium_serwis', name: 'Serwis' },
@@ -165,7 +175,7 @@ card.setConfig({ aspect_ratio: 'auto', elevation: +(q.get('el') || 70), azimuth:
     { name: 'Bramy', icon: 'mdi:garage-variant', hold: true, items: [{ entity: gates[0], name: 'Wjazdowa', icon: 'mdi:gate' }, { entity: 'script.furtka', name: 'Furtka', icon: 'mdi:door' }, { entity: gates[1], name: 'Garażowa lewa', icon: 'mdi:garage-variant' }, { entity: gates[2], name: 'Garażowa prawa', icon: 'mdi:garage-variant' }] },
     { name: 'Święta', icon: 'mdi:string-lights', items: [{ entity: 'input_boolean.swieta', name: 'Święta', icon: 'mdi:home-roof' }, { entity: 'light.gwiazdy_kuchnia', name: 'Okno kuchnia', icon: 'mdi:string-lights' }, { entity: 'light.domki', name: 'Domki', icon: 'mdi:home-group' }, { entity: 'light.choinka', name: 'Choinka', icon: 'mdi:pine-tree' }, { entity: 'light.sople', name: 'Podbitka', icon: 'mdi:string-lights' }] },
     { name: 'Dobranoc', icon: 'mdi:weather-night', popup: 'goodnight' }, { name: 'Wychodzę', icon: 'mdi:exit-run', popup: 'leaving' },
-    { name: 'Rekuperacja', icon: 'mdi:fan', popup: 'ventilation', entity: 'select.reku_tryb' }],
+    { name: 'Energia', icon: 'mdi:lightning-bolt-outline', popup: 'energy' }, { name: 'Rekuperacja', icon: 'mdi:fan', popup: 'ventilation', entity: 'select.reku_tryb' }],
     badges: [{ entity: 'light.wszystkie', icon: 'mdi:lightbulb-group', name: 'Światła', normal: 'off', list: 'light', exclude: ['light.wszystkie'] }, { entity: 'binary_sensor.okna', icon: 'mdi:window-open-variant', name: 'Okna', normal: 'off' },
       { entity: 'cover.rolety', icon: 'mdi:window-shutter-alert', name: 'Rolety', normal: 'closed', list: 'cover', exclude: ['cover.rolety', '*bram*'] }, { entity: 'binary_sensor.drzwi_wejsciowe', icon: 'mdi:door-open', name: 'Drzwi wejściowe', normal: 'off' }, { entity: 'cover.bramy', icon: 'mdi:garage-alert', name: 'Bramy', normal: 'closed' },
       { entity: 'switch.reku', icon: 'mdi:fan', name: 'Rekuperacja', open: 'ventilation' }, { entity: 'input_boolean.poza_domem', icon: 'mdi:radiator', name: 'Ogrzewanie', navigate: '#ogrzewanie' }, { entity: 'light.akwarium', icon: 'mdi:fishbowl-outline', name: 'Akwarium', navigate: '#akwarium' },

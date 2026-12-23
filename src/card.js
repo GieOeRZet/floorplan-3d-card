@@ -15,6 +15,12 @@ import { heatOf } from './heat.js';
 import { fallOf, snowCover, weatherRows, createSky, WEATHER_CSS } from './weather.js';
 import { moonPosition } from './moon.js';
 import { flameOf } from './boiler-state.js';
+import { createTimeline, timelineEntities, tracksOf, statesAt, TIMELINE_CSS } from './timeline.js';
+import { createEnergy, ENERGY_CSS } from './energy.js';
+import { createWall, WALL_CSS } from './wall.js';
+import { createDevice, DEVICE_CSS } from './device.js';
+import { createPeople, PEOPLE_CSS } from './people.js';
+import { press } from './popup.js';
 import { dropUnknown, usedEntities, missingEntities, createProblems, PROBLEMS_CSS } from './problems.js';
 
 const NEUTRAL = [255, 253, 250];
@@ -44,10 +50,10 @@ class Floorplan3dCard extends HTMLElement {
   getGridOptions() { return { columns: 'full', rows: 8 }; }
   static getStubConfig() { return {}; }
 
-  _destroy() { this._shown = {}; this._snowAt = 0; this._farewell = this._heatButton = null; this._zoom = null; clearInterval(this._clock); this._nature = null; this._stopLive(); this._hive?.dispose(); this._hive = this._dock = this._badges = null; this._scene?.dispose(); this._scene = null; this._last = null; this._shownTime = null; }
+  _destroy() { this._past = null; this._wall?.dispose(); this._wall = this._people = this._energy = this._timeline = this._device = null; this._shown = {}; this._snowAt = 0; this._farewell = this._heatButton = null; this._zoom = null; clearInterval(this._clock); this._nature = null; this._stopLive(); this._hive?.dispose(); this._hive = this._dock = this._badges = null; this._scene?.dispose(); this._scene = null; this._last = null; this._shownTime = null; }
 
   _build() {
-    const c = this._config;
+    const c = this._config, started = performance.now(); let loaded = 0;
     const root = this.shadowRoot || this.attachShadow({ mode: 'open' });
     root.innerHTML = `<style>
       :host{display:block;height:100%}
@@ -59,7 +65,7 @@ class Floorplan3dCard extends HTMLElement {
       .bar button.on{background:#e8b04a;border-color:#e8b04a;color:#1d1a12}
       .bar button[hidden],.room[hidden]{display:none}
       .room{align-self:center;margin-left:6px;pointer-events:none;font:600 17px system-ui,sans-serif;color:#e6ebf2;text-shadow:0 1px 4px #000}
-      .bar .back{font-size:16px;padding:11px 20px;border-radius:22px}${POPUP_CSS}${PROBLEMS_CSS}${HIVE_CSS}${BADGES_CSS}${WEATHER_CSS}${ALARMS_CSS}${FAREWELL_CSS}
+      .bar .back{font-size:16px;padding:11px 20px;border-radius:22px}${POPUP_CSS}${PROBLEMS_CSS}${HIVE_CSS}${BADGES_CSS}${WEATHER_CSS}${ALARMS_CSS}${FAREWELL_CSS}${ENERGY_CSS}${WALL_CSS}${DEVICE_CSS}${PEOPLE_CSS}${TIMELINE_CSS}
     </style><ha-card><div class="view"></div><div class="bar"></div></ha-card>`;
     const bar = root.querySelector('.bar');
     const box = root.querySelector('ha-card'), actions = {
@@ -84,14 +90,28 @@ class Floorplan3dCard extends HTMLElement {
       this._dock = createPopup(box, { ...actions, dock: true, onHide: () => this._hive.dock(0) });
     }
     this._popup = createPopup(box, actions);
+    const zone = () => this._hass?.config?.time_zone, history = (ids, from, to, more) => this._hass.callWS({ type: 'history/history_during_period', start_time: new Date(from).toISOString(), end_time: new Date(to).toISOString(), entity_ids: ids, ...more });
+    if (c.energy) this._energy = createEnergy(box, c, { zone, onMore: actions.onMore, onHistory: (ids, from, to) => history(ids, from, to, { minimal_response: true, no_attributes: true }),
+      onStats: (ids, from, period) => this._hass.callWS({ type: 'recorder/statistics_during_period', start_time: new Date(from).toISOString(), statistic_ids: ids, period, types: ['change', 'state'], units: { energy: 'kWh' } }) });
+    if (c.people) this._people = createPeople(box, c, actions.onMore);
+    this._wall = createWall(box, c, { onSleep: () => {
+      for (const part of [this._popup, this._problems, this._farewell, this._energy, this._timeline, this._device]) part?.hide();
+      this._hive?.close(); this._outside = false; if (this._zoom) this._zoomTo(null); else this._showView();
+    } });
+    this._timeline = createTimeline(box, { config: c, zone,
+      load: async (from, to) => { const ids = timelineEntities(c), tracks = tracksOf(ids, await history(ids, from, to, { minimal_response: false, no_attributes: false, significant_changes_only: true })); this._tracks = tracks; return { tracks, states: this._hass.states }; },
+      onTime: t => { this._past = { t, states: statesAt(this._hass.states, this._tracks, t) }; this._last = null; this._sync(); },
+      onClose: () => { this._past = this._tracks = this._last = this._nature = null; box.classList.remove('past'); this._sync(); } });
     if (c.goodnight || c.leaving) this._farewell = createFarewell(box, c, actions);
     const button = (text, onclick) => bar.appendChild(Object.assign(document.createElement('button'), { type: 'button', textContent: text, onclick }));
     this._backButton = button('← Powrót', () => this._zoomTo(null));
     this._backButton.className = 'back';
     this._roomTitle = bar.appendChild(Object.assign(document.createElement('div'), { className: 'room' }));
-    this._viewButton = button('', () => { this._outside = !this._outside; this._showView(); });
+    this._viewButton = button('');
+    press(this._viewButton, () => { this._outside = !this._outside; this._showView(); }, () => this._device?.open());
     this._chips = OUTDOOR.filter(id => c.outdoor?.[id]?.entity).map(id => [id, button(CHIPS[id], () => this._toggle(c.outdoor[id]))]);
     if (c.temperatures) this._heatButton = button('Temperatury', () => { this._heat = !this._heat; this._syncExtras(); this._showView(); });
+    if (c.timeline !== false) this._dayButton = button('Oś dnia', () => { this._popup.hide(); this._hive?.close(); box.classList.add('past'); this._timeline.open(); });
     const warn = button(''); warn.className = 'warn'; warn.hidden = true;
     this._problems = createProblems(root.querySelector('ha-card'), warn);
     try {
@@ -102,11 +122,12 @@ class Floorplan3dCard extends HTMLElement {
         mirror: c.mirror ?? false,
         orientation: c.daylight?.orientation,
         interactive: c.interactive ?? true,
-        onDraw: () => { if (this._alarms.any()) this._alarms.place(id => this._scene?.outline(id)); },
+        onDraw: () => { this._people?.place(this._scene?.entrance() ?? null); if (this._alarms.any()) this._alarms.place(id => this._scene?.outline(id)); },
         onZoom: c.room_zoom === false ? undefined : id => this._zoomTo(id),
         // lampa: przełącz światło; drzwi/okno/roleta: okno "więcej informacji" encji
         onTap: (kind, id) => {
           const cfg = this._config;
+          if (this._past) return;                       // podgląd przeszłości niczym nie steruje
           if (kind === 'surface') { if (LAMP_ROOMS.includes(id)) return; kind = 'room'; }      // meble i podłoga nie włączają światła, gdy jest lampa
           if (kind === 'boiler') { if (cfg.boiler?.[id]) this._moreInfo(cfg.boiler[id]); return; }
           if (kind === 'aircon') { this._openPopup('aircon'); return; }
@@ -129,7 +150,9 @@ class Floorplan3dCard extends HTMLElement {
       view.textContent = `Nie udało się uruchomić widoku 3D: ${e.message}`;
       return;
     }
-    this._clock = setInterval(() => { this._tick(); this._syncNature(); this._syncExtras(); }, 5000);
+    this._device = createDevice(box, c, { scene: () => this._scene, wall: () => this._wall, loadTime: () => loaded, go: (id, end) => { this._outside = id === 'outside'; if (this._outside || end) this._zoom = null; this._showView(); this._scene.zoomTo(this._outside ? null : id); if (!end) { this._zoom = this._outside ? null : id; this._showView(); } } });
+    this._scene.ready?.then?.(() => { loaded = performance.now() - started; });
+    this._clock = setInterval(() => { this._wall.tick(); this._tick(); this._syncNature(); this._syncExtras(); }, 5000);
     this._sync();
     this._showView();
     this._loadPictures(this._scene);
@@ -150,15 +173,19 @@ class Floorplan3dCard extends HTMLElement {
     } catch (e) { console.warn('floorplan-3d-card: nie wczytano obrazów', e); }
   }
 
+  // w podglądzie przeszłości dom rysuje się z dawnych stanów i dawnej godziny; menu i okienka zostają przy bieżących
+  get _states() { return this._past?.states ?? this._hass?.states; }
+  _now() { return this._past ? new Date(this._past.t) : new Date(); }
+
   // zegar ścienny: godzina domu (strefa Home Assistanta), przestawiany wtedy, gdy zmieni się minuta
   _tick() {
-    const now = houseTime(new Date(), this._hass?.config?.time_zone);
+    const now = houseTime(this._now(), this._hass?.config?.time_zone);
     if (now.join() !== this._shownTime) { this._shownTime = now.join(); this._scene.setTime(...now); }
   }
 
   _moreInfo(entityId) { this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId }, bubbles: true, composed: true })); }
 
-  _openPopup(name) { const p = this._config[name]; if (!p) return; if (name === 'goodnight' || name === 'leaving') { this._farewell.open({ title: name === 'goodnight' ? 'Dobranoc' : 'Wychodzę', ...p }); return; } const own = { ventilation: 'Rekuperacja', aircon: 'Klimatyzacja' }[name]; this._popup.open(own ? { title: p.title || own, entities: [{ ...p, kind: name }] } : p); }
+  _openPopup(name) { const p = this._config[name]; if (!p) return; if (name === 'energy') { this._energy.open(); return; } if (name === 'goodnight' || name === 'leaving') { this._farewell.open({ title: name === 'goodnight' ? 'Dobranoc' : 'Wychodzę', ...p }); return; } const own = { ventilation: 'Rekuperacja', aircon: 'Klimatyzacja' }[name]; this._popup.open(own ? { title: p.title || own, entities: [{ ...p, kind: name }] } : p); }
 
   _navigate(path) { history.pushState(null, '', path); window.dispatchEvent(new CustomEvent('location-changed', { detail: { replace: false } })); }
 
@@ -190,7 +217,8 @@ class Floorplan3dCard extends HTMLElement {
     this._backButton.hidden = this._roomTitle.hidden = !this._zoom;
     this._roomTitle.textContent = this._zoom ? this._config.rooms?.[this._zoom]?.name || ROOMS.find(r => r.id === this._zoom).name : '';
     if (this._heatButton) { this._heatButton.hidden = !!this._zoom || this._outside; this._heatButton.classList.toggle('on', !!this._heat); }
-    this._sky(fallOf(this._hass?.states[this._config.daylight?.weather]), this._outside);
+    this._sky(fallOf(this._states?.[this._config.daylight?.weather]), this._outside);
+    if (this._dayButton) this._dayButton.hidden = !!this._zoom;
     this._viewButton.hidden = !!this._zoom || this._config.view_switch === false;
     this._viewButton.textContent = this._outside ? 'Pokaż wnętrze' : 'Pokaż z zewnątrz';
     for (const [id, b] of this._chips) b.hidden = !this._outside || (id === 'sople' && !this._season);
@@ -199,11 +227,11 @@ class Floorplan3dCard extends HTMLElement {
 
   // Podgląd LED na żywo: tylko paski, które widać w bieżącym widoku i które świecą
   _syncLive() {
-    const c = this._config, states = this._hass?.states || {};
+    const c = this._config, states = this._states || {}, past = !!this._past;
     const led = c.outdoor?.led_front;
     const entry = o => states[o.live]?.attributes?.entry_id;
-    this._watch('led_front', this._outside && outdoorLit(led, states) ? entry(led) : undefined, 30);
-    for (const id of STRIPS) this._watch(id, !this._outside && outdoorLit(c.lamps?.[id], states) ? entry(c.lamps[id]) : undefined);
+    this._watch('led_front', !past && this._outside && outdoorLit(led, states) ? entry(led) : undefined, 30);
+    for (const id of STRIPS) this._watch(id, !past && !this._outside && outdoorLit(c.lamps?.[id], states) ? entry(c.lamps[id]) : undefined);
   }
 
   _watch(id, entryId, count) {
@@ -226,25 +254,25 @@ class Floorplan3dCard extends HTMLElement {
 
   // bez podglądu na żywo: jeden kolor i jasność z encji
   _plainLeds() {
-    const led = this._config.outdoor?.led_front, states = this._hass?.states || {}, a = states[led?.entity]?.attributes;
+    const led = this._config.outdoor?.led_front, states = this._states || {}, a = states[led?.entity]?.attributes;
     this._scene.setOutdoor('led_front', outdoorLit(led, states), a?.rgb_color ?? undefined, (a?.brightness ?? 255) / 255);
   }
 
   _plainLamp(id) {
-    const c = this._config, s = this._hass?.states[lampEntity(c, id)], master = c.lamps?.[id]?.master;
+    const c = this._config, s = this._states?.[lampEntity(c, id)], master = c.lamps?.[id]?.master;
     const color = id === 'lustro_wc' ? lampColor(s) : s?.attributes?.rgb_color ?? c.lamps?.[id]?.color ?? NEUTRAL;
-    this._scene.setLamp(id, s?.state === 'on' && (!master || this._hass.states[master]?.state === 'on'), color, (s?.attributes?.brightness ?? 255) / 255);
+    this._scene.setLamp(id, s?.state === 'on' && (!master || this._states[master]?.state === 'on'), color, (s?.attributes?.brightness ?? 255) / 255);
   }
 
   // Słońce: współrzędne domu z Home Assistanta (hass.config) i bieżący czas; pogoda z encji
   _syncNature() {
     const d = this._config.daylight, h = this._hass;
     if (!d || !h || !this._scene) return;
-    const place = h.config, fixed = h.states[d.sun]?.attributes;
-    const sun = Number.isFinite(place?.latitude) && !d.sun ? sunPosition(new Date(), place.latitude, place.longitude) : fixed;
+    const place = h.config, states = this._states, now = this._now(), fixed = states[d.sun]?.attributes;
+    const sun = Number.isFinite(place?.latitude) && (!d.sun || this._past) ? sunPosition(now, place.latitude, place.longitude) : fixed;
     if (!Number.isFinite(sun?.elevation)) return;
-    const next = { azimuth: sun.azimuth, elevation: sun.elevation, weather: weatherOf(h.states[d.weather]) }, last = this._nature;
-    if (Number.isFinite(place?.latitude)) next.moon = moonPosition(new Date(), place.latitude, place.longitude);
+    const next = { azimuth: sun.azimuth, elevation: sun.elevation, weather: weatherOf(states[d.weather]) }, last = this._nature;
+    if (Number.isFinite(place?.latitude)) next.moon = moonPosition(now, place.latitude, place.longitude);
     const still = !next.moon || (last?.moon && sun.elevation > 0) || (last?.moon && Math.abs(last.moon.elevation - next.moon.elevation) < 0.7 && Math.abs(last.moon.azimuth - next.moon.azimuth) < 1.5);
     // przerysowujemy dopiero, gdy słońce przesunie się zauważalnie
     if (last && still && Math.abs(last.azimuth - next.azimuth) < 0.5 && Math.abs(last.elevation - next.elevation) < 0.15
@@ -255,10 +283,10 @@ class Floorplan3dCard extends HTMLElement {
 
   // alarmy, mapa temperatur, kocioł i śnieg: rysowane tylko, gdy coś się zmieni
   _syncExtras() {
-    const c = this._config, states = this._hass?.states;
+    const c = this._config, states = this._states;
     if (!states || !this._scene) return;
     const changed = (key, value) => { const now = JSON.stringify(value); if (this._shown[key] === now) return false; this._shown[key] = now; return true; };
-    const alarms = activeAlarms(c, states, Date.now(), houseTime(new Date(), this._hass.config?.time_zone)[0]);
+    const alarms = this._past ? [] : activeAlarms(c, states, Date.now(), houseTime(new Date(), this._hass.config?.time_zone)[0]);
     if (changed('alarms', alarms)) { this._alarms.update(alarms); this._alarms.place(id => this._scene.outline(id)); }
     const heat = this._heat ? heatOf(c.temperatures, states) : null;
     if (changed('heat', heat)) this._scene.setHeat(heat);
@@ -283,13 +311,13 @@ class Floorplan3dCard extends HTMLElement {
 
   _sync() {
     // menu działa też wtedy, gdy przeglądarka nie potrafi pokazać widoku 3D
-    for (const part of [this._popup, this._farewell, this._dock, this._badges, this._hive]) part?.update(this._hass);
+    for (const part of [this._popup, this._farewell, this._dock, this._badges, this._hive, this._energy, this._people, this._wall]) part?.update(this._hass);
     if (!this._scene) return;
     this._tick();
     this._syncNature();
     this._syncExtras();
     this._problems.show(this._unknown, this._hass ? missingEntities(this._used, this._hass.states) : []);
-    const c = this._config, states = this._hass?.states || {};
+    const c = this._config, states = this._states || {};
     // odświeżaj tylko, gdy zmieniła się któraś z naszych encji
     const ids = [...Object.values(c.rooms || {}).map(r => r.light),
       ...['doors', 'windows', 'shutters', 'lamps', 'outdoor'].flatMap(k => Object.values(c[k] || {}).flatMap(x => [x.entity, x.master, x.live])),

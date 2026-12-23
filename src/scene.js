@@ -1188,6 +1188,27 @@ export function createScene(container, opts) {
       const r = ROOMS.find(q => q.id === id), [x0, y0, x1, y1] = r.rect, w = container.clientWidth, h = container.clientHeight;
       return (r.poly || [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]).map(([x, y]) => { const p = root.localToWorld(new V(x, wallHeight, y)).project(camera); return [(p.x + 1) / 2 * w, (1 - p.y) / 2 * h]; });
     },
+    /** Miejsce przed drzwiami wejściowymi na ekranie (px); null poza widokiem całego wnętrza. */
+    entrance() {
+      if (outside || zoom || tween) return null;
+      const p = root.localToWorld(new V(658, 0, 962)).project(camera);
+      return [(p.x + 1) / 2 * container.clientWidth, (1 - p.y) / 2 * container.clientHeight];
+    },
+    /** Pomiar płynności bieżącego widoku: kamera krąży, obraz w pełnej ostrości. gaps = odstępy między klatkami w ms. */
+    measure: ms => new Promise(done => {
+      const from = pose(), gaps = [], info = renderer.info, start = performance.now(); let last = 0, cpu = 0, calls = 0, triangles = 0;
+      renderer.setPixelRatio(SHARP); info.autoReset = false;
+      const aim = az => { target.copy(from.t); dist = from.r; place(from.el, az); };
+      const step = now => {
+        if (last) gaps.push(now - last); last = now;
+        const spent = performance.now() - start;
+        if (dead || (spent > ms && gaps.length > 6) || spent > ms * 4) { info.autoReset = true; if (!dead) { aim(from.az); render(); } done({ gaps: gaps.length > 2 ? gaps.slice(1) : gaps, cpu: cpu / Math.max(1, gaps.length), calls, triangles }); return; }
+        aim(from.az + (now - start) * 0.03); info.reset(); const t = performance.now(); paint(); cpu += performance.now() - t; ({ calls, triangles } = info.render);
+        requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    }),
+    info() { const gl = renderer.getContext(), x = gl.getExtension('WEBGL_debug_renderer_info'); return { gpu: String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER)), ratio: +SHARP.toFixed(2), width: container.clientWidth, height: container.clientHeight }; },
     setBoiler: later(state => { boilerRoom.setState(state); render(); }),
     /** Śnieg leżący na dachu i tarasie, 0..1. */
     setSnow(amount) { if (wash.uniforms.uSnow.value !== amount) { wash.uniforms.uSnow.value = amount; render(); } },
