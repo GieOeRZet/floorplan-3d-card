@@ -49,3 +49,15 @@ test('progi podłóg leżą dokładnie w otworach drzwiowych, każdy raz', () =>
   for (const p of progi) assert.ok(DOORWAYS.map(String).includes(p), p);
   assert.equal(progi.length, DOORWAYS.length - 1);   // bez wejściowych
 });
+
+test('podłoga we wnękach okien do ziemi dochodzi pod ramę, a farba przedpokoju omija drzwi', async () => {
+  const { WINDOWS, HALLWAY } = await import('../src/plan.js');
+  const niches = ROOMS.flatMap(r => r.wneki || []);
+  for (const w of WINDOWS.filter(q => q.z0 === 0)) {
+    const n = niches.find(([a, b, c, d]) => a >= w.rect[0] && b >= w.rect[1] && c <= w.rect[2] && d <= w.rect[3]);
+    assert.ok(n, w.id);
+    const reach = w.outer === 'n' ? n[1] - w.rect[1] : w.rect[2] - n[2];
+    assert.ok(reach > w.depth - 3.5 && reach < w.depth + 3.5, w.id);      // krawędź schowana pod ramą
+  }
+  for (const { n, at, open: [a, b] } of HALLWAY.walls) assert.ok(DOORWAYS.some(([x0, y0, x1, y1]) => n === 'e' ? x1 === at && y0 === a && y1 === b : (y0 === at || y1 === at) && x0 === a && x1 >= b), `${n} ${a}`);
+});

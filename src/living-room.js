@@ -1,7 +1,7 @@
 // Salon wg zdjęć: narożnik, telewizor z Ambilight, szafka RTV i narożnik podświetlone diodami, akwarium, zegar, klimatyzator;
 // choinka, domki i gwiazdy tylko w okresie świątecznym.
 import * as THREE from 'three';
-import { LIVING_ROOM as R } from './plan.js';
+import { HALLWAY, LIVING_ROOM as R } from './plan.js';
 import { bounceOf, canvas, createKit, TOUCH } from './room-kit.js';
 import { createSoftLights } from './soft-lights.js';
 import { createBulb } from './bulb.js';
@@ -25,6 +25,7 @@ export function furnishLivingRoom({ root, mat: shared, wallHeight, ambient, floo
   const glass = new THREE.MeshStandardMaterial({ color: 0xbfe0dc, transparent: true, opacity: 0.3, roughness: 0.05, depthWrite: false });
   const lampGroup = (kind, id, parent = root) => { const g = new THREE.Group(); g.userData.tap = [kind, id]; parent.add(g); return g; };
   paintWalls(R.walls);
+  paintWalls(HALLWAY.walls);
 
   // --- szafka RTV: trzy fronty ze skośnymi podziałami, na niej tylko listwa grająca; po bokach dwa jednakowe głośniki ---
   const C = R.cabinet, cx1 = X0 + 0.8 + C.d;
@@ -50,7 +51,7 @@ export function furnishLivingRoom({ root, mat: shared, wallHeight, ambient, floo
   box([X0 + 4, T.y - 45, X0 + 8, T.y + 45], tvRect.z0 + 12, tvRect.z1 - 12, black, 0, tvGroup);
   box([X0 + 8, tvRect.y0, X0 + 11, tvRect.y1], tvRect.z0, tvRect.z1, chrome, 0.6, tvGroup);
   const screen = add(new THREE.PlaneGeometry(T.w - 1.6, T.h - 3).rotateY(Math.PI / 2), screenOff, X0 + 11.15, T.z + 0.7, T.y, tvGroup);
-  screen.castShadow = false;
+  screen.castShadow = false; screen.userData.live = true;
 
   // --- Ambilight: z każdej strony ekranu kolor najbliższej krawędzi obrazu ---
   const AMB = { margin: 78, w: 72, h: 60 }, aw = T.w + 2 * AMB.margin, ah = T.h + 2 * AMB.margin;
@@ -174,7 +175,7 @@ export function furnishLivingRoom({ root, mat: shared, wallHeight, ambient, floo
     const p = add(new THREE.PlaneGeometry(size, size).rotateY(-Math.PI / 2), face, X1 - 1.2, z, y, g); p.castShadow = false;
     const cap = add(new THREE.CylinderGeometry(3.6, 3.6, 1.6, 28).rotateZ(Math.PI / 2), chrome, X1 - 1.6, z, y, g); cap.castShadow = false;
     for (const [id, len, w, x] of [['h', 20, 2.6, 2.8], ['m', 31, 1.7, 3.4]]) {
-      const m = add(new THREE.BoxGeometry(0.4, len + 6, w).translate(0, len / 2 - 3, 0), mat(0x3d4046, { roughness: 0.3, metalness: 0.3 }), X1 - x, z, y, g); m.castShadow = false; hands[id] = m;
+      const m = add(new THREE.BoxGeometry(0.4, len + 6, w).translate(0, len / 2 - 3, 0), mat(0x3d4046, { roughness: 0.3, metalness: 0.3 }), X1 - x, z, y, g); m.castShadow = false; m.userData.live = true; hands[id] = m;
     }
   }
 
@@ -233,8 +234,8 @@ export function furnishLivingRoom({ root, mat: shared, wallHeight, ambient, floo
   }
 
   // --- święta: choinka, domki, skrzaty i prezenty na szafce, wysokie skrzaty przy choince, gwiazdy w oknie ---
-  const season = new THREE.Group(); season.visible = false; group.add(season);
-  const everyday = new THREE.Group(); group.add(everyday);      // to, co w święta ustępuje ozdobom
+  const season = new THREE.Group(); season.visible = false; season.userData.live = true; group.add(season);
+  const everyday = new THREE.Group(); everyday.userData.live = true; group.add(everyday);      // to, co w święta ustępuje ozdobom
   const xmas = {}, xmasOn = {};
   {
     const T0 = R.tree, g = lampGroup('lamp', 'choinka', season), needles = mat(0x28483a, { roughness: 1, side: THREE.DoubleSide, flatShading: true });

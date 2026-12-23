@@ -76,7 +76,7 @@ export function createWash(root) {
 }
 
 export function buildExterior({ wash, oak, wallHeight }) {
-  const group = new THREE.Group();
+  const group = new THREE.Group(); group.userData.live = true;
   const add = (geo, material, shadow = true) => {
     const m = new THREE.Mesh(geo, material);
     m.castShadow = m.receiveShadow = shadow;

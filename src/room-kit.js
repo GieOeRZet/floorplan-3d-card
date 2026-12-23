@@ -37,7 +37,7 @@ export function createKit({ root, mat: shared, wallHeight, room }) {
   /** Bryły lampy sufitowej: tylko one włączają światło pokoju. */
   const isLamp = (...parts) => { for (const m of parts) { m.userData.tap = ['room', room]; m.castShadow = false; } };
   const box = ([x0, y0, x1, y1], z0, z1, material, r = 0, parent = group) => add(
-    r ? new RoundedBoxGeometry(x1 - x0, z1 - z0, y1 - y0, 4, r) : new THREE.BoxGeometry(x1 - x0, z1 - z0, y1 - y0),
+    r ? new RoundedBoxGeometry(x1 - x0, z1 - z0, y1 - y0, r < 0.8 ? 1 : r < 2 ? 2 : r < 4 ? 3 : 4, r) : new THREE.BoxGeometry(x1 - x0, z1 - z0, y1 - y0),
     material, (x0 + x1) / 2, (z0 + z1) / 2, (y0 + y1) / 2, parent);
   const cyl = (r0, r1, h, m, x, z, y, parent) => add(new THREE.CylinderGeometry(r0, r1, h, 28), m, x, z + h / 2, y, parent);
   const rod = (p, q, r, material, parent) => {

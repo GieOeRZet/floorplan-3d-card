@@ -179,7 +179,7 @@ export function furnishNorthRoom({ root, mat: shared, wallHeight, ambient, floor
     add(new THREE.CircleGeometry(r - 0.6, 48).rotateY(Math.PI / 2), dial, X0 + 2.4, z, y).castShadow = false;
     add(new THREE.CylinderGeometry(r, r, 1.8, 48).rotateZ(Math.PI / 2), gold, X0 + 1.4, z, y);
     add(new THREE.TorusGeometry(r, 0.9, 10, 56).rotateY(Math.PI / 2), gold, X0 + 2.4, z, y);
-    for (const [id, l] of [['h', 8], ['m', 12.5]]) hands[id] = add(new THREE.CylinderGeometry(0.35, 0.35, l, 8).translate(0, l / 2, 0), gold, X0 + 3, z, y);
+    for (const [id, l] of [['h', 8], ['m', 12.5]]) hands[id] = add(new THREE.CylinderGeometry(0.35, 0.35, l, 8).translate(0, l / 2, 0), gold, X0 + 3, z, y), hands[id].userData.live = true;
     const p = R.poster, art = textured(canvas(192, 264, (g, W, H) => {
       g.fillStyle = '#efe3df'; g.fillRect(0, 0, W, H); g.fillStyle = '#8d8763'; g.fillRect(16, 18, W - 32, H - 36);
       g.fillStyle = '#241f1c'; for (let i = 0; i < 150; i++) { g.beginPath(); g.ellipse(22 + rnd() * (W - 44), 24 + rnd() * (H - 48), 4 + rnd() * 4, 3 + rnd() * 3, rnd() * 3, 0, 7); g.fill(); }

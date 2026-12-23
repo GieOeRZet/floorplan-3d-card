@@ -150,6 +150,8 @@ Skrzydła wewnętrzne mają 5 pasków: `glass` w `src/plan.js` mówi, ile z nich
 
 Lampa z cieniami świeci tylko we własnym pokoju. Za uchylone drzwi wychodzi miękka poświata zależna od szerokości szpary (`src/door-light.js`); przy zamkniętych drzwiach gaśnie.
 
+Karta najpierw pokazuje ściany, podłogi, drzwi i okna, a wyposażenie dokłada chwilę później. Nieruchome bryły są połączone (`src/batch.js`), cienie liczą się tylko po zmianie, a przy obracaniu na wolniejszym urządzeniu obraz ma chwilowo mniej pikseli.
+
 ## Zmiany względem rzutu
 - Drzwi spiżarni przeniesione z kuchni na wiatrołap (70/200, przesuwne).
 

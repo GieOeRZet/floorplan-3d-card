@@ -71,19 +71,22 @@ export const WINDOWS = [
 ];
 
 // view: kąt, od którego zaczyna się zbliżenie (gdy z domyślnego widać głównie plecy mebli)
+// wneki: podłoga dociągnięta do ramy okna, które sięga podłogi
 // progi: otwory drzwiowe wykończone podłogą tego pomieszczenia (wzór biegnie przez nie bez przerwy)
 export const ROOMS = [
   { id: 'garderoba',    name: 'Garderoba',    floor: 'panel', rect: [32, 32, 217, 211.5], view: 125,
     progi: [[217, 37, 227, 117]] },
   { id: 'lazienka',     name: 'Łazienka',     floor: 'jasny', rect: [32, 221.5, 217, 552], label: [168, 520],
     progi: [[217, 402, 227, 492]] },
-  { id: 'sypialnia',    name: 'Sypialnia',    floor: 'panel', rect: [227, 32, 557, 364.5], label: [318, 335] },
+  { id: 'sypialnia',    name: 'Sypialnia',    floor: 'panel', rect: [227, 32, 557, 364.5], label: [318, 335],
+    wneki: [[297, 18, 437, 32]] },
   { id: 'pokoj_pn',     name: 'Pokój',        floor: 'panel', rect: [567, 32, 867, 364.5], label: [622, 341] },
-  { id: 'salon',        name: 'Salon', floor: 'gres', rect: [877, 32, 1284, 364.5] },
+  { id: 'salon',        name: 'Salon', floor: 'gres', rect: [877, 32, 1284, 364.5],
+    wneki: [[946, 18, 1215, 32]] },
   // strefa dzienna jest otwarta; granice wg linii właściciela: x = 877 oraz zewnętrzne lica
   // ścian przedpokoju y = 364.5 i y = 579. poly = dokładny obrys, gdy strefa nie jest prostokątem
   { id: 'jadalnia',     name: 'Jadalnia',     floor: 'gres', rect: [877, 364.5, 1284, 579],
-    poly: [[877, 364.5], [1284, 364.5], [1284, 579], [965.5, 579], [965.5, 552], [877, 552]] },
+    poly: [[877, 364.5], [1284, 364.5], [1284, 579], [965.5, 579], [965.5, 552], [877, 552]], wneki: [[1284, 426.5, 1298, 517]] },
   { id: 'kuchnia',      name: 'Kuchnia',      floor: 'gres', rect: [965.5, 579, 1284, 912], view: 180 },
   { id: 'przedpokoj',   name: 'Przedpokój',   floor: 'gres', rect: [227, 392, 877, 552],
     progi: [[261.5, 364.5, 351, 392], [698, 364.5, 788, 392], [261.5, 552, 351, 579]] },
@@ -436,3 +439,16 @@ export const SCONCES = [
 export const OUTDOOR = ['halogen_rogi', 'halogen_srodki', 'led_front', 'sople', 'taras', 'kinkiet_sypialnia', 'kinkiety_wejscie'];
 // Pomieszczenia z narysowaną lampą sufitową; w pozostałych światło włącza dotknięcie podłogi
 export const LAMP_ROOMS = ['wc', 'garderoba', 'salon', 'jadalnia', 'kuchnia', 'sypialnia', 'pokoj_pn', 'pokoj_pd', 'lazienka', 'wiatrolap', 'spizarnia', 'kotlownia'];
+
+// Przedpokój: ściany w kolorze kawałka przy drzwiach WC
+const HALL_GREY = 0x98a3b0;
+export const HALLWAY = {
+  walls: [
+    { n: 's', at: 392, span: [227, 520], color: HALL_GREY, open: [261.5, 351] },
+    { n: 's', at: 392, span: [520, 877], color: HALL_GREY, open: [698, 788] },
+    { n: 'n', at: 552, span: [227, 520], color: HALL_GREY, open: [261.5, 351] },
+    { n: 'n', at: 552, span: [520, 806], color: HALL_GREY, open: [698, 798.5] },
+    { n: 'n', at: 552, span: [806, 877], color: HALL_GREY, open: [814, 877] },
+    { n: 'e', at: 227, span: [392, 552], color: HALL_GREY, open: [402, 492] },
+  ],
+};
