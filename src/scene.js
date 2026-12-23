@@ -1188,12 +1188,6 @@ export function createScene(container, opts) {
       const r = ROOMS.find(q => q.id === id), [x0, y0, x1, y1] = r.rect, w = container.clientWidth, h = container.clientHeight;
       return (r.poly || [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]).map(([x, y]) => { const p = root.localToWorld(new V(x, wallHeight, y)).project(camera); return [(p.x + 1) / 2 * w, (1 - p.y) / 2 * h]; });
     },
-    /** Miejsce przed drzwiami wejściowymi na ekranie (px); null poza widokiem całego wnętrza. */
-    entrance() {
-      if (outside || zoom || tween) return null;
-      const p = root.localToWorld(new V(658, 0, 962)).project(camera);
-      return [(p.x + 1) / 2 * container.clientWidth, (1 - p.y) / 2 * container.clientHeight];
-    },
     /** Pomiar płynności bieżącego widoku: kamera krąży, obraz w pełnej ostrości. gaps = odstępy między klatkami w ms. */
     measure: ms => new Promise(done => {
       const from = pose(), gaps = [], info = renderer.info, start = performance.now(); let last = 0, cpu = 0, calls = 0, triangles = 0;

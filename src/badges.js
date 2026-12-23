@@ -23,7 +23,7 @@ export function createBadges(host, badges, { onOpen, onMore, onToggle }) {
     b.hidden = badge.normal !== undefined;
     return () => { b.hidden = !badgeVisible(badge, states); };
   });
-  return { update(hass) { if (hass?.states === states) return; states = hass?.states || {}; all.forEach(f => f()); }, show(on) { el.hidden = !on; }, height: () => el.hidden ? 0 : el.offsetHeight };
+  return { el, update(hass) { if (hass?.states === states) return; states = hass?.states || {}; all.forEach(f => f()); }, show(on) { el.hidden = !on; }, height: () => el.hidden ? 0 : el.offsetHeight };
 }
 
 export const BADGES_CSS = `

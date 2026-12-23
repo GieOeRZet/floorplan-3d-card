@@ -115,4 +115,4 @@ export const TIMELINE_CSS = `
   .timeline input::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:34px;border-radius:8px;border:2px solid #0c111b;background:#f4f7ff}
   .timeline input::-moz-range-thumb{width:20px;height:30px;border-radius:8px;border:2px solid #0c111b;background:#f4f7ff}
   .timeline input:focus-visible{outline:2px solid rgb(var(--a));border-radius:8px}.timeline .hours{display:flex;justify-content:space-between;font-size:12px;color:#c3cfdf;padding:0 2px}
-  .past .bar>*:not(.back):not(.room),.past .hive,.past .hive-dim,.past .badges,.past .alarms,.past .alarm-rooms,.past .people{display:none!important}.past .bar{bottom:186px}`;
+  .past .bar>*:not(.back):not(.room),.past .hive,.past .hive-dim,.past .badges,.past .alarms,.past .alarm-rooms{display:none!important}.past .bar{bottom:186px}`;

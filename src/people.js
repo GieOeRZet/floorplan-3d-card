@@ -1,4 +1,4 @@
-// Domownicy: małe zdjęcia przy wejściu. W domu - wyraźne, poza domem - przygaszone. Bez śledzenia po pokojach.
+// Domownicy: małe zdjęcia nad odznakami, widoczne tylko przy otwartym menu. W domu - wyraźne, poza domem - przygaszone. Bez śledzenia po pokojach.
 import { isDead } from './popup.js';
 import { make } from './sheet.js';
 
@@ -11,7 +11,7 @@ export const peopleOf = (config, states) => (config.people?.list || []).flatMap(
 }).sort((a, b) => b.home - a.home);
 
 export function createPeople(host, config, onMore) {
-  const el = document.createElement('div'); el.className = 'people'; el.hidden = true; host.querySelector('.view').after(el);
+  const el = document.createElement('div'); el.className = 'people'; host.prepend(el);
   let last = '';
   return {
     update(hass) {
@@ -24,14 +24,11 @@ export function createPeople(host, config, onMore) {
         return b;
       }));
     },
-    /** at = [x, y] na ekranie albo null, gdy widok nie pokazuje wejścia. */
-    place(at) { el.hidden = !at; if (at) el.style.transform = `translate(${at[0].toFixed(1)}px,${at[1].toFixed(1)}px) translate(-50%,-50%)`; },
   };
 }
 
 export const PEOPLE_CSS = `
-  .people{position:absolute;left:0;top:0;display:flex;gap:4px;pointer-events:none}.people[hidden]{display:none}
-  .people button{pointer-events:auto;position:relative;width:28px;height:28px;padding:0;overflow:visible;border:2px solid #5b6675;border-radius:50%;background:#262d38;color:#e6ebf2;font:600 12px Manrope,system-ui,sans-serif;cursor:pointer;opacity:.5;-webkit-tap-highlight-color:transparent}
-  .people button::after{content:'';position:absolute;inset:-9px -4px}.people img{display:block;width:100%;height:100%;object-fit:cover;border-radius:50%;filter:grayscale(1)}
-  .people .home{border-color:#4ad282;opacity:1}.people .home img{filter:none}
-  @container (min-width:700px){.people button{width:36px;height:36px;font-size:15px}}`;
+  .people{flex:0 0 100%;display:flex;justify-content:center;gap:10px;margin-bottom:4px}
+  .badges .people button{position:relative;width:44px;height:44px;background:#262d38;color:#e6ebf2;border:2px solid #5b6675;font:600 17px Manrope,system-ui,sans-serif;opacity:.55}
+  .people img{display:block;width:100%;height:100%;object-fit:cover;border-radius:50%;filter:grayscale(1)}
+  .badges .people .home{border-color:#4ad282;opacity:1}.people .home img{filter:none}`;

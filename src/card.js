@@ -93,7 +93,7 @@ class Floorplan3dCard extends HTMLElement {
     const zone = () => this._hass?.config?.time_zone, history = (ids, from, to, more) => this._hass.callWS({ type: 'history/history_during_period', start_time: new Date(from).toISOString(), end_time: new Date(to).toISOString(), entity_ids: ids, ...more });
     if (c.energy) this._energy = createEnergy(box, c, { zone, onMore: actions.onMore, onHistory: (ids, from, to) => history(ids, from, to, { minimal_response: true, no_attributes: true }),
       onStats: (ids, from, period) => this._hass.callWS({ type: 'recorder/statistics_during_period', start_time: new Date(from).toISOString(), statistic_ids: ids, period, types: ['change', 'state'], units: { energy: 'kWh' } }) });
-    if (c.people) this._people = createPeople(box, c, actions.onMore);
+    if (c.people && this._badges) this._people = createPeople(this._badges.el, c, actions.onMore);
     this._wall = createWall(box, c, { onSleep: () => {
       for (const part of [this._popup, this._problems, this._farewell, this._energy, this._timeline, this._device]) part?.hide();
       this._hive?.close(); this._outside = false; if (this._zoom) this._zoomTo(null); else this._showView();
@@ -122,7 +122,7 @@ class Floorplan3dCard extends HTMLElement {
         mirror: c.mirror ?? false,
         orientation: c.daylight?.orientation,
         interactive: c.interactive ?? true,
-        onDraw: () => { this._people?.place(this._scene?.entrance() ?? null); if (this._alarms.any()) this._alarms.place(id => this._scene?.outline(id)); },
+        onDraw: () => { if (this._alarms.any()) this._alarms.place(id => this._scene?.outline(id)); },
         onZoom: c.room_zoom === false ? undefined : id => this._zoomTo(id),
         // lampa: przełącz światło; drzwi/okno/roleta: okno "więcej informacji" encji
         onTap: (kind, id) => {
