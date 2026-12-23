@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
+import { paletteKey } from '../src/palette.js';
 import { batchScene, joinGeometries, LAYER } from '../src/batch.js';
 
 test('połączona geometria leży tam, gdzie oryginały, i jest zwrócona w tę samą stronę także po odbiciu', () => {
@@ -16,7 +17,23 @@ test('rzeczy ruchome, przezroczyste i schowane nie są łączone z nieruchomymi'
   const still = [box(), box()], leaf = new THREE.Group(), door = [box(), box()], hidden = box(), moving = box(), glass = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ transparent: true }));
   leaf.userData.live = moving.userData.live = true; hidden.visible = false; leaf.add(...door); root.add(...still, leaf, hidden, moving, glass);
   const work = batchScene([root], () => 'wc'); let r = work.next(); while (!r.done) r = work.next();
-  assert.deepEqual([...r.value].sort((a, b) => a.id - b.id), [...still, ...door].sort((a, b) => a.id - b.id));
+  assert.deepEqual([...r.value.merged].sort((a, b) => a.id - b.id), [...still, ...door].sort((a, b) => a.id - b.id));
   for (const o of [hidden, moving, glass]) assert.equal(o.layers.mask, 1 << LAYER.MAIN);
   assert.equal(leaf.children.filter(o => o.userData.batch).length, 2);      // skrzydło ma własną bryłę i własny cień
+});
+
+test('przedmioty różniące się tylko barwą tworzą jedną bryłę, a zmiana barwy trafia do palety', () => {
+  const root = new THREE.Group(), [a, b, c] = [[0xff0000], [0x00ff00], [0x0000ff, THREE.DoubleSide]].map(([color, side = THREE.FrontSide]) => new THREE.MeshStandardMaterial({ color, side }));
+  for (const m of [a, b, c, c]) root.add(new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), m));
+  const work = batchScene([root], () => 'wc'); let r = work.next(); while (!r.done) r = work.next();
+  const batches = root.children.filter(o => o.userData.batch), mixed = batches.find(o => o.geometry.attributes.aPal);
+  assert.equal(batches.length, 2); assert.equal(r.value.merged.size, 4);
+  assert.deepEqual([...new Set(mixed.geometry.attributes.aPal.array)], [0, 1]);
+  assert.equal(r.value.sync(), false);
+  b.emissive.set(0xffffff); assert.equal(r.value.sync(), true); assert.equal(r.value.sync(), false);
+});
+test('nieznany dodatek w materiale wyklucza go z palety', () => {
+  const m = new THREE.MeshStandardMaterial(); assert.ok(paletteKey(m));
+  m.onBeforeCompile = () => {}; assert.equal(paletteKey(m), null);
+  assert.equal(paletteKey(new THREE.MeshStandardMaterial({ map: new THREE.Texture() })), null);
 });

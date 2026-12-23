@@ -1,4 +1,5 @@
 // Miękkie światło pasków LED i lampek: kilka punktów liczonych wprost w materiałach pokoju, bez map cieni (ich limit jest wykorzystany).
+import { markHook } from './hooks.js';
 import * as THREE from 'three';
 
 /** points: [{ at: [x, y, z] w cm rzutu, reach: zasięg w cm }]; minX: granica pokoju, żeby światło nie przeszło na podłogę za ścianą. */
@@ -29,6 +30,7 @@ export function createSoftLights(root, points, minX) {
               totalEmissiveRadiance += diffuseColor.rgb * soft;
             }`);
       };
+      markHook(m, uniforms);
       m.customProgramCacheKey = () => key + '|soft' + n;
       m.needsUpdate = true;
     },

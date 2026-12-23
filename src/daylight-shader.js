@@ -1,4 +1,5 @@
 // Mapa światła dziennego w materiałach: światło rozproszone jest inne w każdym miejscu domu, a na dworze - pełne.
+import { markHook } from './hooks.js';
 import * as THREE from 'three';
 import { CELL, MARGIN, NX, NY } from './daylight.js';
 
@@ -40,6 +41,7 @@ export function createDaymap(root, wallHeight) {
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform mat4 uDayInv; uniform sampler2D uDayMap; uniform vec3 uDayIn, uDark, uDayOut; varying vec3 vDay;')
         .replace('#include <lights_fragment_begin>', lights);
     };
+    markHook(m, uniforms);
     m.customProgramCacheKey = () => key + '|day';
     m.needsUpdate = true;
   };

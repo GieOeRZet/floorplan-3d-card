@@ -1,4 +1,5 @@
 // Widok z zewnątrz: dach kopertowy, podbitka i jej oświetlenie. Układ jak w reszcie modelu: (x, z, y).
+import { markHook } from './hooks.js';
 import * as THREE from 'three';
 import { SIZE, ROOF, RECESS, SCONCES, HALOGENS, FRONT_LEDS, ICICLES } from './plan.js';
 
@@ -69,6 +70,7 @@ export function createWash(root) {
           float evenWall = uOutside > 0.5 && outer && abs(vPlanN.y) < 0.5 ? 1.0 : 0.0;
           #define getShadow(a, b, c, d, e, f) max(evenWall, getShadow(a, b, c, d, e, f))`);
     };
+    markHook(material, uniforms);
     material.customProgramCacheKey = () => 'wash';
     return material;
   };

@@ -1,5 +1,6 @@
 // Światło za progiem. Lampa z cieniami świeci tylko we własnym pokoju (przez szparę dawała ostre, przypadkowe smugi na podłodze przedpokoju),
 // a za uchylone drzwi wychodzi miękka poświata, jednakowo liczona dla każdego pokoju: od szpary między skrzydłem a ościeżnicą, coraz słabsza.
+import { markHook } from './hooks.js';
 import * as THREE from 'three';
 import { DOORS, DOORWAYS, ROOMS, SIZE, SLIDING_PANTRY } from './plan.js';
 
@@ -94,6 +95,7 @@ export function createDoorLight(root) {
             totalEmissiveRadiance += diffuseColor.rgb * gap;
           }`);
     };
+    markHook(m, uniforms);
     m.customProgramCacheKey = () => key + '|gap'; m.needsUpdate = true;
   };
   return {

@@ -1,4 +1,5 @@
 // Lampy sufitowe kuchni liczone wprost w materiałach otwartej strefy (bez map cieni): stożek w dół, cień blatów i szafek, zasłona ze ściany.
+import { markHook } from './hooks.js';
 import * as THREE from 'three';
 
 /** points: [{ at: [x, y, z], inner, outer }] (cosinusy stożka), blockers: poziome prostokąty [x0, y0, x1, y1, z], wall: [x, y] - za ścianą x na południe od y światła nie ma. */
@@ -43,6 +44,7 @@ export function createDownLights(root, points, blockers, [wx, wy]) {
               totalEmissiveRadiance += diffuseColor.rgb * down;
             }`);
       };
+      markHook(m, uniforms);
       m.customProgramCacheKey = () => key + '|down' + n;
       m.needsUpdate = true;
     },

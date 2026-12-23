@@ -1,6 +1,7 @@
-// Odchudzanie sceny: tysiące nieruchomych brył łączymy w kilkaset większych (po jednej na materiał), a do cieni w jedną na pokój.
+// Odchudzanie sceny: tysiące nieruchomych brył łączymy w kilkaset większych (po jednej na rodzaj materiału, barwy z palety), a do cieni w jedną na pokój.
 // Oryginały zostają do dotyku i do zbliżenia na pomieszczenie. Rzeczy ruchome (userData.live) tworzą własne grupy.
 import * as THREE from 'three';
+import { paletteKey, createPalette } from './palette.js';
 
 /** Warstwy: MAIN = wszystko niepołączone, SOLO = oryginały połączonych, BATCH = połączone, CAST = tylko do liczenia cieni, NEAR = oryginały w przybliżonym pokoju, GHOST = półprzejrzyste meble. */
 export const LAYER = { MAIN: 0, GHOST: 1, SOLO: 2, BATCH: 3, NEAR: 4, CAST: 5 };
@@ -8,13 +9,14 @@ export const LAYER = { MAIN: 0, GHOST: 1, SOLO: 2, BATCH: 3, NEAR: 4, CAST: 5 };
 const MAPS = ['map', 'emissiveMap', 'normalMap', 'bumpMap', 'roughnessMap', 'metalnessMap', 'alphaMap', 'aoMap', 'lightMap'];
 
 /** Jedna geometria z wielu; matrix przenosi każdą do wspólnego układu. */
-export function joinGeometries(parts, names) {
+export function joinGeometries(parts, names, pal) {
   let nv = 0, ni = 0;
   for (const { geometry: g } of parts) { nv += g.attributes.position.count; ni += g.index ? g.index.count : g.attributes.position.count; }
   const out = Object.fromEntries(names.map(n => [n, new Float32Array(nv * parts[0].geometry.attributes[n].itemSize)])), index = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
   const v = new THREE.Vector3(), nm = new THREE.Matrix3();
   let at = 0, to = 0;
-  for (const { geometry: g, matrix } of parts) {
+  const mark = pal && new Float32Array(nv);
+  for (const [part, { geometry: g, matrix }] of parts.entries()) {
     const count = g.attributes.position.count, flip = matrix.determinant() < 0;
     nm.getNormalMatrix(matrix);
     for (const n of names) {
@@ -29,26 +31,30 @@ export function joinGeometries(parts, names) {
     }
     const m = g.index ? g.index.count : count, idx = i => at + (g.index ? g.index.getX(i) : i);
     for (let i = 0; i < m; i += 3) { index[to++] = idx(i); index[to++] = idx(i + (flip ? 2 : 1)); index[to++] = idx(i + (flip ? 1 : 2)); }
+    if (mark) mark.fill(pal[part], at, at + count);
     at += count;
   }
   const g = new THREE.BufferGeometry();
   for (const n of names) g.setAttribute(n, new THREE.BufferAttribute(out[n], parts[0].geometry.attributes[n].itemSize));
+  if (mark) g.setAttribute('aPal', new THREE.BufferAttribute(mark, 1));
   return g.setIndex(new THREE.BufferAttribute(index, 1));
 }
 
 const whole = g => !g.morphAttributes.position && g.drawRange.start === 0 && g.drawRange.count === Infinity && Object.values(g.attributes).every(a => !a.isInterleavedBufferAttribute);
 const mergeable = o => o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh && !o.userData.live && o.visible && !Array.isArray(o.material) && o.layers.mask === 1 && whole(o.geometry);
 
-/** Łączy to, co nieruchome pod `tops`. roomOf(o) = nazwa pokoju (cienie lampy liczą tylko to, co ma w zasięgu). Zwraca połączone oryginały. */
+/** Łączy to, co nieruchome pod `tops`. roomOf(o) = nazwa pokoju (cienie lampy liczą tylko to, co ma w zasięgu). Zwraca { merged: połączone oryginały, sync: odświeżenie barw }. */
 export function* batchScene(tops, roomOf) {
   const looks = new Map(), shades = new Map(), merged = new Set();
+  const palettes = new Map();
   const put = (map, key, base, o) => { if (!map.has(key)) map.set(key, { ...base, list: [] }); map.get(key).list.push(o); };
   const walk = (o, anchor) => {
     if (o.isMesh && mergeable(o)) {
       const m = o.material, side = m.shadowSide ?? m.side;
       if (!m.alphaTest && !m.transparent && !o.geometry.attributes.color && m.type === 'MeshStandardMaterial') {
         const names = ['position', 'normal', ...(o.geometry.attributes.uv && MAPS.some(k => m[k]) ? ['uv'] : [])];
-        put(looks, [anchor.id, m.uuid, o.receiveShadow, o.renderOrder, names.length].join(), { anchor, material: m, names, receiveShadow: o.receiveShadow, renderOrder: o.renderOrder }, o);
+        const pal = paletteKey(m);
+        put(looks, [anchor.id, pal ?? m.uuid, o.receiveShadow, o.renderOrder, names.length].join(), { pal, anchor, material: m, names, receiveShadow: o.receiveShadow, renderOrder: o.renderOrder }, o);
       }
       if (!m.alphaTest && o.castShadow) put(shades, [anchor.id, roomOf(o), side].join(), { anchor, side }, o);
     }
@@ -56,7 +62,7 @@ export function* batchScene(tops, roomOf) {
     for (const c of o.children) walk(c, next);
   };
   for (const top of tops) { top.updateWorldMatrix(true, true); walk(top, top); }
-  const join = ({ anchor, list }, names) => { const inv = anchor.matrixWorld.clone().invert(); return joinGeometries(list.map(o => ({ geometry: o.geometry, matrix: inv.clone().multiply(o.matrixWorld) })), names); };
+  const join = ({ anchor, list }, names, pal) => { const inv = anchor.matrixWorld.clone().invert(); return joinGeometries(list.map(o => ({ geometry: o.geometry, matrix: inv.clone().multiply(o.matrixWorld) })), names, pal); };
   const place = (geometry, material, { anchor }, layer) => { const m = new THREE.Mesh(geometry, material); m.layers.set(layer); m.raycast = () => {}; m.userData.batch = true; anchor.add(m); return m; };
   const hollow = new Map(), casts = [...shades.values()], bodies = [...looks.values()].filter(l => l.list.length > 1);
   for (const s of casts) {
@@ -65,7 +71,14 @@ export function* batchScene(tops, roomOf) {
     yield;
   }
   for (const s of casts) for (const o of s.list) o.userData.shade = true;       // cień rzuca już bryła zbiorcza
-  for (const l of bodies) { Object.assign(place(join(l, l.names), l.material, l, LAYER.BATCH), { receiveShadow: l.receiveShadow, renderOrder: l.renderOrder }); yield; }
+  const known = new Set(bodies.flatMap(l => l.list.map(o => o.material))), palette = createPalette(Math.max(1, known.size));
+  for (const l of bodies) {
+    const several = l.pal && new Set(l.list.map(o => o.material)).size > 1;
+    if (several && !palettes.has(l.pal)) palettes.set(l.pal, palette.material(l.material));
+    if (several) l.list.sort((a, b) => a.material.id - b.material.id);           // kolejność rysowania jak przedtem
+    Object.assign(place(join(l, l.names, several && l.list.map(o => palette.index(o.material))), several ? palettes.get(l.pal) : l.material, l, LAYER.BATCH), { receiveShadow: l.receiveShadow, renderOrder: l.renderOrder }); yield;
+  }
   for (const l of bodies) for (const o of l.list) { o.layers.set(LAYER.SOLO); merged.add(o); }
-  return merged;
+  palette.sync();
+  return { merged, sync: palette.sync };
 }

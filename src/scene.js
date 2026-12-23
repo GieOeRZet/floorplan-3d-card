@@ -752,7 +752,11 @@ export function createScene(container, opts) {
 
   // Rysujemy tylko przy zmianie - tablet ścienny nie grzeje się w bezczynności
   let pending = 0;
-  const render = () => { if (!pending) pending = requestAnimationFrame(() => { pending = 0; draw(); }); };
+  const turn = () => { if (!pending) pending = requestAnimationFrame(() => { pending = 0; draw(); }); };
+  // Położenia tysięcy brył przeliczamy raz po zmianie czegoś w domu, a nie w każdej klatce i każdym przejściu; sam obrót kamery (turn) ich nie rusza
+  let dirty = true;
+  const render = () => { dirty = true; turn(); };
+  scene.matrixWorldAutoUpdate = false;
 
   const labelSprites = root.children.filter(o => o.isSprite);
   const showLabels = () => labelSprites.forEach(s => { s.visible = !!s.userData.shown && !zoom && !outside; });
@@ -768,6 +772,7 @@ export function createScene(container, opts) {
   // Najpierw cały dom, na to ciemna zasłona, a na wierzch samo pomieszczenie wycięte z domu (bez ścian od strony widza).
   let zoom = null, blend = 0, tween = 0;      // zoom = { id, rect, walls }, blend = siła przyciemnienia 0..1
   const cuts = [[1, 0], [0, 1], [-1, 0], [0, -1]].map(([x, z]) => new THREE.Plane(new V(x, 0, z), 0));
+  const uncut = cuts.map(() => new THREE.Plane(new V(0, 1, 0), 1e5));
   const veil = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
     transparent: true, depthTest: false, depthWrite: false, uniforms: { a: { value: 0 } },
     vertexShader: 'void main(){gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: 'uniform float a;void main(){gl_FragColor=vec4(.035,.045,.06,a);}' }));
@@ -851,7 +856,7 @@ export function createScene(container, opts) {
     renderer.setRenderTarget(null); scene.overrideMaterial = null; camera.layers.mask = mask;
   };
   // w zbliżeniu z oryginałów rysujemy tylko to, co jest przy tym pomieszczeniu
-  let merged = new Set(), nearRoom = null;
+  let merged = new Set(), tint = () => {}, nearRoom = null;
   const pickNear = () => {
     if (nearRoom === zoom.id) return; nearRoom = zoom.id;
     const [x0, y0, x1, y1] = zoom.rect, e = 45;
@@ -869,10 +874,13 @@ export function createScene(container, opts) {
     camera.layers.mask = CLOSE;
   };
   const paint = () => {
+    if (dirty) { dirty = false; scene.updateMatrixWorld(); tint(); }
     castShadows();
     camera.layers.mask = WHOLE;
+    if (!zoom || !blend) { renderer.render(scene, camera); return; }
+    // tyle samo płaszczyzn co przy wycinaniu pokoju, tylko nic nie tną: inaczej three.js dobiera programy wszystkim materiałom dwa razy na klatkę
+    renderer.clippingPlanes = uncut;
     renderer.render(scene, camera);
-    if (!zoom || !blend) return;
     aimCuts(); pickNear();
     const auto = renderer.shadowMap.autoUpdate;
     renderer.autoClear = false; renderer.shadowMap.autoUpdate = false;
@@ -923,7 +931,7 @@ export function createScene(container, opts) {
   controls.enablePan = false;
   controls.minPolarAngle = 0.02;
   controls.maxPolarAngle = Math.PI / 2.6;
-  controls.addEventListener('change', render);
+  controls.addEventListener('change', turn);
   controls.addEventListener('start', () => { grip = true; });
   controls.addEventListener('end', () => { grip = false; if (renderer.getPixelRatio() !== SHARP) { clearTimeout(settle); settle = setTimeout(sharpen, 180); } });
   const limits = () => {
@@ -1098,7 +1106,7 @@ export function createScene(container, opts) {
     let step = work.next(), t = performance.now();
     for (; !step.done; step = work.next()) if (performance.now() - t > 12) { hide(); await breathe(); if (dead) return; show(); t = performance.now(); }
     function hide() { for (const o of held) root.remove(o); }
-    merged = step.value; castAgain();
+    ({ merged, sync: tint } = step.value); castAgain();
     const pictures = new Set(); scene.traverse(o => { for (const m of [o.material].flat()) for (const k of ['map', 'emissiveMap']) if (m?.[k]?.image) pictures.add(m[k]); });
     const wait = renderer.compileAsync(scene, camera); hide();
     await wait; if (dead) return;

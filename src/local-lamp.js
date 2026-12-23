@@ -1,6 +1,7 @@
 // Punktowa lampa jednego zamkniętego pokoju liczona wprost w jego materiałach: bez mapy cieni (ich limit jest już wykorzystany)
 // i bez przeświecania przez ściany. Cień rzucają poziome prostokąty (półki): blockers = [[x0, y0, x1, y1, z], ...] w cm rzutu.
 // open: przestrzeń otwarta, światło odbite słabnie z odległością.
+import { markHook } from './hooks.js';
 import * as THREE from 'three';
 
 export function createLocalLamp(root, [x, y, z], blockers = [], { fade = 0.6, base = 0.16, open = false, near = 40 } = {}) {
@@ -32,6 +33,7 @@ export function createLocalLamp(root, [x, y, z], blockers = [], { fade = 0.6, ba
             totalEmissiveRadiance += diffuseColor.rgb * uLampColor * (${f(base)}${open ? ' * fall' : ''} + shade * facing * fall);
           }`);
     };
+    markHook(m, uniforms);
     m.customProgramCacheKey = () => key + '|lamp' + shade + fade + open + near;
     m.needsUpdate = true;
   };

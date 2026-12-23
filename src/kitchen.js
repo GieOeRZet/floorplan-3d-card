@@ -1,5 +1,6 @@
 // Kuchnia wg zdjęć: biała zabudowa na połysk w U, dębowy blat (przy oknie jest zarazem parapetem), słupek z piekarnikiem i mikrofalą,
 // witryna, lodówka side by side, lampa wisząca i trzy oprawy nad blatem; gwiazdy w oknie tylko w okresie świątecznym.
+import { markHook } from './hooks.js';
 import * as THREE from 'three';
 import { KITCHEN as K, WINDOWS } from './plan.js';
 import { canvas, TOUCH } from './room-kit.js';
@@ -226,6 +227,7 @@ export function furnishKitchen({ root, kit, season, wallHeight }) {
         }
         #include <opaque_fragment>`);
     };
+    markHook(m);
     m.customProgramCacheKey = () => key + '|lakier';
     m.needsUpdate = true;
   };

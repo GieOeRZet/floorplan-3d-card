@@ -24,7 +24,7 @@ export function createGlow(geo, fall, { from = 0, to = 1, spread = 0.09, tint = 
   for (let i = 0; i < w; i++) a.fill(255 * Math.min(1, fall((i + 0.5) / w)), i * 4, i * 4 + 4);
   const alphaMap = new THREE.DataTexture(a, w, 1);
   for (const t of [map, alphaMap]) { t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; }
-  const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map, alphaMap, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide,
+  const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map, alphaMap, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, forceSinglePass: true,
     color: new THREE.Color(tint).multiplyScalar(strength) }));
   mesh.visible = false; mesh.raycast = () => {};
   return {

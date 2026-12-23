@@ -1,5 +1,6 @@
 // Jadalnia wg zdjęć: biały stół 80 x 160 na nogach w X, cztery krzesła na płozie, lampa 2+1 nad stołem, skrzydłokwiaty;
 // czerwone pokrowce z Mikołajem tylko w okresie świątecznym.
+import { markHook } from './hooks.js';
 import * as THREE from 'three';
 import { DINING_ROOM as D, WINDOWS } from './plan.js';
 import { canvas, TOUCH } from './room-kit.js';
@@ -163,6 +164,7 @@ export function furnishDiningRoom({ root, kit, season, everyday, plant: F, wallH
           }
           #include <opaque_fragment>`);
     };
+    markHook(m);
     m.customProgramCacheKey = () => key + '|gloss';
     m.needsUpdate = true;
   };
