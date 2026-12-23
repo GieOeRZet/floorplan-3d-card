@@ -1188,13 +1188,11 @@ export function createScene(container, opts) {
       const r = ROOMS.find(q => q.id === id), [x0, y0, x1, y1] = r.rect, w = container.clientWidth, h = container.clientHeight;
       return (r.poly || [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]).map(([x, y]) => { const p = root.localToWorld(new V(x, wallHeight, y)).project(camera); return [(p.x + 1) / 2 * w, (1 - p.y) / 2 * h]; });
     },
-    /** Wolny kawałek elewacji między oknem kotłowni a drzwiami wejściowymi na ekranie (px): { x, y, w, h }; null, gdy go nie widać. */
+    /** Miejsce przed drzwiami wejściowymi na ekranie (px); null poza widokiem całego wnętrza. */
     entrance() {
-      if (zoom || tween || root.worldToLocal(camera.position.clone()).z < 900) return null;
-      const all = [[553, 248], [661, 248], [553, 2], [661, 2]].map(([x, z]) => root.localToWorld(new V(x, z, 894)).project(camera));
-      const xs = all.map(p => (p.x + 1) / 2 * container.clientWidth), ys = all.map(p => (1 - p.y) / 2 * container.clientHeight);
-      const x = Math.min(...xs), y = Math.min(...ys);
-      return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y };
+      if (outside || zoom || tween) return null;
+      const p = root.localToWorld(new V(658, 0, 962)).project(camera);
+      return [(p.x + 1) / 2 * container.clientWidth, (1 - p.y) / 2 * container.clientHeight];
     },
     /** Pomiar płynności bieżącego widoku: kamera krąży, obraz w pełnej ostrości. gaps = odstępy między klatkami w ms. */
     measure: ms => new Promise(done => {

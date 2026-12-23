@@ -4,7 +4,7 @@ import { timelineEntities, tracksOf, statesAt, eventsOf, brightness } from '../s
 import { usage, burnerWork, midnightOf } from '../src/energy.js';
 import { skyText } from '../src/wall.js';
 import { framesOf, verdict } from '../src/device.js';
-import { peopleOf, gridOn } from '../src/people.js';
+import { peopleOf } from '../src/people.js';
 
 const c = { rooms: { salon: { light: 'light.s', name: 'Salon' }, kuchnia: { light: 'light.k' } }, lamps: { kuchnia_blat: { entity: 'light.blat' } }, doors: { wejsciowe: { entity: 'binary_sensor.d' } }, shutters: { salon: { entity: 'cover.s' } },
   temperatures: { salon: 'sensor.t', kuchnia: 'salon' }, people: { list: ['person.x'] } };
@@ -51,8 +51,7 @@ test('pomiar płynności i ocena', () => {
   assert.equal(framesOf([]).fps, 0);
   assert.deepEqual([60, 30, 10].map(v => verdict(v)[0]), ['good', 'fair', 'poor']);
 });
-test('domownicy: każdy ma stałe miejsce, strefa z near liczy się jak dom, nieznani znikają', () => {
+test('domownicy: w domu pierwsi, strefa z near liczy się jak dom, nieznani znikają', () => {
   const p = peopleOf({ people: { list: ['person.a', 'person.b', { entity: 'person.c' }], near: ['Podjazd'] } }, { 'person.a': { state: 'not_home' }, 'person.b': { state: 'podjazd' }, 'person.c': { state: 'unknown' } });
-  assert.deepEqual(p.map(x => [x.entity, x.home]), [['person.a', false], ['person.b', true]]);
-  assert.deepEqual(gridOn({ x: 100, y: 50, w: 44, h: 18 }), { size: 20, left: 101, top: 51 });       // telefon, widok z góry
+  assert.deepEqual(p.map(x => [x.entity, x.home]), [['person.b', true], ['person.a', false]]);
 });
