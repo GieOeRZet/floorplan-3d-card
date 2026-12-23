@@ -30,8 +30,8 @@ export function checklist(config, states, mode = {}) {
   const covers = WINDOWS.flatMap(w => {
     const entity = config.shutters?.[w.id]?.entity, s = states[entity];
     if (isDead(s) || openness(s) === 0) return [];
-    const ajar = w.sashes.some(id => states[config.windows?.[id]?.entity]?.state === 'on');      // nie opuszczamy rolety na otwarte okno
-    return [{ key: `cover:${w.id}`, name: named(w.id), entities: [entity], checked: !ajar, note: ajar ? 'okno otwarte' : openness(s) < 100 ? `${openness(s)}%` : undefined }];
+    const ajar = w.sashes.some(id => states[config.windows?.[id]?.entity]?.state === 'on');      // tylko dopisek: okna otwierają się do środka, więc rolecie nie przeszkadzają
+    return [{ key: `cover:${w.id}`, name: named(w.id), entities: [entity], checked: true, note: ajar ? 'okno otwarte' : openness(s) < 100 ? `${openness(s)}%` : undefined }];
   });
   const lock = config.alarms?.lock?.entity ?? config.alarms?.lock;
   const open = openAlerts(config.menu?.alerts, states).map(a => ({ key: a.entity, name: a.name || a.entity, icon: a.icon, entity: a.entity }));

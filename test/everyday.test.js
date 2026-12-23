@@ -33,7 +33,7 @@ test('drzwi po kilku minutach, zamek tylko w nocy, kocioł z opisem, bez sekcji 
   assert.deepEqual(activeAlarms({}, world(), T, 12), []);
 });
 
-test('dobranoc: grupa rozłożona na lampy, włącznik główny, roleta nie zjeżdża na otwarte okno', () => {
+test('dobranoc: grupa rozłożona na lampy, włącznik główny, roleta przy otwartym oknie też się opuszcza', () => {
   const c = { rooms: { kuchnia: { light: 'light.grupa' }, sypialnia: { light: 'light.s' } }, lamps: { kuchnia_sufit: { entity: 'light.a' }, pasek_rtv: { entity: 'light.led', master: 'light.led_main' }, choinka: { entity: 'light.ch' } },
     outdoor: { taras: { entity: 'light.t' } }, windows: { kuchnia_p: { entity: 'binary_sensor.k' } }, shutters: { kuchnia: { entity: 'cover.k' }, salon: { entity: 'cover.s' } },
     menu: { rooms: { salon: [{ entity: 'light.led' }] }, alerts: [{ entity: 'cover.brama', name: 'Brama' }] } };
@@ -41,7 +41,7 @@ test('dobranoc: grupa rozłożona na lampy, włącznik główny, roleta nie zje�
   const s = { 'light.grupa': { state: 'on', attributes: { entity_id: ['light.a', 'light.b'] } }, 'light.a': on, 'light.b': { state: 'off', attributes: {} }, 'light.s': on, 'light.led': on, 'light.led_main': on, 'light.ch': on, 'light.t': on, 'binary_sensor.k': on, 'cover.k': up, 'cover.s': up, 'cover.brama': { state: 'open' } };
   const r = checklist(c, s, { keep: ['sypialnia'] });
   assert.deepEqual(r.lights.map(l => [l.key, l.entities, l.checked]), [['light:sypialnia', ['light.s'], false], ['light:salon', ['light.led_main'], true], ['light:kuchnia', ['light.a'], true], ['festive', ['light.ch'], true], ['outdoor', ['light.t'], false]]);
-  assert.deepEqual(r.covers.map(x => [x.key, x.checked]).sort(), [['cover:kuchnia', false], ['cover:salon', true]]);
+  assert.deepEqual(r.covers.map(x => [x.key, x.checked]).sort(), [['cover:kuchnia', true], ['cover:salon', true]]);
   assert.deepEqual(r.open.map(x => x.name), ['Brama']);
   assert.deepEqual([1, 3, 5, 12, 22].map(n => plural(n, 'a', 'b', 'c')), ['a', 'b', 'c', 'c', 'b']);
 });
