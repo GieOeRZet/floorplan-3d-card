@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { HALOGENS, FRONT_LEDS, ICICLES, SIZE } from '../src/plan.js';
+import { HALOGENS, FRONT_LEDS, ICICLES, PERGOLA, ROOF, SIZE, TERRACE } from '../src/plan.js';
 import { seasonOn, outdoorLit, isNight } from '../src/states.js';
 import { parseLeds } from '../src/live.js';
 
@@ -54,4 +54,11 @@ test('podgląd na żywo: dioda na diodę, także przy innej liczbie diod', () =>
   assert.equal(parseLeds('rgb(1,2,3),rgb(4,5,6)', 30).filter(c => c[0] === 1).length, 15);
   assert.equal(parseLeds('', 30), null);
   assert.deepEqual(parseLeds('rgb(1,2,3),rgb(4,5,6)'), [[1, 2, 3], [4, 5, 6]]);   // bez liczby: wszystkie diody, w kolejności
+});
+
+test('pergola: 3 x 3 m, na tarasie, 20 cm od ściany i pod podbitką', () => {
+  const { x, y, base, h } = PERGOLA;
+  assert.equal(x[1] - x[0], 300); assert.equal(y[1] - y[0], 300); assert.equal(y[1], -20);
+  assert.ok(base + h < ROOF.soffit && -y[1] < ROOF.over);
+  assert.ok(x[0] > TERRACE.x[0] && x[1] < TERRACE.x[1] && -y[0] < TERRACE.depth);
 });

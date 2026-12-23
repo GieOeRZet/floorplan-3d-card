@@ -18,6 +18,7 @@ import { createDaymap } from './daylight-shader.js';
 import { averageLevel, skyOf, spreadDaylight, sunDirection, smooth } from './daylight.js';
 import { layPorch } from './porch.js';
 import { layDoormat } from './doormat.js';
+import { buildPergola } from './pergola.js';
 import { layTerrace } from './terrace.js';
 import { houseFaces } from './house.js';
 import { buildExterior, createWash } from './exterior.js';
@@ -311,6 +312,7 @@ export function createScene(container, opts) {
   layPorch(mesh, wash);
   layDoormat(mesh, wash);
   layTerrace(mesh, wash);
+  buildPergola(mesh, wash);
   const sconces = hangSconces(root, wash);
   const refreshShadows = () => { wc.refreshShadows(); bedroom.refreshShadows(); northRoom.refreshShadows(); southRoom.refreshShadows(); bathroom.refreshShadows(); vestibule.refreshShadows(); wardrobe.refreshShadows(); livingRoom.refreshShadows(); };
 
@@ -1024,6 +1026,7 @@ export function createScene(container, opts) {
   renderer.domElement.addEventListener('dblclick', () => { moved = false; resize(); });
 
   return {
+    three: { renderer, scene, camera, root, sun },      // do pomiarów i testów
     set(id, value) {
       movers.get(id)?.(value); refreshShadows(); doorLight.door(id, value);
       if (daymap && !id.startsWith('okno:')) {

@@ -385,6 +385,9 @@ export const TERRACE_ROWS = Array.from({ length: Math.floor(TERRACE.depth / (TER
   return [near - TERRACE.board, near];
 });
 
+// Pergola 3 x 3 m na środku tarasu, 20 cm od ściany; niższa niż podbitka, więc częściowo wchodzi pod okap
+export const PERGOLA = { x: [TERRACE_MID - 150, TERRACE_MID + 150], y: [-320, -20], base: TERRACE.top, h: 230, post: 10, beam: 16, slats: 19, tilt: 38 };
+
 // Ganek wejściowy wg zdjęć: podest z 4 desek i stopień z 2, każdy wysoki na jedną deskę; [y0, y1, z góry, spód czoła, liczba desek]
 export const PORCH = { x: [383.5, 932.5], levels: [[894, 952, 0, -14, 4], [952, 981, -14, GROUND_Z, 2]], skirting: 8 };
 // Przed drzwiami wejściowymi: srebrny próg między ościeżnicami, deska między progiem a podestem [x0, y0, x1, y1], na niej wycieraczka 60 x 40 (y = krawędź przy drzwiach)
