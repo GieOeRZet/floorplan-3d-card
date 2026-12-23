@@ -2,6 +2,7 @@
 // Oryginały zostają do dotyku i do zbliżenia na pomieszczenie. Rzeczy ruchome (userData.live) tworzą własne grupy.
 import * as THREE from 'three';
 import { paletteKey, createPalette } from './palette.js';
+import { BLANK } from './hooks.js';
 
 /** Warstwy: MAIN = wszystko niepołączone, SOLO = oryginały połączonych, BATCH = połączone, CAST = tylko do liczenia cieni, NEAR = oryginały w przybliżonym pokoju, GHOST = półprzejrzyste meble. */
 export const LAYER = { MAIN: 0, GHOST: 1, SOLO: 2, BATCH: 3, NEAR: 4, CAST: 5 };
@@ -52,7 +53,7 @@ export function* batchScene(tops, roomOf) {
     if (o.isMesh && mergeable(o)) {
       const m = o.material, side = m.shadowSide ?? m.side;
       if (!m.alphaTest && !m.transparent && !o.geometry.attributes.color && m.type === 'MeshStandardMaterial') {
-        const names = ['position', 'normal', ...(o.geometry.attributes.uv && MAPS.some(k => m[k]) ? ['uv'] : [])];
+        const names = ['position', 'normal', ...(o.geometry.attributes.uv && MAPS.some(k => m[k] && m[k] !== BLANK) ? ['uv'] : [])];
         const pal = paletteKey(m);
         put(looks, [anchor.id, pal ?? m.uuid, o.receiveShadow, o.renderOrder, names.length].join(), { pal, anchor, material: m, names, receiveShadow: o.receiveShadow, renderOrder: o.renderOrder }, o);
       }

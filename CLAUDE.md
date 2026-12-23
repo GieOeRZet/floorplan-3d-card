@@ -35,7 +35,9 @@ Własna karta Home Assistanta `custom:floorplan-3d-card`: dom 1:1 w centymetrach
 - Drobne poziome krawędzie pod śniegiem dają morę.
 - Nowa sekcja lub klucz konfiguracji wymaga wpisu w `SECTIONS` w `src/problems.js`, inaczej karta go odrzuci.
 
-- Czas do użycia jest ważniejszy niż klatki na sekundę. Ok. 100 programów po 90 KB; każda zmiana shadera unieważnia je w pamięci telefonu, więc pierwsze wejście po aktualizacji jest najwolniejsze. Cały dom i zbliżenie muszą używać tych samych programów (`plain` w `scene.js`: płaszczyzny cięcia są zawsze, poza pokojem nic nie tną).
+- Czas do użycia jest ważniejszy niż klatki na sekundę. Każda zmiana shadera unieważnia je w pamięci telefonu, więc pierwsze wejście po aktualizacji jest najwolniejsze. Cały dom i zbliżenie muszą używać tych samych programów (`plain` w `scene.js`: płaszczyzny cięcia są zawsze, poza pokojem nic nie tną).
+- Dodatki materiałów (`src/hooks.js`): każdy to `createFeature` + `addFeature`, a `unify` składa z nich dwa wspólne programy (elewacja, wnętrze) razy cechy three (dwustronny, przezroczysty itd.): 18 dużych zamiast 85. Nowe światło w materiale dopisywać tylko tak, nigdy własnym `onBeforeCompile`. Dom pokazany na czas wczytywania trzyma swoje programy (freeze), nowe szykują się na kopiach.
+- `warm` w `scene.js`: po wczytaniu rysuje jedno zbliżenie w jednym punkcie ekranu, bo pierwsze zbliżenie trwało na telefonie 3 s. Test: `tools/podglad/pierw.cjs`.
 - Dotknięcie pokoju działa od razu, jeszcze przed meblami (`zoomTo` nie czeka). Po wyjściu na inny pulpit dom czeka 15 min gotowy (`park` w `card.js`).
 - `OrbitControls` po niezgłoszonym puszczeniu palca liczy go dalej i blokuje obrót wnętrza; czyści to `pointerdown` w `scene.js`. Test: `tools/podglad/palec.cjs`.
 

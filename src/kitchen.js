@@ -1,6 +1,6 @@
 // Kuchnia wg zdjęć: biała zabudowa na połysk w U, dębowy blat (przy oknie jest zarazem parapetem), słupek z piekarnikiem i mikrofalą,
 // witryna, lodówka side by side, lampa wisząca i trzy oprawy nad blatem; gwiazdy w oknie tylko w okresie świątecznym.
-import { markHook } from './hooks.js';
+import { createFeature, addFeature } from './hooks.js';
 import * as THREE from 'three';
 import { KITCHEN as K, WINDOWS } from './plan.js';
 import { canvas, TOUCH } from './room-kit.js';
@@ -207,34 +207,27 @@ export function furnishKitchen({ root, kit, season, wallHeight }) {
   ], [X0, 552]);
 
   // połysk lakieru: w pionowych frontach odbija się podłoga, jasny sufit, okno pod roletą i zapalone lampy
-  const polish = m => {
-    const before = m.onBeforeCompile, key = m.customProgramCacheKey(), f = v => v.toFixed(2);
-    m.onBeforeCompile = (s, r) => {
-      before.call(m, s, r);
-      s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `{
-          vec3 eyeP = (uDownInv * vec4(cameraPosition, 1.0)).xyz, look = normalize(vDownP - eyeP), nrm = normalize(mat3(uDownInv) * inverseTransformDirection(normal, viewMatrix)), ray = reflect(look, nrm);
+  const f = v => v.toFixed(2), polish = createFeature({ rank: 5, root, key: 'lakier', shader: (s, on) => {
+    s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `if (${on}) {
+          vec3 eyeP = (uHomeInv * vec4(cameraPosition, 1.0)).xyz, look = normalize(vHome - eyeP), nrm = normalize(mat3(uHomeInv) * inverseTransformDirection(normal, viewMatrix)), ray = reflect(look, nrm);
           float fres = 0.06 + 0.32 * pow(1.0 - clamp(-dot(look, nrm), 0.0, 1.0), 4.0);
           vec3 around = (reflectedLight.indirectDiffuse + reflectedLight.directDiffuse + totalEmissiveRadiance) / max(diffuseColor.rgb, vec3(0.003));
           vec3 env = mix(vec3(0.42, 0.40, 0.38), vec3(0.95), smoothstep(-0.25, 0.35, ray.y));
-          float t = (${f(Y1)} - vDownP.z) / max(ray.z, 0.001); vec3 q = vDownP + ray * t;
+          float t = (${f(Y1)} - vHome.z) / max(ray.z, 0.001); vec3 q = vHome + ray * t;
           if (ray.z > 0.001) env += 1.6 * smoothstep(${f(win.rect[0])}, ${f(win.rect[0] + 6)}, q.x) * (1.0 - smoothstep(${f(win.rect[2] - 6)}, ${f(win.rect[2])}, q.x)) * smoothstep(${f(TOP)}, ${f(TOP + 6)}, q.y) * (1.0 - smoothstep(${f(K.blind.bottom - 6)}, ${f(K.blind.bottom)}, q.y));
           env *= mix(1.0, 0.35, smoothstep(0.5, 0.9, nrm.y));                 // płyta: nad nią jest ciemny spód szafek
           outgoingLight += around * env * fres * 0.8;
           if (uDownOn) for (int i = 0; i < ${lights.n}; i++) {
-            vec3 d = uDownAt[i] - vDownP; float along = dot(d, ray), miss = length(d - ray * along);
+            vec3 d = uDownAt[i] - vHome; float along = dot(d, ray), miss = length(d - ray * along);
             if (along > 0.0) outgoingLight += uDownColor[i] * (0.9 * (1.0 - smoothstep(3.0, 5.0, miss)) + 0.10 * (1.0 - smoothstep(4.0, 26.0, miss)));
           }
         }
         #include <opaque_fragment>`);
-    };
-    markHook(m);
-    m.customProgramCacheKey = () => key + '|lakier';
-    m.needsUpdate = true;
-  };
+  } });
 
   const lamps = { kuchnia_sufit: { power: P.power, first: 0, count: 1, on: false, rgb: [255, 255, 255], level: 0 }, kuchnia_blat: { power: K.spots.power, first: 1, count: 3, on: false, rgb: [255, 255, 255], level: 0 } };
   return {
-    patch(m) { lights.patch(m); if (m === lacquer || m === piano) polish(m); },
+    patch(m) { lights.patch(m); if (m === lacquer || m === piano) addFeature(m, polish); },
     lamps: Object.values(lamps),
     setLamp(id, on, rgb = [255, 255, 255], brightness = 1) {
       const k = on ? 0.3 + 0.7 * brightness : 0;

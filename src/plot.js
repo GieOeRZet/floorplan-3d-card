@@ -5,7 +5,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { GROUND_Z as G, PLOT } from './plan.js';
 import { canvas } from './room-kit.js';
 import { curbParts } from './edging.js';
-import { markHook } from './hooks.js';
+import { createFeature, addFeature } from './hooks.js';
 
 const [X0, Y0, X1, Y1] = PLOT.rect, W = X1 - X0, D = Y1 - Y0, N = PLOT.lamps.length;
 const ANTHRACITE = 0x3b4147, CURB = 0x3a3e43, CONCRETE = 0xa9a9a5;
@@ -45,35 +45,29 @@ function groundMap() {
 /** Lampy podjazdu i światło z otwartego garażu liczone wprost w materiałach działki (bez map cieni). */
 function createYardLight(uniforms) {
   const [gx] = PLOT.garage.rect;
-  return m => {
-    const before = m.onBeforeCompile, key = m.customProgramCacheKey();
-    m.onBeforeCompile = (s, r) => {
-      before.call(m, s, r); Object.assign(s.uniforms, uniforms);
+  const feature = createFeature({ rank: 8, key: 'yard', alone: true, uniforms, shader: s => {
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
           uniform vec3 uYardAt[${N}], uYardColor, uGarageColor; uniform vec4 uGarageAt[2];`)
         // śnieg na działce cieńszy niż na dachu: spod niego widać, gdzie jest podjazd, kora i trawa
         .replace('#include <color_fragment>', '#include <color_fragment>\nvec3 yardBare = diffuseColor.rgb;')
-        .replace('#include <emissivemap_fragment>', `diffuseColor.rgb = mix(yardBare, diffuseColor.rgb, vPlan.x < ${gx.toFixed(1)} && vPlan.z > ${PLOT.curbs[0][1].toFixed(1)} && vPlan.z < ${PLOT.base[3].toFixed(1)} ? 0.6 : 0.8);
-          if (vPlan.y > ${(G + 12).toFixed(1)} && vPlan.y < ${(G + 206).toFixed(1)} && vPlan.x > ${gx.toFixed(1)} && vPlan.x < ${(PLOT.garage.rect[2] + 1).toFixed(1)}) diffuseColor.rgb = yardBare;      // na przetłoczeniach ścian garażu śnieg nie leży
+        .replace('#include <emissivemap_fragment>', `diffuseColor.rgb = mix(yardBare, diffuseColor.rgb, vHome.x < ${gx.toFixed(1)} && vHome.z > ${PLOT.curbs[0][1].toFixed(1)} && vHome.z < ${PLOT.base[3].toFixed(1)} ? 0.6 : 0.8);
+          if (vHome.y > ${(G + 12).toFixed(1)} && vHome.y < ${(G + 206).toFixed(1)} && vHome.x > ${gx.toFixed(1)} && vHome.x < ${(PLOT.garage.rect[2] + 1).toFixed(1)}) diffuseColor.rgb = yardBare;      // na przetłoczeniach ścian garażu śnieg nie leży
           #include <emissivemap_fragment>
           vec3 yardN = normalize(vPlanN), yard = vec3(0.0);
-          if (uYardColor.r > 0.0 && (vPlan.x < ${gx.toFixed(1)} || vPlan.z > ${PLOT.base[3].toFixed(1)})) for (int i = 0; i < ${N}; i++) {
-            vec3 l = uYardAt[i] - vPlan; float d = length(l) + 0.001; l /= d;
+          if (uYardColor.r > 0.0 && (vHome.x < ${gx.toFixed(1)} || vHome.z > ${PLOT.base[3].toFixed(1)})) for (int i = 0; i < ${N}; i++) {
+            vec3 l = uYardAt[i] - vHome; float d = length(l) + 0.001; l /= d;
             float aside = sqrt(max(0.0, 1.0 - l.y * l.y));                    // świecą boki klosza, od góry zasłania daszek
             yard += uYardColor * aside * (0.12 + 0.88 * max(dot(yardN, l), 0.0)) * exp(-d / 190.0) / (d + 22.0);
           }
-          if (uGarageColor.r > 0.0 && vPlan.x < ${gx.toFixed(1)} && vPlan.y < ${(G + 60).toFixed(1)}) { float spill = 0.0; for (int i = 0; i < 2; i++) {
-            float ahead = ${gx.toFixed(1)} - vPlan.x, off = max(abs(vPlan.z - uGarageAt[i].x) - uGarageAt[i].y, 0.0);
+          if (uGarageColor.r > 0.0 && vHome.x < ${gx.toFixed(1)} && vHome.y < ${(G + 60).toFixed(1)}) { float spill = 0.0; for (int i = 0; i < 2; i++) {
+            float ahead = ${gx.toFixed(1)} - vHome.x, off = max(abs(vHome.z - uGarageAt[i].x) - uGarageAt[i].y, 0.0);
             spill = max(spill, uGarageAt[i].z * smoothstep(ahead * 0.7 + 12.0, 0.0, off) * exp(-ahead / 210.0) * max(yardN.y, 0.35));
           } yard += uGarageColor * spill; }
-          if (vPlan.x > ${(gx + 3).toFixed(1)} && vPlan.x < ${(PLOT.garage.rect[2] - 1.5).toFixed(1)} && vPlan.z > ${(PLOT.garage.rect[1] + 1.5).toFixed(1)} && vPlan.z < ${(PLOT.garage.rect[3] - 1.5).toFixed(1)} && vPlan.y < ${(G + 205).toFixed(1)}) yard += uGarageColor * 0.6;
+          if (vHome.x > ${(gx + 3).toFixed(1)} && vHome.x < ${(PLOT.garage.rect[2] - 1.5).toFixed(1)} && vHome.z > ${(PLOT.garage.rect[1] + 1.5).toFixed(1)} && vHome.z < ${(PLOT.garage.rect[3] - 1.5).toFixed(1)} && vHome.y < ${(G + 205).toFixed(1)}) yard += uGarageColor * 0.6;
           totalEmissiveRadiance += diffuseColor.rgb * yard;
           totalEmissiveRadiance /= 1.0 + 0.55 * max(totalEmissiveRadiance.r, totalEmissiveRadiance.g);`);
-    };
-    markHook(m, uniforms);
-    m.customProgramCacheKey = () => key + '|yard';
-    return m;
-  };
+  } });
+  return m => { addFeature(m, feature); return m; };
 }
 
 export function createPlot(wash) {

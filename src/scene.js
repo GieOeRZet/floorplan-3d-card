@@ -16,6 +16,7 @@ import { createDoorLight } from './door-light.js';
 import { hangSconces } from './sconces.js';
 import { innerSill, outerSill, OUTER_SILL } from './sills.js';
 import { createDaymap } from './daylight-shader.js';
+import { unify, twin } from './hooks.js';
 import { averageLevel, skyOf, spreadDaylight, sunDirection, smooth } from './daylight.js';
 import { layPorch } from './porch.js';
 import { layDoormat } from './doormat.js';
@@ -1039,6 +1040,18 @@ export function createScene(container, opts) {
     step(start);
   };
 
+  // Pierwsze zbliżenie każe sterownikowi przygotować rysowanie z wycinaniem pokoju (na telefonie to parę sekund). Robimy to zaraz po wczytaniu,
+  // gdy nikt nie dotyka domu: jedno zbliżenie narysowane w jednym punkcie ekranu, a na nim od razu zwykły widok.
+  const warm = () => {
+    if (dead || zoom || outside || !hand.onZoom) return;
+    if (grip || tween || document.hidden) { setTimeout(warm, 700); return; }
+    const t = performance.now();
+    zoom = { id: 'salon', ...roomBox('salon') }; blend = 1;
+    renderer.setScissor(0, 0, 1, 1); renderer.setScissorTest(true);
+    try { paint(true); paint(); } finally { renderer.setScissorTest(false); zoom = null; blend = 0; soft = false; }
+    paint(); marks.push(['zbliżenie', Math.round(performance.now() - t)]);
+  };
+
   let pendingLight = 0;
   let moved = false;                          // po obrocie przez użytkownika zmiana rozmiaru nie resetuje widoku
   controls.addEventListener('start', () => { moved = true; });
@@ -1229,12 +1242,14 @@ export function createScene(container, opts) {
   const waiting = new Map(), values = new Map(); let kinds = 0;
   // przed umeblowaniem pamiętamy tylko ostatnie polecenie każdego rodzaju (paski LED przysyłają ich kilkanaście na sekundę)
   const later = f => { const kind = kinds++; return (...a) => { if (furnished) { f(...a); return; } const key = kind + (typeof a[0] === 'string' ? a[0] : ''); waiting.delete(key); waiting.set(key, () => f(...a)); }; };
-  cover(); castAgain();
+  const paints = top => { const all = new Set(); top.traverse(o => { for (const m of [o.material].flat()) if (m?.isMeshStandardMaterial) all.add(m); }); return all; };
+  cover(); { const early = paints(scene), join = unify(early); for (const m of early) join(m, true); }
+  castAgain();
   const breathe = () => new Promise(r => { const c = new MessageChannel(), go = () => { c.port1.close(); r(); }; c.port1.onmessage = go; if (document.hidden) c.port2.postMessage(0); else requestAnimationFrame(() => c.port2.postMessage(0)); });
   const born = performance.now(), marks = [], mark = name => marks.push([name, Math.round(performance.now() - born)]);      // co ile trwało, do panelu "To urządzenie"
   const ready = (async () => {
     await breathe(); await breathe(); mark('ściany');
-    const shell = new Set(root.children), held = [];
+    const shell = new Set(root.children), held = [], early = paints(scene);
     const hold = () => { for (const o of [...root.children]) if (!shell.has(o) && o !== exterior.group && ![...heat.values()].includes(o)) { root.remove(o); held.push(o); } };
     for (const stage of stages) { if (dead) return; stage(); hold(); await breathe(); }
     if (dead) return;
@@ -1247,16 +1262,23 @@ export function createScene(container, opts) {
     ({ merged, sync: tint } = step.value); nearRoom = null; castAgain();
     const pictures = new Set(); scene.traverse(o => { for (const m of [o.material].flat()) for (const k of ['map', 'emissiveMap']) if (m?.[k]?.image) pictures.add(m[k]); });
     mark('meble');
+    // wspólne programy: pokazany już dom dostaje je dopiero gotowe, do tego czasu szykujemy je na kopiach jego materiałów
+    const all = paints(scene), join = unify(all), copies = new Map(), swapped = [];
+    for (const m of all) if (early.has(m)) { const c = twin(m); join(c); copies.set(m, c); } else join(m);
+    scene.traverse(o => { if (!o.material || ![o.material].flat().some(m => copies.has(m))) return; swapped.push([o, o.material]); o.material = Array.isArray(o.material) ? o.material.map(m => copies.get(m) ?? m) : copies.get(o.material); });
     renderer.clippingPlanes = plain; const wait = renderer.compileAsync(scene, camera); renderer.clippingPlanes = []; hide();
+    for (const [o, m] of swapped) o.material = m;
     // tekstury wchodzą do karty graficznej, gdy ona sama szykuje programy
     t = performance.now();
     for (const p of pictures) { renderer.initTexture(p); if (performance.now() - t > 14) { await breathe(); if (dead) return; t = performance.now(); } }
     mark('obrazy');
     await wait; if (dead) return;
     mark('programy');
+    for (const m of early) join(m);
     show(); furnished = true; blockers.clear(); nearRoom = null;       // zbliżenie mogło zacząć się jeszcze w pustym domu
     for (const f of waiting.values()) f(); waiting.clear();
     sink(outside); refreshShadows(); daylight(); render();
+    requestAnimationFrame(() => requestAnimationFrame(() => { for (const c of copies.values()) c.dispose(); setTimeout(warm, 250); }));
     // programy do zbliżenia (z płaszczyznami cięcia) szykujemy w tle, żeby pierwsze dotknięcie pokoju nie czekało
     if (!clip.has && hand.onZoom && renderer.extensions.has('KHR_parallel_shader_compile')) setTimeout(() => {
       if (dead || zoom) return;

@@ -1,6 +1,6 @@
 // Jadalnia wg zdjęć: biały stół 80 x 160 na nogach w X, cztery krzesła na płozie, lampa 2+1 nad stołem, skrzydłokwiaty;
 // czerwone pokrowce z Mikołajem tylko w okresie świątecznym.
-import { markHook } from './hooks.js';
+import { createFeature, addFeature } from './hooks.js';
 import * as THREE from 'three';
 import { DINING_ROOM as D, WINDOWS } from './plan.js';
 import { canvas, TOUCH } from './room-kit.js';
@@ -144,33 +144,26 @@ export function furnishDiningRoom({ root, kit, season, everyday, plant: F, wallH
 
   // połysk blatu: odbija okno, kwiatek i zapalone kule, zależnie od miejsca, z którego się patrzy
   const shine = { value: [-P.step, 0, P.step].map(dx => new THREE.Vector4(tx + dx, P.z, ty, 0)) }, tint = { value: new THREE.Color() };
-  const polish = m => {
-    const before = m.onBeforeCompile, key = m.customProgramCacheKey(), f = v => v.toFixed(2), win = WINDOWS.find(o => o.id === 'jadalnia'), F = D.plant;
-    m.onBeforeCompile = (s, r) => {
-      before.call(m, s, r);
-      Object.assign(s.uniforms, { uShine: shine, uShineTint: tint });
+  const f = v => v.toFixed(2), win = WINDOWS.find(o => o.id === 'jadalnia'), FL = D.plant;
+  const polish = createFeature({ rank: 3, root, key: 'gloss', uniforms: { uShine: shine, uShineTint: tint }, shader: (s, on) => {
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uShine[3]; uniform vec3 uShineTint;')
-        .replace('#include <opaque_fragment>', `if (vLampP.y > ${f(h - 0.3)}) {
-            vec3 ray = normalize(vLampP - (uLampInv * vec4(cameraPosition, 1.0)).xyz); float grazing = pow(1.0 - abs(ray.y), 2.0); ray.y = abs(ray.y);
+        .replace('#include <opaque_fragment>', `if (${on} && vHome.y > ${f(h - 0.3)}) {
+            vec3 ray = normalize(vHome - (uHomeInv * vec4(cameraPosition, 1.0)).xyz); float grazing = pow(1.0 - abs(ray.y), 2.0); ray.y = abs(ray.y);
             vec3 lit = outgoingLight;
-            float t = (${f(win.rect[0])} - vLampP.x) / max(ray.x, 0.001); vec3 q = vLampP + ray * t;                         // jasne okno na wschodniej ścianie
+            float t = (${f(win.rect[0])} - vHome.x) / max(ray.x, 0.001); vec3 q = vHome + ray * t;                         // jasne okno na wschodniej ścianie
             if (ray.x > 0.001) outgoingLight += lit * (0.1 + 0.5 * grazing) * smoothstep(${f(win.rect[1])}, ${f(win.rect[1] + 9)}, q.z) * (1.0 - smoothstep(${f(win.rect[3] - 9)}, ${f(win.rect[3])}, q.z)) * (1.0 - smoothstep(${f(win.z1 - 9)}, ${f(win.z1)}, q.y));
-            vec3 c = vec3(${f(F.x)}, ${f(h + 22)}, ${f(F.y)}) - vLampP, away = (c - ray * max(dot(c, ray), 0.0)) / vec3(17.0, 12.0, 17.0);       // liście
+            vec3 c = vec3(${f(FL.x)}, ${f(h + 22)}, ${f(FL.y)}) - vHome, away = (c - ray * max(dot(c, ray), 0.0)) / vec3(17.0, 12.0, 17.0);       // liście
             outgoingLight = mix(outgoingLight, lit * vec3(0.42, 0.6, 0.42), (0.16 + 0.5 * grazing) * (1.0 - smoothstep(0.55, 1.1, length(away))));
             for (int i = 0; i < 3; i++) {                       // kule: ostry środek i miękka poświata
-              vec3 d = uShine[i].xyz - vLampP; float miss = length(d - ray * dot(d, ray));
+              vec3 d = uShine[i].xyz - vHome; float miss = length(d - ray * dot(d, ray));
               outgoingLight += uShineTint * uShine[i].w * (0.75 * (1.0 - smoothstep(3.0, 5.0, miss)) + 0.16 * (1.0 - smoothstep(4.0, 20.0, miss)));
             }
           }
           #include <opaque_fragment>`);
-    };
-    markHook(m);
-    m.customProgramCacheKey = () => key + '|gloss';
-    m.needsUpdate = true;
-  };
+  } });
 
   return {
-    patch(m) { lamp.patch(m); if (m === gloss) polish(m); },
+    patch(m) { lamp.patch(m); if (m === gloss) addFeature(m, polish); },
     /** Lampy do wspólnego światła odbitego. */
     lamps: Object.values(lamps),
     setLamp(id, on, rgb, brightness = 1) {

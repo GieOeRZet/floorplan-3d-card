@@ -1,5 +1,5 @@
 // Widok z zewnątrz: dach kopertowy, podbitka i jej oświetlenie. Układ jak w reszcie modelu: (x, z, y).
-import { markHook } from './hooks.js';
+import { createFeature, addFeature } from './hooks.js';
 import * as THREE from 'three';
 import { SIZE, ROOF, RECESS, SCONCES, HALOGENS, FRONT_LEDS, ICICLES } from './plan.js';
 
@@ -12,59 +12,53 @@ export function createWash(root) {
   root.updateWorldMatrix(true, false);
   const uniforms = {
     uOutside: { value: 0 },
-    uPlanInv: { value: root.matrixWorld.clone().invert() },
     uLampPos: { value: LAMPS.map(l => new THREE.Vector3(l.x, ZS, l.y)) },
     uLampCol: { value: LAMPS.map(() => new THREE.Color(0, 0, 0)) },
     uIcicles: { value: 0 }, uSnow: { value: 0 },
     uSconcePos: { value: SCONCES.map(s => new THREE.Vector4(s.x, s.top - 22.1, s.y, s.dir)) },      // spód lampy przy ścianie i strona, w którą świeci
     uSconceCol: { value: SCONCES.map(() => new THREE.Color(0, 0, 0)) },
   };
-  const apply = material => {
-    material.onBeforeCompile = s => {
-      Object.assign(s.uniforms, uniforms);
-      s.vertexShader = s.vertexShader
-        .replace('#include <common>', '#include <common>\nuniform mat4 uPlanInv; varying vec3 vPlan; varying vec3 vPlanN;')
-        .replace('#include <project_vertex>', `#include <project_vertex>
-          mat4 toPlan = uPlanInv * modelMatrix;
-          vPlan = (toPlan * vec4(transformed, 1.0)).xyz; vPlanN = mat3(toPlan) * objectNormal;`);
+  const feature = createFeature({ rank: 0, root, key: 'wash', kind: 'wash', uniforms, shader: s => {
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPlanN;')
+        .replace('#include <project_vertex>', '#include <project_vertex>\nvPlanN = mat3(uHomeInv * modelMatrix) * objectNormal;');
       s.fragmentShader = s.fragmentShader
         .replace('#include <common>', `#include <common>
           uniform float uOutside, uIcicles, uSnow; uniform vec3 uLampPos[${N}]; uniform vec3 uLampCol[${N}];
           uniform vec4 uSconcePos[${SCONCES.length}]; uniform vec3 uSconceCol[${SCONCES.length}];
-          varying vec3 vPlan; varying vec3 vPlanN;`)
+          varying vec3 vPlanN;`)
         // śnieg: na dachu (widok z zewnątrz) i wszędzie, gdzie nie sięga okap; przy małej ilości leży płatami
         .replace('#include <color_fragment>', `#include <color_fragment>
-          if (uSnow > 0.0 && vPlanN.y > 0.0 && ((uOutside > 0.5 && vPlan.y > ${ZS.toFixed(1)}) || vPlan.x < ${(-O).toFixed(1)} || vPlan.x > ${(W + O).toFixed(1)} || vPlan.z < ${(-O).toFixed(1)} || vPlan.z > ${(D + O).toFixed(1)})) {
-            vec2 q = vPlan.xz;
+          if (uSnow > 0.0 && vPlanN.y > 0.0 && ((uOutside > 0.5 && vHome.y > ${ZS.toFixed(1)}) || vHome.x < ${(-O).toFixed(1)} || vHome.x > ${(W + O).toFixed(1)} || vHome.z < ${(-O).toFixed(1)} || vHome.z > ${(D + O).toFixed(1)})) {
+            vec2 q = vHome.xz;
             float lumps = 0.5 + 0.2 * sin(q.x * 0.031 + 1.7 * sin(q.y * 0.017)) + 0.17 * sin(q.y * 0.043 + 1.3 * sin(q.x * 0.023)) + 0.13 * sin((q.x + q.y) * 0.11);
             float lies = smoothstep(lumps - 0.12, lumps + 0.12, uSnow * 1.25) * smoothstep(0.45, 0.75, normalize(vPlanN).y);
             diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.8, 0.85, 0.92), lies * 0.88);
           }`)
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-          bool inRecess = vPlan.x > ${(RECESS.x0 - 1).toFixed(1)} && vPlan.x < ${(RECESS.x1 + 1).toFixed(1)} && vPlan.z > ${(RECESS.y - 20).toFixed(1)};
-          bool outer = vPlan.x < 20.0 || vPlan.x > ${(W - 20).toFixed(1)} || vPlan.z < 20.0 || vPlan.z > ${(D - 20).toFixed(1)} || inRecess;
+          bool inRecess = vHome.x > ${(RECESS.x0 - 1).toFixed(1)} && vHome.x < ${(RECESS.x1 + 1).toFixed(1)} && vHome.z > ${(RECESS.y - 20).toFixed(1)};
+          bool outer = vHome.x < 20.0 || vHome.x > ${(W - 20).toFixed(1)} || vHome.z < 20.0 || vHome.z > ${(D - 20).toFixed(1)} || inRecess;
           #ifdef YARD
-          outer = outer && vPlan.x > -400.0 && vPlan.x < ${(W + 400).toFixed(1)} && vPlan.z > -400.0 && vPlan.z < ${(D + 400).toFixed(1)};       // dalej światło podbitki nie sięga
+          outer = outer && vHome.x > -400.0 && vHome.x < ${(W + 400).toFixed(1)} && vHome.z > -400.0 && vHome.z < ${(D + 400).toFixed(1)};       // dalej światło podbitki nie sięga
           #endif
-          if (uOutside > 0.5 && outer && vPlan.y < ${ZS.toFixed(1)}) {
+          if (uOutside > 0.5 && outer && vHome.y < ${ZS.toFixed(1)}) {
             vec3 n = normalize(vPlanN), sum = vec3(0.0);
             for (int i = 0; i < ${N}; i++) {
-              vec3 l = uLampPos[i] - vPlan; float d = length(l) + 0.001; l /= d;
+              vec3 l = uLampPos[i] - vHome; float d = length(l) + 0.001; l /= d;
               sum += uLampCol[i] * smoothstep(0.70, 0.97, l.y) * max(dot(n, l), 0.0) / (d + 25.0);
             }
             sum *= n.y > 0.5 ? 0.4 : 1.0;          // posadzka tarasu i ganku
             #ifndef YARD
-            sum += vec3(0.62, 0.8, 1.0) * uIcicles * smoothstep(${(ZS - 173).toFixed(1)}, ${(ZS - 8).toFixed(1)}, vPlan.y) * (1.0 - abs(n.y));
+            sum += vec3(0.62, 0.8, 1.0) * uIcicles * smoothstep(${(ZS - 173).toFixed(1)}, ${(ZS - 8).toFixed(1)}, vHome.y) * (1.0 - abs(n.y));
             #endif
             totalEmissiveRadiance += diffuseColor.rgb * sum;
           }
           // kinkiety: świeci tylko mleczny klosz - licem do przodu i w dół, brzegami słabiej na boki; tył i górę zasłania korpus
-          if (outer && vPlan.y < ${ZS.toFixed(1)}) {
+          if (outer && vHome.y < ${ZS.toFixed(1)}) {
             vec3 n = normalize(vPlanN);
             for (int i = 0; i < ${SCONCES.length}; i++) {
               vec4 s = uSconcePos[i];
               for (int k = 0; k < 2; k++) {        // dolna, prawie pionowa część klosza i górna, wychylona nad ziemię
-                vec3 l = s.xyz + (k == 0 ? vec3(0.0, 9.0, 8.5 * s.w) : vec3(0.0, 18.7, 17.0 * s.w)) - vPlan; float d = length(l) + 0.001; l /= d;
+                vec3 l = s.xyz + (k == 0 ? vec3(0.0, 9.0, 8.5 * s.w) : vec3(0.0, 18.7, 17.0 * s.w)) - vHome; float d = length(l) + 0.001; l /= d;
                 vec3 face = k == 0 ? vec3(0.0, -0.47, 0.88 * s.w) : vec3(0.0, -0.91, 0.42 * s.w);
                 float out1 = max(dot(face, -l), 0.0) + 0.22 * abs(l.x) * smoothstep(0.75, 0.1, -l.y);
                 totalEmissiveRadiance += diffuseColor.rgb * uSconceCol[i] * out1 * max(dot(n, l), 0.0) / (d + 25.0) / (1.0 + d * d / 32000.0);
@@ -74,11 +68,8 @@ export function createWash(root) {
           // jednolita elewacja: bez ostrej krawędzi cienia okapu od słońca i księżyca (cienie we wnętrzu zostają)
           float evenWall = uOutside > 0.5 && outer && abs(vPlanN.y) < 0.5 ? 1.0 : 0.0;
           #define getShadow(a, b, c, d, e, f) max(evenWall, getShadow(a, b, c, d, e, f))`);
-    };
-    markHook(material, uniforms);
-    material.customProgramCacheKey = () => 'wash';
-    return material;
-  };
+  } });
+  const apply = material => { addFeature(material, feature); return material; };
   return { uniforms, apply };
 }
 

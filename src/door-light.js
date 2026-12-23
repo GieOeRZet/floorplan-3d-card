@@ -1,6 +1,6 @@
 // Światło za progiem. Lampa z cieniami świeci tylko we własnym pokoju (przez szparę dawała ostre, przypadkowe smugi na podłodze przedpokoju),
 // a za uchylone drzwi wychodzi miękka poświata, jednakowo liczona dla każdego pokoju: od szpary między skrzydłem a ościeżnicą, coraz słabsza.
-import { markHook } from './hooks.js';
+import { createFeature, addFeature } from './hooks.js';
 import * as THREE from 'three';
 import { DOORS, DOORWAYS, ROOMS, SIZE, SLIDING_PANTRY } from './plan.js';
 
@@ -64,7 +64,7 @@ export function gapOf(id, value) {
 export function createDoorLight(root) {
   const ids = [...DOORS.filter(d => !d.exterior).map(d => d.id), SLIDING_PANTRY.id], N = ids.length, room = new Map(), state = Object.fromEntries(ids.map(id => [id, 0]));
   const uniforms = {
-    uGapInv: { value: root.matrixWorld.clone().invert() }, uGapOn: { value: false },
+    uGapOn: { value: false },
     uGapAt: { value: ids.map(() => new THREE.Vector4()) }, uGapColor: { value: ids.map(() => new THREE.Vector3()) },
     uGapZone: { value: ids.map(id => new THREE.Vector4(...(['kotlownia', 'spizarnia'].includes(id) ? ENTRY : HALL))) },
   };
@@ -77,38 +77,29 @@ export function createDoorLight(root) {
     });
     uniforms.uGapOn.value = uniforms.uGapColor.value.some(c => c.lengthSq() > 0);
   };
-  const seen = new Set();
-  const patch = m => {
-    if (!m.isMeshStandardMaterial || seen.has(m)) return; seen.add(m);
-    const before = m.onBeforeCompile, key = m.customProgramCacheKey();
-    m.onBeforeCompile = (s, r) => {
-      before.call(m, s, r); Object.assign(s.uniforms, uniforms);
-      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform mat4 uGapInv; varying vec3 vGapP;')
-        .replace('#include <project_vertex>', '#include <project_vertex>\nvGapP = (uGapInv * modelMatrix * vec4(transformed, 1.0)).xyz;');
+  const feature = createFeature({ rank: 6, root, key: 'gap', uniforms, shader: (s, on) => {
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-          uniform mat4 uGapInv; uniform bool uGapOn; uniform vec4 uGapAt[${N}], uGapZone[${N}]; uniform vec3 uGapColor[${N}]; varying vec3 vGapP;`)
+          uniform bool uGapOn; uniform vec4 uGapAt[${N}], uGapZone[${N}]; uniform vec3 uGapColor[${N}];`)
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-          if (uGapOn && vGapP.y > -0.5) {                 // spodu podłogi i cokołu poświata nie dotyczy
-            vec3 gapN = mat3(uGapInv) * inverseTransformDirection(normal, viewMatrix), gap = vec3(0.0);
+          if (${on} && uGapOn && vHome.y > -0.5) {                 // spodu podłogi i cokołu poświata nie dotyczy
+            vec3 gapN = mat3(uHomeInv) * inverseTransformDirection(normal, viewMatrix), gap = vec3(0.0);
             for (int i = 0; i < ${N}; i++) {
               vec4 z = uGapZone[i];
-              if (uGapColor[i].r + uGapColor[i].g + uGapColor[i].b <= 0.0 || vGapP.x < z.x || vGapP.z < z.y || vGapP.x > z.z || vGapP.z > z.w) continue;
-              vec2 d = vGapP.xz - uGapAt[i].xy; float far = length(d);
+              if (uGapColor[i].r + uGapColor[i].g + uGapColor[i].b <= 0.0 || vHome.x < z.x || vHome.z < z.y || vHome.x > z.z || vHome.z > z.w) continue;
+              vec2 d = vHome.xz - uGapAt[i].xy; float far = length(d);
               float ahead = smoothstep(-0.35, 1.0, dot(d, uGapAt[i].zw) / max(far, 1.0));            // miękki wachlarz zamiast ostrego klina
-              vec3 from = vec3(-d.x, max(80.0 - vGapP.y, 0.0) * 0.6 + 12.0, -d.y);
+              vec3 from = vec3(-d.x, max(80.0 - vHome.y, 0.0) * 0.6 + 12.0, -d.y);
               float facing = 0.3 + 0.7 * max(dot(gapN, normalize(from)), 0.0);
               gap += uGapColor[i] * mix(0.25, 1.0, ahead) * facing * exp(-far / 95.0) / (1.0 + far / 70.0);
             }
             totalEmissiveRadiance += diffuseColor.rgb * gap;
           }`);
-    };
-    markHook(m, uniforms);
-    m.customProgramCacheKey = () => key + '|gap'; m.needsUpdate = true;
-  };
+  } });
+  const patch = m => { if (m.isMeshStandardMaterial) addFeature(m, feature); };
   return {
     /** Materiały wszystkiego, co stoi w przedpokoju i wiatrołapie. */
     cover() {
-      const inv = uniforms.uGapInv.value, b = new THREE.Box3();
+      const inv = root.matrixWorld.clone().invert(), b = new THREE.Box3();
       root.traverse(o => {
         if (!o.isMesh) return; b.setFromObject(o).applyMatrix4(inv);
         if ([HALL, ENTRY].some(([x0, y0, x1, y1]) => b.min.x < x1 && b.max.x > x0 && b.min.z < y1 && b.max.z > y0)) for (const m of [o.material].flat()) patch(m);
