@@ -72,7 +72,7 @@ export function createKit({ root, mat: shared, wallHeight, room }) {
       return s;
     };
     const solid = (shape, a, b) => add(new THREE.ExtrudeGeometry(shape, { depth: b - a, bevelEnabled: false, curveSegments: 10 }).rotateX(Math.PI / 2), material, 0, b, 0);
-    solid(round(THREE.Shape, 0.4, r), z0, floor);
+    if (floor > z0) solid(round(THREE.Shape, 0.4, r), z0, floor);
     const ring = round(THREE.Shape, 0, r); ring.holes.push(round(THREE.Path, rim, Math.max(r - rim * 0.4, 1)));
     return solid(ring, z0, z1);                             // płaszcz od dołu do góry w jednym kawałku, bez łączenia
   };

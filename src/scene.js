@@ -21,6 +21,7 @@ import { layDoormat } from './doormat.js';
 import { buildPergola } from './pergola.js';
 import { batchScene, LAYER } from './batch.js';
 import { layTerrace } from './terrace.js';
+import { layEdging } from './edging.js';
 import { houseFaces } from './house.js';
 import { buildExterior, createWash } from './exterior.js';
 import { roomAt, roomBox, looksInto, OPEN_ZONES } from './zoom.js';
@@ -321,6 +322,7 @@ export function createScene(container, opts) {
   layPorch(mesh, wash);
   layDoormat(mesh, wash);
   layTerrace(mesh, wash);
+  layEdging(mesh, wash);
   buildPergola(mesh, wash);
   const sconces = hangSconces(root, wash);
   /** Coś się ruszyło: cienie słońca i zapalonych lamp policzymy raz, przy najbliższym rysowaniu. */

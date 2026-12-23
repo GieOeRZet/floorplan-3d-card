@@ -54,8 +54,9 @@ export function furnishBathroom({ root, mat: shared, wallHeight, ambient, floor 
   // --- wanna w obudowie z płytek, złota bateria ze słuchawką ---
   {
     const { rect: [x0, y0, x1, y1], h } = R.bath, r = [x0, y0, x1, y1];
-    tiled([x0, y1 - 3, X1 - 0.5, y1 - 0.8], 0.3, h - 3.4); tiled([x1, y0, X1 - 0.5, y1 - 3], 0.3, h - 2);
-    tub(r, 6, h, 17, 6, 9, ceramic);
+    tiled([x0, y1 - 3, X1 - 0.5, y1 - 0.8], 0.3, h - 3.6); tiled([x1, y0, X1 - 0.5, y1 - 3], 0.3, h - 2);
+    // niecka cofnięta za płytki, nad nimi wystaje tylko rant
+    tub([x0 + 3.2, y0 + 3.2, x1 - 3.2, y1 - 3.2], 6, h - 3.6, 17, 2.8, 7.7, ceramic); tub(r, h - 3.6, h, 0, 6, 9, ceramic);
     cyl(3, 3, 0.8, chrome, x1 - 34, 17, (y0 + y1) / 2);
     const o = add(new THREE.CylinderGeometry(3.4, 3.4, 1, 24).rotateZ(Math.PI / 2), chrome, x0 + 6.4, h - 11, (y0 + y1) / 2); o.castShadow = false;
     const { x, shower: s, z } = R.mixer;

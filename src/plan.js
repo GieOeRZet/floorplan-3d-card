@@ -241,7 +241,7 @@ export const VESTIBULE = {
   bench: { y1: 731, h: 46, panel: 204, rail: [160, 177] },
   vase: { x: 634, y: 744 },
   niche: [698.5, 862, 798, 867],
-  mats: { leaves: [710, 584, 788, 626], entrance: [705.5, 812, 784.5, 866.5] },
+  mats: { leaves: [719, 557, 787, 597], entrance: [705.5, 812, 784.5, 866.5] },
   charms: [[684, 168], [658, 163]],
   switches: [667, 691],
   keys: { y0: 818, y1: 846, z: 152 },
@@ -394,6 +394,24 @@ export const PERGOLA = { x: [TERRACE_MID - 150, TERRACE_MID + 150], y: [-320, -2
 
 // Ganek wejściowy wg zdjęć: podest z 4 desek i stopień z 2, każdy wysoki na jedną deskę; [y0, y1, z góry, spód czoła, liczba desek]
 export const PORCH = { x: [383.5, 932.5], levels: [[894, 952, 0, -14, 4], [952, 981, -14, GROUND_Z, 2]], skirting: 8 };
+// Opaska: obrzeże chodnikowe 6 cm, 5 cm nad gruntem, 40 cm od domu i od boków tarasu; na froncie zlicowane z czołem schodów.
+// [x0, y0, x1, y1]; grysy: panda przy domu, bianco przy tarasie
+export const EDGING = (() => {
+  const K = 40, G = 6, { w: W, d: D } = SIZE, [P0, P1] = PORCH.x, F = PORCH.levels.at(-1)[1], t = TERRACE.gap + TERRACE.thick;
+  const T0 = TERRACE.x[0] - t, T1 = TERRACE.x[1] + t, TY = TERRACE_ROWS.at(-1)[0] - t;
+  return {
+    top: GROUND_Z + 5, gravel: GROUND_Z + 2,
+    curbs: [
+      [-K - G, F - G, P0, F], [P1, F - G, W + K + G, F],                                            // front, do schodów
+      [-K - G, -K, -K, F - G], [W + K, -K, W + K + G, F - G],                                       // boki domu
+      [-K - G, -K - G, T0 - K - G, -K], [T1 + K + G, -K - G, W + K + G, -K],                        // tył, do tarasu
+      [T0 - K - G, TY, T0 - K, -K], [T1 + K, TY, T1 + K + G, -K],                                   // boki tarasu
+      [T0 - K, TY, T0, TY + G], [T1, TY, T1 + K, TY + G],                                           // krótkie, zamykają pas do tarasu
+    ],
+    panda: [[-K, D, P0, F - G], [P1, D, W + K, F - G], [-K, 0, 0, D], [W, 0, W + K, D], [-K, -K, T0 - K, 0], [T1 + K, -K, W + K, 0]],
+    bianco: [[T0 - K, TY + G, T0, 0], [T1, TY + G, T1 + K, 0]],
+  };
+})();
 // Przed drzwiami wejściowymi: srebrny próg między ościeżnicami, deska między progiem a podestem [x0, y0, x1, y1], na niej wycieraczka 60 x 40 (y = krawędź przy drzwiach)
 export const DOOR_SILL = [704, 866.8, 792.5, 879];
 export const DOOR_BOARD = [698.6, 879.2, 797.9, 894.1];

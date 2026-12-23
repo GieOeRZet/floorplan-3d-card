@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { HALOGENS, FRONT_LEDS, ICICLES, PERGOLA, ROOF, SIZE, TERRACE } from '../src/plan.js';
+import { EDGING, GROUND_Z, PORCH, HALOGENS, FRONT_LEDS, ICICLES, PERGOLA, ROOF, SIZE, TERRACE } from '../src/plan.js';
 import { seasonOn, outdoorLit, isNight } from '../src/states.js';
 import { parseLeds } from '../src/live.js';
 
@@ -61,4 +61,15 @@ test('pergola: 3 x 3 m, na tarasie, 20 cm od ściany i pod podbitką', () => {
   assert.equal(x[1] - x[0], 300); assert.equal(y[1] - y[0], 300); assert.equal(y[1], -20);
   assert.ok(base + h < ROOF.soffit && -y[1] < ROOF.over);
   assert.ok(x[0] > TERRACE.x[0] && x[1] < TERRACE.x[1] && -y[0] < TERRACE.depth);
+});
+
+test('opaska: obrzeże 6 cm, 5 cm nad gruntem, 40 cm od domu, na froncie równo ze schodami', () => {
+  const { curbs, panda, bianco, top } = EDGING, front = PORCH.levels.at(-1)[1];
+  assert.equal(top - GROUND_Z, 5);
+  for (const [x0, y0, x1, y1] of curbs) assert.equal(Math.min(x1 - x0, y1 - y0), 6);
+  assert.equal(Math.max(...curbs.map(c => c[3])), front);
+  assert.equal(Math.max(...curbs.map(c => c[0])), SIZE.w + 40);
+  for (const [x0, , x1] of bianco) assert.equal(x1 - x0, 40);
+  const all = [...curbs, ...panda, ...bianco];                    // nic na siebie nie zachodzi
+  all.forEach((a, i) => all.slice(i + 1).forEach(b => assert.ok(a[2] <= b[0] || b[2] <= a[0] || a[3] <= b[1] || b[3] <= a[1], `${a} / ${b}`)));
 });
