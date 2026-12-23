@@ -51,22 +51,54 @@ export function furnishHallway({ root, kit, wallHeight }) {
     const tray = new THREE.Shape(); tray.moveTo(0, 0); tray.lineTo(r, 0); tray.absarc(0, 0, r, 0, Math.PI / 2, false); tray.lineTo(0, 0);
     for (const z of levels) add(new THREE.ExtrudeGeometry(tray, { depth: 1.6, bevelEnabled: false, curveSegments: 14 }).rotateX(-Math.PI / 2), wood, cx, z, cy, group);
     for (const [dx, dy] of [[1.6, 1.6], [r - 2, 1.6], [1.6, r - 2]]) cyl(1.3, 1.3, levels.at(-1), black, cx + dx, 0, cy - dy, group);
-    const pumpkin = (z, body, lid) => {
-      const x = cx + 12, y = cy - 12, m = add(new THREE.SphereGeometry(5.5, 20, 12), body, x, z + 5.4, y, group); m.scale.y = 0.72;
-      cyl(3.4, 4.2, 1.4, lid, x, z + 8.6, y, group); cyl(0.6, 0.9, 1.8, lid, x, z + 10, y, group);
+    const x = cx + 11.5, y = cy - 11.5, face = Math.PI / 4;       // face: obrót przodem do pokoju (na północny wschód)
+    {                                                  // świeca: czarne szkło, złota pokrywka i etykieta, na niej słoń z brązu na bursztynie
+      const z = levels[2] + 1.6, amber = mat(0xd9861f, { roughness: 0.25 }), bronze = mat(0x5a4836, { roughness: 0.45, metalness: 0.35 });
+      cyl(7.2, 7, 8, black, x, z, y, group); cyl(7.4, 7.4, 1.4, gold, x, z + 7.8, y, group);
+      const label = add(new THREE.CylinderGeometry(7.3, 7.15, 5, 8, 1, true, -0.38, 0.76), gold, x, z + 4.2, y, group); label.rotation.y = Math.PI / 2 + face;
+      const g = new THREE.Group(), blob = (r, m, at, ...k) => { const o = add(new THREE.SphereGeometry(r, 12, 8), m, ...at, g); o.scale.set(...k); };
+      g.position.set(x + 1.5, z + 9.2, y - 1); g.rotation.y = Math.PI * 0.75; group.add(g);          // trąbą w lewo, gdy patrzy się z pokoju
+      blob(2, amber, [0, 0.9, 0], 1, 0.48, 1);
+      blob(1, bronze, [0.2, 3.1, 0], 1.25, 0.85, 0.75); blob(0.65, bronze, [-1.3, 3.5, 0], 1, 1, 1);
+      for (const [lx, lz] of [[-0.6, -0.4], [-0.6, 0.4], [0.95, -0.4], [0.95, 0.4]]) cyl(0.26, 0.26, 1.3, bronze, lx, 1.6, lz, g);
+      add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[-1.7, 3.3, 0], [-2.2, 2.7, 0], [-2.7, 3, 0], [-2.7, 3.9, 0]].map(p => new THREE.Vector3(...p))), 8, 0.2, 5), bronze, 0, 0, 0, g);
+    }
+    {                                                  // złota kula z kutym wzorem: wgłębienie u góry i krótki ogonek
+      const shape = [[0, 0.2], [3, 0], [5, 1.8], [5.8, 4.6], [5.2, 7.4], [3.4, 9.1], [1.8, 9.1], [0, 7.8]].map(p => new THREE.Vector2(...p));
+      const facets = new THREE.LatheGeometry(new THREE.SplineCurve(shape).getPoints(12), 18).toNonIndexed(); facets.computeVertexNormals();
+      add(facets, gold, x, levels[1] + 1.6, y, group);
+      cyl(0.3, 0.45, 2.6, mat(0x6b4a34, { roughness: 0.7 }), x, levels[1] + 9.2, y, group).rotation.z = 0.3;
+    }
+    // storczyk: jasna donica w pionowe rysy, otoczaki, dwa szerokie liście, wąskie źdźbła i dwie łodygi białych kwiatów z pąkami
+    const z = levels[3] + 1.6, v = (...p) => new THREE.Vector3(...p), green = mat(0x2f4f2c, { roughness: 0.6, side: THREE.DoubleSide }), stem = mat(0x55733a, { roughness: 0.7, side: THREE.DoubleSide });
+    const petal = mat(0xf6f3f4, { roughness: 0.7, side: THREE.DoubleSide }), lip = mat(0xdc9db0, { roughness: 0.7 }), bud = mat(0xb39a45, { roughness: 0.7 });
+    const pot = textured(canvas(256, 128, g => { g.fillStyle = '#d9d6d0'; g.fillRect(0, 0, 256, 128); g.fillStyle = '#77736f'; for (let i = 0; i < 64; i++) for (let j = 0; j < 6; j++) g.fillRect(i * 4 + (i * 7 + j * 5) % 3, j * 22 + (i * 13) % 11, 1, 9 + (i * j) % 9); }), { roughness: 0.9 });
+    add(new THREE.LatheGeometry([[0, 0], [4.6, 0], [5.8, 2.5], [6, 7], [5.7, 11.5], [5.2, 11.5], [5.2, 10]].map(p => new THREE.Vector2(...p)), 28), pot, x, z, y, group);
+    cyl(5.2, 5.2, 0.6, mat(0xa08c78, { roughness: 1 }), x, z + 10, y, group);
+    // od kąta patrzenia z pokoju: u w prawo (wzdłuż ściany zachodniej), w do pokoju
+    const at = (u, h, w = 0) => v((-u + w) * 0.7071, h, (-u - w) * 0.7071);
+    const blade = (u, w, len, wide, tip, lean, m) => {        // liść jako zwężany pas wygięty na bok
+      const pos = [], idx = [], n = 14;
+      for (let i = 0; i <= n; i++) { const t = i / n, k = wide * Math.sin(Math.PI * Math.min(1, 0.1 + t ** 1.25 * (tip + 0.02))) , c = at(u + lean * t * t, 10 + len * t, w); for (const s of [-1, 1]) { const q = at(s * k / 2, 0); pos.push(c.x + q.x, c.y, c.z + q.z); } if (i) idx.push(2 * i - 2, 2 * i - 1, 2 * i, 2 * i - 1, 2 * i + 1, 2 * i); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2)); g.setIndex(idx); g.computeVertexNormals();
+      add(g, m, x, z, y, group).castShadow = false;
     };
-    pumpkin(levels[2] + 1.6, black, gold); pumpkin(levels[1] + 1.6, gold, gold);
-    const x = cx + 12, y = cy - 12, z = levels[3] + 1.6, leaf = mat(0x3f6b3c, { roughness: 0.7, side: THREE.DoubleSide }), petal = mat(0xf6f3f4, { roughness: 0.7, side: THREE.DoubleSide }), heart = mat(0xd9b04c, { roughness: 0.7 });
-    cyl(5.2, 4.2, 9.5, white, x, z, y, group);
-    for (let i = 0; i < 6; i++) { const a = i * 1.05 + 0.2, m = add(new THREE.SphereGeometry(1, 12, 8), leaf, x + Math.cos(a) * 6, z + 13 + (i % 2) * 2, y + Math.sin(a) * 6, group); m.scale.set(7.5, 0.6, 2.4); m.rotation.set(0, -a, 0.55); }
-    for (const [dx, dy, top] of [[-3, 2, 52], [5, -4, 44]]) {
-      const curve = new THREE.CatmullRomCurve3([[0, 8, 0], [dx * 0.4, top * 0.55, dy * 0.4], [dx, top * 0.9, dy], [dx * 2.4, top, dy * 2.4]].map(p => new THREE.Vector3(...p)));
-      add(new THREE.TubeGeometry(curve, 14, 0.35, 6), leaf, x, z, y, group);
-      for (let i = 0; i < 5; i++) {
-        const p = curve.getPoint(0.5 + i * 0.12), g = new THREE.Group(); g.position.set(x + p.x + (i % 2 ? 2 : -2), z + p.y, y + p.z); g.rotation.set(0.5, 0.7 + i * 0.6, 0); group.add(g);
-        for (let k = 0; k < 5; k++) { const a = k * 1.2566, m = add(new THREE.CircleGeometry(1.9, 10), petal, Math.cos(a) * 1.9, Math.sin(a) * 1.9, 0, g); m.castShadow = false; }
-        add(new THREE.SphereGeometry(0.7, 8, 6), heart, 0, 0, 0.3, g).castShadow = false;
+    blade(2.4, 1.6, 13, 7.5, 0.86, 1.6, green); blade(2, -1.2, 17, 6, 0.86, 1.8, green);
+    blade(-1, 0.4, 50, 1.7, 0.88, 2, stem); blade(0.8, -0.8, 40, 1.4, 0.88, 5, stem); blade(-1.8, -0.6, 30, 1.6, 0.88, -2.4, stem);
+    const flower = (p, turn, tilt) => {
+      const g = new THREE.Group(); g.position.set(x + p.x, z + p.y, y + p.z); g.rotation.set(0, Math.PI * 0.75 + turn, 0); g.rotateX(tilt); group.add(g);
+      for (const [a, r, long] of [[0.15, 2.5, 1.1], [Math.PI - 0.15, 2.5, 1.1], [Math.PI / 2, 1.8, 1.4], [-0.95, 1.7, 1.4], [Math.PI + 0.95, 1.7, 1.4]]) {
+        const m = add(new THREE.CircleGeometry(r, 12), petal, Math.cos(a) * r, Math.sin(a) * r, r > 2 ? 0.25 : 0, g); m.scale.x = long; m.rotation.z = a; m.castShadow = false;
       }
+      const m = add(new THREE.SphereGeometry(0.8, 8, 6), lip, 0, -0.5, 0.7, g); m.scale.set(0.9, 1.3, 0.8); m.castShadow = false;
+    };
+    for (const [w, line, blooms, buds] of [
+      [0.8, [[-0.6, 10], [-1, 28], [-3, 40], [-9, 45], [-15, 47]], [[-7, 42.5, 2.4, -0.25, -0.1], [0.6, 39.5, 3, 0.1, 0.1], [0.4, 31, 3, 0.05, 0.2]], [[-10.5, 48], [-14, 45], [-15, 49.5]]],
+      [-1.4, [[0.8, 10], [1.6, 30], [1.5, 46], [-3, 54], [-8, 60]], [[-2, 47.5, -0.6, -0.1, 0], [2.4, 52, -0.8, 0.2, 0], [7, 38, -0.6, 0.45, 0.1], [7, 31.5, -0.8, 0.6, 0.25]], [[-4, 60], [-7.5, 57], [-8.5, 63]]]]) {
+      const curve = new THREE.CatmullRomCurve3(line.map(([u, h]) => at(u, h, w)));
+      add(new THREE.TubeGeometry(curve, 18, 0.32, 5), stem, x, z, y, group).castShadow = false;
+      for (const [u, h, q, turn, tilt] of blooms) flower(at(u, h, q), turn, tilt);
+      buds.forEach(([u, h], i) => { const p = at(u, h, w), m = add(new THREE.SphereGeometry(i ? 0.85 : 1.15, 8, 6), i ? stem : bud, x + p.x, z + p.y, y + p.z, group); m.scale.y = 1.35; m.castShadow = false; });
     }
   }
 

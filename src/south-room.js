@@ -3,10 +3,12 @@ import * as THREE from 'three';
 import { SOUTH_ROOM as R } from './plan.js';
 import { bounceOf, canvas, createKit, TOUCH } from './room-kit.js';
 import { createBulb } from './bulb.js';
+import { createSoftLights } from './soft-lights.js';
+import { blurLeds, createGlow } from './glow.js';
 
 export function furnishSouthRoom({ root, mat: shared, wallHeight, ambient, floor }) {
   let seed = 77; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const { group, mat, textured, add, box, cyl, rod, prism, picture, blind, pixelClock, starBase, paintWalls, respond } = createKit({ root, mat: shared, wallHeight, room: 'pokoj_pd' });
+  const { group, mat, textured, add, box, cyl, rod, prism, picture, blind, pixelClock, starBase, paintWalls, respond, onWall, materials } = createKit({ root, mat: shared, wallHeight, room: 'pokoj_pd' });
   const [X0, Y0, X1, Y1] = R.room;
   const white = mat(0xeceae6, { roughness: 0.5 }), grey = mat(0x55555a, { roughness: 0.6 }), dark = mat(0x37363a, { roughness: 0.6 }), black = mat(0x18191c, { roughness: 0.5 });
   const steel = mat(0xa9a49b, { roughness: 0.35, metalness: 0.4 }), red = mat(0xc9242b, { roughness: 0.8 }), blue = mat(0x24469f, { roughness: 0.8 });
@@ -161,16 +163,24 @@ export function furnishSouthRoom({ root, mat: shared, wallHeight, ambient, floor
 
   // --- pasek LED w narożniku, od podłogi do sufitu ---
   const corner = new THREE.Group(); corner.userData.tap = ['lamp', 'pasek_pd']; root.add(corner);
-  const stripMat = new THREE.MeshStandardMaterial({ color: 0xe6e6e8, roughness: 0.6, emissive: 0 });
+  // kolory diod jako tekstura 1 x n: wiersz 0 to dolna krawędź paska, czyli pierwsza dioda; stały rozmiar, żeby program się nie zmieniał
+  const LEDS = 64, leds = new THREE.DataTexture(new Uint8Array(LEDS * 4), 1, LEDS); leds.colorSpace = THREE.SRGBColorSpace; leds.magFilter = leds.minFilter = THREE.LinearFilter; leds.needsUpdate = true;
+  const stripMat = new THREE.MeshStandardMaterial({ color: 0xe6e6e8, roughness: 0.6, emissive: 0xffffff, emissiveIntensity: 0, emissiveMap: leds }), glows = [];
   {
     const { x, y } = R.strip, h = wallHeight - 0.4;
-    const m = add(new THREE.BoxGeometry(1.6, h, 2.6), stripMat, x, h / 2 + 0.2, y, corner); m.rotation.y = Math.PI / 4; m.castShadow = false;
+    const m = add(new THREE.BoxGeometry(1.6, h, 2.6), stripMat, x, h / 2 + 0.2, y, corner); m.rotation.y = Math.PI / 4; m.castShadow = false; m.userData.keep = m.userData.solid = true;
+    const side = (w, wall, tint, place) => {           // u = 0 w narożniku
+      const g = createGlow(new THREE.PlaneGeometry(w, h), u => (0.12 / (0.12 + (u * w / 55) ** 2)) * (1 - u) ** 1.2, { spread: 0.075, tint, strength: 0.95 });
+      place(g.mesh); onWall(...wall).add(g.mesh); glows.push(g);
+    };
+    side(88, [1, Y1], 0xa3aaa8, m => { m.scale.x = -1; m.position.set(X1 - 44, h / 2 + 0.2, Y1 - 0.95); });
+    side(150, [0, X1], 0x5a5964, m => { m.rotation.y = Math.PI / 2; m.position.set(X1 - 0.95, h / 2 + 0.2, Y1 - 75); });
     add(new THREE.BoxGeometry(20, h, 20), TOUCH, x - 7, h / 2 + 0.2, y - 7, corner).castShadow = false;
   }
 
   // --- lampa: wielka żarówka ---
   const L = R.lamp, lampGroup = new THREE.Group(); lampGroup.userData.tap = ['room', 'pokoj_pd']; root.add(lampGroup);
-  const glow = new THREE.MeshStandardMaterial({ color: 0xf4f1ea, roughness: 0.4, emissive: 0 });
+  const bulbGlass = new THREE.MeshStandardMaterial({ color: 0xf4f1ea, roughness: 0.4, emissive: 0 });
   {
     const brass = mat(0xa39078, { roughness: 0.4, metalness: 0.35 }), parts = [];
     parts.push(cyl(8, 8, 3.5, brass, L.x, wallHeight - 4, L.y, lampGroup), rod([L.x, L.z + 34, L.y], [L.x, wallHeight - 3, L.y], 0.5, steel, lampGroup));
@@ -178,12 +188,15 @@ export function furnishSouthRoom({ root, mat: shared, wallHeight, ambient, floor
     const outline = [[0, -16], [7, -14.5], [12.5, -10], [15.5, -3], [15.5, 3], [12.5, 10], [9.5, 15], [8.5, 21]].map(p => new THREE.Vector2(...p));
     parts.push(add(new THREE.LatheGeometry(new THREE.SplineCurve(outline).getPoints(36), 40), new THREE.MeshStandardMaterial({ color: 0xe8eff2, transparent: true, opacity: 0.28, roughness: 0.05, side: THREE.DoubleSide, depthWrite: false }), L.x, L.z, L.y, lampGroup));
     for (let i = 0; i < 26; i++) { const p = () => { const t = rnd() * 6.283, v = rnd() * 2 - 1, q = 11 * Math.sqrt(1 - v * v); return [L.x + Math.cos(t) * q, L.z + v * 11, L.y + Math.sin(t) * q]; }; const a = p(), b = p(); parts.push(rod(a, a.map((v, k) => v + (b[k] - v) * 0.45), 0.13, steel, lampGroup)); }
-    parts.push(add(new THREE.SphereGeometry(5, 20, 16), glow, L.x, L.z, L.y, lampGroup));
+    parts.push(add(new THREE.SphereGeometry(5, 20, 16), bulbGlass, L.x, L.z, L.y, lampGroup));
     for (const m of parts) m.castShadow = false;
   }
 
   const ceiling = { bulb: createBulb(root, L.x, L.z, L.y), on: false, rgb: [255, 255, 255], power: 0 };
-  const strip = { bulb: createBulb(root, R.strip.x - 13, wallHeight / 2, R.strip.y - 13), on: false, rgb: [255, 255, 255], power: 0 };
+  // pasek świeci całą wysokością: cztery miękkie punkty w kolorach diod na swojej wysokości oraz poświata na obu ścianach narożnika
+  const strip = { on: false, rgb: [255, 255, 255], power: 0 }, spots = [0, 1, 2, 3].map(i => ({ at: [R.strip.x - 14, R.strip.y - 14, wallHeight * (i + 0.5) / 4], reach: 105 }));
+  const soft = createSoftLights(root, spots, X0 - 1);
+  for (const m of new Set([...materials(), floor])) soft.patch(m);
   const apply = (l, m, full, on, rgb, brightness) => {
     Object.assign(l, { on, rgb, power: full * (0.3 + 0.7 * brightness) });
     l.bulb.set(on, rgb, l.power);
@@ -194,20 +207,20 @@ export function furnishSouthRoom({ root, mat: shared, wallHeight, ambient, floor
     const lit = [ceiling, strip].reduce((s, q) => s + (q.on ? q.power : 0), 0);
     respond(lit ? ambient.eye('pokoj_pd', lit * L.adapt) : 1, bounceOf([ceiling, strip], 0.004), [floor]);
   };
-  // kolory kolejnych diod jako tekstura 1 x n: wiersz 0 to dolna krawędź paska, czyli pierwsza dioda
-  let leds = null;
-  const showLeds = colors => {
-    if (leds?.image.height !== colors?.length) {
-      leds?.dispose();
-      leds = colors && new THREE.DataTexture(new Uint8Array(colors.length * 4), 1, colors.length);
-      if (leds) { leds.colorSpace = THREE.SRGBColorSpace; leds.magFilter = leds.minFilter = THREE.LinearFilter; }
-      if (!stripMat.emissiveMap !== !leds) stripMat.needsUpdate = true;
-      stripMat.emissiveMap = leds;
-    }
+  // colors = kolory kolejnych diod od podłogi (jasność jest już w kolorze); null = zgaszony
+  const lightStrip = colors => {
+    strip.on = !!colors;
+    soft.set(0, colors ? blurLeds(colors, spots.length, 0, 1, 0.14).map(c => c.map(v => v * 0.9)) : spots.map(() => [0, 0, 0]));
+    for (const g of glows) g.show(colors);
     stripMat.color.set(colors ? 0x2a2a2c : 0xe6e6e8);          // biała taśma w świetle dnia rozmywałaby kolory diod
-    if (!colors) return;
-    colors.forEach((c, i) => leds.image.data.set([...c, 255], i * 4));
-    leds.needsUpdate = true;
+    stripMat.emissiveIntensity = colors ? 1 : 0;
+    if (colors) {
+      for (let i = 0; i < LEDS; i++) leds.image.data.set([...colors[Math.min(colors.length - 1, Math.floor((i + 0.5) * colors.length / LEDS))], 255], i * 4);
+      leds.needsUpdate = true;
+      const mean = [0, 1, 2].map(k => colors.reduce((s, c) => s + c[k], 0) / colors.length), top = Math.max(...mean);
+      Object.assign(strip, { rgb: top ? mean.map(v => v * 255 / top) : [0, 0, 0], power: R.strip.power * Math.min(1, top / 128) });
+    }
+    expose();
   };
   return {
     setTime,
@@ -216,20 +229,10 @@ export function furnishSouthRoom({ root, mat: shared, wallHeight, ambient, floor
       material.map = material.emissiveMap = texture;
       if (mesh) mesh.visible = true;
     },
-    refreshShadows() { ceiling.bulb.refresh(); strip.bulb.refresh(); },
-    setCeiling(on, rgb, brightness = 1) { apply(ceiling, glow, L.power, on, rgb, brightness); },
+    refreshShadows() { ceiling.bulb.refresh(); },
+    setCeiling(on, rgb, brightness = 1) { apply(ceiling, bulbGlass, L.power, on, rgb, brightness); },
     adapt: expose,
-    setStrip(on, rgb, brightness = 1) { showLeds(null); apply(strip, stripMat, R.strip.power, on, rgb, brightness); },
-    // rzeczywiste kolory diod (jasność jest już w kolorze); pokój oświetla ich średnia
-    setLeds(colors) {
-      if (!strip.on) apply(strip, stripMat, R.strip.power, true, [255, 255, 255], 1);
-      showLeds(colors);
-      stripMat.emissive.set(0xffffff); stripMat.emissiveIntensity = 1;
-      const mean = [0, 1, 2].map(k => colors.reduce((s, c) => s + c[k], 0) / colors.length), top = Math.max(...mean);
-      strip.rgb = top ? mean.map(v => v * 255 / top) : [0, 0, 0];
-      strip.power = R.strip.power * Math.min(1, top / 128);
-      strip.bulb.tint(strip.rgb, strip.power);
-      expose();
-    },
+    setStrip(on, rgb, brightness = 1) { lightStrip(on ? Array(24).fill((rgb ?? [255, 255, 255]).map(v => v * (0.35 + 0.65 * brightness))) : null); },
+    setLeds: lightStrip,
   };
 }
