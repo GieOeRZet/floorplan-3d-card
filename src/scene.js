@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { hardwareClip, createFloorMask, createBackdrop } from './gpu.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { furnishWc } from './wc.js';
 import { furnishBedroom, BEDROOM_LAMPS } from './bedroom.js';
@@ -773,6 +774,7 @@ export function createScene(container, opts) {
   let zoom = null, blend = 0, tween = 0;      // zoom = { id, rect, walls }, blend = siła przyciemnienia 0..1
   const cuts = [[1, 0], [0, 1], [-1, 0], [0, -1]].map(([x, z]) => new THREE.Plane(new V(x, 0, z), 0));
   const uncut = cuts.map(() => new THREE.Plane(new V(0, 1, 0), 1e5));
+  const clip = hardwareClip(renderer, cuts.length), floorMask = createFloorMask(root), backdrop = createBackdrop(renderer, scene, 'vec3(.035,.045,.06)');
   const veil = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
     transparent: true, depthTest: false, depthWrite: false, uniforms: { a: { value: 0 } },
     vertexShader: 'void main(){gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: 'uniform float a;void main(){gl_FragColor=vec4(.035,.045,.06,a);}' }));
@@ -873,21 +875,28 @@ export function createScene(container, opts) {
     for (const [m, s] of saved) Object.assign(m, s);
     camera.layers.mask = CLOSE;
   };
-  const paint = () => {
+  let soft = false;                          // ostatnia klatka miała tło w połowie rozdzielczości
+  const paint = (coarse = false) => {
     if (dirty) { dirty = false; scene.updateMatrixWorld(); tint(); }
     castShadows();
     camera.layers.mask = WHOLE;
     if (!zoom || !blend) { renderer.render(scene, camera); return; }
     // tyle samo płaszczyzn co przy wycinaniu pokoju, tylko nic nie tną: inaczej three.js dobiera programy wszystkim materiałom dwa razy na klatkę
-    renderer.clippingPlanes = uncut;
-    renderer.render(scene, camera);
-    aimCuts(); pickNear();
     const auto = renderer.shadowMap.autoUpdate;
-    renderer.autoClear = false; renderer.shadowMap.autoUpdate = false;
-    veil.material.uniforms.a.value = 0.74 * blend;
-    renderer.render(veilScene, camera);
+    const house = () => {
+      renderer.autoClear = true; renderer.clippingPlanes = [];
+      renderer.render(floorMask(ROOMS.find(r => r.id === zoom.id)), camera);
+      renderer.autoClear = false; renderer.clippingPlanes = uncut;
+      renderer.render(scene, camera);
+      renderer.clippingPlanes = [];
+    };
+    soft = coarse;
+    if (coarse) backdrop.paint(house, camera, 0.74 * blend); else house();
+    aimCuts(); pickNear();
+    renderer.shadowMap.autoUpdate = false;
+    if (!coarse) { veil.material.uniforms.a.value = 0.74 * blend; renderer.render(veilScene, camera); }
     renderer.clearDepth();
-    renderer.clippingPlanes = cuts;
+    renderer.clippingPlanes = cuts; clip(true);
     const gone = hung.filter(o => o.visible && nearWall(o));
     gone.forEach(o => { o.visible = false; });
     let used = 0;
@@ -909,7 +918,7 @@ export function createScene(container, opts) {
     for (const [o, m] of masks) o.layers.mask = m;
     camera.layers.mask = WHOLE;
     for (const o of gone) o.visible = true;
-    renderer.clippingPlanes = [];
+    renderer.clippingPlanes = []; clip(false);
     renderer.render(capScene, camera);
     for (const c of caps) c.visible = false;
     renderer.autoClear = true; renderer.shadowMap.autoUpdate = auto;
@@ -918,12 +927,12 @@ export function createScene(container, opts) {
   // Obraz w ruchu: gdy urządzenie nie nadąża, liczymy mniej pikseli, a po zatrzymaniu wracamy do pełnej ostrości
   const SHARP = renderer.getPixelRatio();
   let grip = false, slow = 0, settle = 0;
-  const sharpen = () => { settle = 0; if (grip || tween) return; slow = 0; if (renderer.getPixelRatio() !== SHARP) { renderer.setPixelRatio(SHARP); draw(); } };
+  const sharpen = () => { settle = 0; if (grip || tween) return; slow = 0; if (renderer.getPixelRatio() !== SHARP || soft) { renderer.setPixelRatio(SHARP); draw(); } };
   const draw = () => {
     const moving = grip || tween;
     if (moving) { const t = performance.now(); requestAnimationFrame(() => { if (!grip && !tween) return; slow = slow * 0.6 + Math.min(200, performance.now() - t) * 0.4; }); clearTimeout(settle); settle = setTimeout(sharpen, 180); }
     if (moving && slow > 26 && renderer.getPixelRatio() === SHARP) { slow = 0; renderer.setPixelRatio(Math.max(0.75, SHARP * 0.55)); }
-    paint(); onDraw?.();
+    paint(!!moving); onDraw?.();
   };
 
   const controls = new OrbitControls(camera, renderer.domElement);
@@ -933,7 +942,7 @@ export function createScene(container, opts) {
   controls.maxPolarAngle = Math.PI / 2.6;
   controls.addEventListener('change', turn);
   controls.addEventListener('start', () => { grip = true; });
-  controls.addEventListener('end', () => { grip = false; if (renderer.getPixelRatio() !== SHARP) { clearTimeout(settle); settle = setTimeout(sharpen, 180); } });
+  controls.addEventListener('end', () => { grip = false; if (renderer.getPixelRatio() !== SHARP || soft) { clearTimeout(settle); settle = setTimeout(sharpen, 180); } });
   const limits = () => {
     controls.maxPolarAngle = outside ? THREE.MathUtils.degToRad(99) : zoom ? THREE.MathUtils.degToRad(84) : Math.PI / 2.6;   // z zewnątrz można zajrzeć pod podbitkę
     controls.minDistance = zoom ? dist * 0.35 : 0;
@@ -1205,7 +1214,7 @@ export function createScene(container, opts) {
         if (last) gaps.push(now - last); last = now;
         const spent = performance.now() - start;
         if (dead || (spent > ms && gaps.length > 6) || spent > ms * 4) { info.autoReset = true; if (!dead) { aim(from.az); render(); } done({ gaps: gaps.length > 2 ? gaps.slice(1) : gaps, cpu: cpu / Math.max(1, gaps.length), calls, triangles }); return; }
-        aim(from.az + (now - start) * 0.03); info.reset(); const t = performance.now(); paint(); cpu += performance.now() - t; ({ calls, triangles } = info.render);
+        aim(from.az + (now - start) * 0.03); info.reset(); const t = performance.now(); paint(true); cpu += performance.now() - t; ({ calls, triangles } = info.render);
         requestAnimationFrame(step);
       };
       requestAnimationFrame(step);
