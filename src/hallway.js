@@ -4,10 +4,10 @@ import { HALLWAY as H } from './plan.js';
 import { canvas, TOUCH } from './room-kit.js';
 import { createDownLights } from './down-lights.js';
 
-const NORTH = 392, SOUTH = 552, WEST = 227, BLUE = [0.16, 0.12, 1];
+const NORTH = 392, SOUTH = 552, WEST = 227, BLUE = [0.17, 0.2, 0.29];
 
 export function furnishHallway({ root, kit, wallHeight }) {
-  const { mat, textured, track, add, box, cyl, rod, onWall } = kit;
+  const { mat, textured, add, box, cyl, rod, onWall } = kit;
   const place = g => { g.userData.tap = ['surface', 'przedpokoj']; return g; };
   const group = place(new THREE.Group()); root.add(group);
   const white = mat(0xf0eeea, { roughness: 0.3 }), black = mat(0x15161a, { roughness: 0.45 }), dark = mat(0x23252a, { roughness: 0.6 }), steel = mat(0xb9bcc0, { roughness: 0.25, metalness: 0.45 });
@@ -87,13 +87,16 @@ export function furnishHallway({ root, kit, wallHeight }) {
     for (const z of [70, 6]) box([x0 + 5, back + 1, x1 - 5, back + 4], z, z + 3, black, 0, group);
   }
 
-  // --- halogeny: szklany kwadrat, w nim żarówka; obwódka świeci na niebiesko razem z nimi ---
+  // --- halogeny: srebrna płytka w grubym szkle, chromowany pierścień i żarówka; razem z nią świecą na niebiesko same krawędzie szkła ---
   const lamps = new THREE.Group(); lamps.userData.tap = ['room', 'przedpokoj']; root.add(lamps);
-  const glass = track(new THREE.MeshStandardMaterial({ color: 0xcfd6e2, roughness: 0.15, metalness: 0.3, emissive: 0x4a3cff, emissiveIntensity: 0 }));
-  const bulb = track(new THREE.MeshStandardMaterial({ color: 0xf4f2ec, roughness: 0.4, emissive: 0xffffff, emissiveIntensity: 0 }));
+  const glass = new THREE.MeshStandardMaterial({ color: 0x8fb4d8, roughness: 0.15, metalness: 0.2, emissive: 0x1f6bff, emissiveIntensity: 0 });
+  const bulb = new THREE.MeshStandardMaterial({ color: 0xf4f2ec, roughness: 0.4, emissive: 0xffffff, emissiveIntensity: 0 });
   const { y, xs, power } = H.spots;
   for (const x of xs) {
-    box([x - 5, y - 5, x + 5, y + 5], wallHeight - 1.8, wallHeight - 0.4, glass, 0, lamps); cyl(3.4, 3.4, 2, steel, x, wallHeight - 2.2, y, lamps); cyl(2.5, 2.5, 2.6, bulb, x, wallHeight - 2.5, y, lamps);
+    const z0 = wallHeight - 2, z1 = wallHeight - 0.4;
+    box([x - 4.4, y - 4.4, x + 4.4, y + 4.4], z0 + 0.1, z1 - 0.1, steel, 0, lamps);
+    for (const s of [-1, 1]) { const [a, b] = [s * 4.4, s * 5].sort((p, q) => p - q); box([x - 5, y + a, x + 5, y + b], z0, z1, glass, 0, lamps); box([x + a, y - 4.4, x + b, y + 4.4], z0, z1, glass, 0, lamps); }
+    cyl(3.5, 3.5, 2.8, steel, x, z0 - 1, y, lamps); cyl(2.5, 2.5, 3.2, bulb, x, z0 - 1.2, y, lamps);
     add(new THREE.SphereGeometry(14, 10, 8), TOUCH, x, wallHeight - 5, y, lamps);
   }
   lamps.traverse(o => { o.castShadow = false; });

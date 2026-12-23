@@ -3,7 +3,7 @@ import { createFeature, addFeature } from './hooks.js';
 import * as THREE from 'three';
 
 /** points: [{ at: [x, y, z], inner, outer }] (cosinusy stożka), blockers: poziome prostokąty [x0, y0, x1, y1, z], open: kod GLSL zmniejszający `open` do 0 za ścianami
- *  (lamp = lampa, vHome = punkt, oba w cm rzutu: x, wysokość, y); name odróżnia zestawy w jednym programie; rim = [r, g, b]: poświata obręczy, najsilniejsza przy suficie. */
+ *  (lamp = lampa, vHome = punkt, oba w cm rzutu: x, wysokość, y); name odróżnia zestawy w jednym programie; rim = [r, g, b]: miękkie zabarwienie od obręczy, równe na całej ścianie. */
 export function createDownLights(root, points, blockers, open, { name = 'Down', rim } = {}) {
   const n = points.length, f = v => Number(v).toFixed(2), u = 'u' + name, gap = `gap${name}`, uniforms = {
     uDownOn: { value: false },
@@ -32,7 +32,7 @@ export function createDownLights(root, points, blockers, open, { name = 'Down', 
                 ${open}
                 float fall = pow(150.0 / max(far, 60.0), 1.4);
                 down += ${u}Color[i] * open * (k * fall + 0.10 * min(fall, 1.0) * fall)${rim ? `
-                  + vec3(${rim.map(f)}) * max(${u}Color[i].r, max(${u}Color[i].g, ${u}Color[i].b)) * open * (0.25 + 0.75 * max(dot(downN, d), 0.0)) * (1.0 - smoothstep(0.05, 0.85, d.y)) * min(fall, 1.6)` : ''};
+                  + vec3(${rim.map(f)}) * max(${u}Color[i].r, max(${u}Color[i].g, ${u}Color[i].b)) * open * (0.6 + 0.4 * max(dot(downN, d), 0.0)) * (1.0 - 0.7 * d.y) * pow(150.0 / max(far, 130.0), 0.8)` : ''};
               }
               totalEmissiveRadiance += diffuseColor.rgb * down;
             }`);
