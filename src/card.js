@@ -1,6 +1,7 @@
 import { createScene, loadPicture } from './scene.js';
 import { ROOMS, WINDOWS, LAMPS, PICTURES, OUTDOOR, LAMP_ROOMS, DEFAULT_WALL_H } from './plan.js';
-import { OPENINGS, SHUTTERS, openingValue, shutterClosed, lampColor, seasonOn, outdoorLit, isNight } from './states.js';
+import { PLOT_PARTS } from './plot-touch.js';
+import { OPENINGS, SHUTTERS, gateOpen, openingValue, shutterClosed, lampColor, seasonOn, outdoorLit, isNight } from './states.js';
 import { sunPosition, weatherOf } from './daylight.js';
 import { houseTime } from './time.js';
 import { openPictures } from './pictures.js';
@@ -26,21 +27,25 @@ import { dropUnknown, usedEntities, missingEntities, createProblems, PROBLEMS_CS
 const NEUTRAL = [255, 253, 250];
 // żyrandol w sypialni bez własnych encji świeci razem ze światłem pokoju
 const lampEntity = (c, id) => c.lamps?.[id]?.entity ?? (id.startsWith('sypialnia_') ? c.rooms?.sypialnia?.light : undefined);
-const CHIPS = { halogen_rogi: 'Rogi', halogen_srodki: 'Środki', led_front: 'LED front', sople: 'Sople', taras: 'Taras', kinkiet_sypialnia: 'Kinkiet', kinkiety_wejscie: 'Wejście' };
+const CHIPS = { halogen_rogi: 'Rogi', halogen_srodki: 'Środki', led_front: 'LED front', sople: 'Sople', taras: 'Taras', kinkiet_sypialnia: 'Kinkiet', kinkiety_wejscie: 'Wejście', podjazd: 'Podjazd', garaz: 'Garaż' };
 const STRIPS = ['pasek_pd', 'pasek_salon', 'pasek_rtv'];      // paski we wnętrzu z podglądem kolorów na żywo
 
 class Floorplan3dCard extends HTMLElement {
   setConfig(config) {
-    if (config.view && !['inside', 'outside'].includes(config.view)) throw new Error('view: inside albo outside');
+    if (config.view && !['inside', 'outside', 'plot'].includes(config.view)) throw new Error('view: inside, outside albo plot');
     if (config.daylight && !Number.isFinite(config.daylight.orientation)) throw new Error('daylight.orientation: azymut (stopnie), w który patrzy górna krawędź rzutu');
     // literówka albo konfiguracja nowsza niż karta w pamięci przeglądarki: pomiń wpis i pokaż go w panelu
     const checked = dropUnknown(config);
     this._config = checked.config; this._unknown = checked.unknown; this._used = usedEntities(checked.config);
-    this._outside = config.view === 'outside';
+    this._view = config.view || 'inside';
     this._zoom = null;
     this._destroy();
     if (this.isConnected) this._build();
   }
+
+  // działka też jest widokiem z zewnątrz
+  get _outside() { return this._view !== 'inside'; }
+  set _outside(on) { this._view = on ? 'outside' : 'inside'; }
 
   set hass(hass) { this._hass = hass; this._sync(); }
 
@@ -109,6 +114,8 @@ class Floorplan3dCard extends HTMLElement {
     this._roomTitle = bar.appendChild(Object.assign(document.createElement('div'), { className: 'room' }));
     this._viewButton = button('');
     press(this._viewButton, () => { this._outside = !this._outside; this._showView(); }, () => this._device?.open());
+    this._plotButton = button('Pokaż działkę', () => { this._view = 'plot'; this._showView(); });
+    this._outButton = button('Pokaż z zewnątrz', () => { this._view = 'outside'; this._showView(); });
     this._chips = OUTDOOR.filter(id => c.outdoor?.[id]?.entity).map(id => [id, button(CHIPS[id], () => this._toggle(c.outdoor[id]))]);
     if (c.temperatures) this._heatButton = button('Temperatury', () => { this._heat = !this._heat; this._syncExtras(); this._showView(); });
     if (c.timeline !== false) this._dayButton = button('Oś dnia', () => { this._popup.hide(); this._hive?.close(); box.classList.add('past'); this._timeline.open(); });
@@ -129,6 +136,7 @@ class Floorplan3dCard extends HTMLElement {
           const cfg = this._config;
           if (this._past) return;                       // podgląd przeszłości niczym nie steruje
           if (kind === 'surface') { if (LAMP_ROOMS.includes(id)) return; kind = 'room'; }      // meble i podłoga nie włączają światła, gdy jest lampa
+          if (kind === 'plot') { this._openGate(cfg.plot?.[id]?.entity); return; }
           if (kind === 'boiler') { if (cfg.boiler?.[id]) this._moreInfo(cfg.boiler[id]); return; }
           if (kind === 'aircon') { this._openPopup('aircon'); return; }
           if (kind === 'aquarium' && cfg.aquarium) { this._popup.open(cfg.aquarium); return; }
@@ -187,6 +195,13 @@ class Floorplan3dCard extends HTMLElement {
 
   _openPopup(name) { const p = this._config[name]; if (!p) return; if (name === 'energy') { this._energy.open(); return; } if (name === 'goodnight' || name === 'leaving') { this._farewell.open({ title: name === 'goodnight' ? 'Dobranoc' : 'Wychodzę', ...p }); return; } const own = { ventilation: 'Rekuperacja', aircon: 'Klimatyzacja' }[name]; this._popup.open(own ? { title: p.title || own, entities: [{ ...p, kind: name }] } : p); }
 
+  // brama: jej grupa w menu (polecenie po przytrzymaniu); bez takiej grupy okno encji. Samo dotknięcie niczym nie rusza.
+  _openGate(entity) {
+    if (!entity) return;
+    const group = this._hive && this._config.menu.groups?.find(g => g.hold && (g.items || []).some(i => (i.entity ?? i) === entity));
+    if (group) this._hive.open(group.name); else this._moreInfo(entity);
+  }
+
   _navigate(path) { history.pushState(null, '', path); window.dispatchEvent(new CustomEvent('location-changed', { detail: { replace: false } })); }
 
   // odznaka: okienko (open), grupa menu (group), lista włączonych z domeny (list), inny pulpit (navigate) albo okno encji
@@ -213,15 +228,18 @@ class Floorplan3dCard extends HTMLElement {
   }
 
   _showView() {
-    this._scene.setOutside(this._outside);
+    const plot = this._view === 'plot';
+    this._scene.setOutside(this._outside, plot);
     this._backButton.hidden = this._roomTitle.hidden = !this._zoom;
     this._roomTitle.textContent = this._zoom ? this._config.rooms?.[this._zoom]?.name || ROOMS.find(r => r.id === this._zoom).name : '';
     if (this._heatButton) { this._heatButton.hidden = !!this._zoom || this._outside; this._heatButton.classList.toggle('on', !!this._heat); }
-    this._sky(fallOf(this._states?.[this._config.daylight?.weather]), this._outside);
+    this._sky(fallOf(this._states?.[this._config.daylight?.weather]), this._outside && !plot);
     if (this._dayButton) this._dayButton.hidden = !!this._zoom;
     this._viewButton.hidden = !!this._zoom || this._config.view_switch === false;
     this._viewButton.textContent = this._outside ? 'Pokaż wnętrze' : 'Pokaż z zewnątrz';
-    for (const [id, b] of this._chips) b.hidden = !this._outside || (id === 'sople' && !this._season);
+    this._plotButton.hidden = this._viewButton.hidden || plot || !this._config.plot;
+    this._outButton.hidden = this._viewButton.hidden || !plot;
+    for (const [id, b] of this._chips) b.hidden = !this._outside || (id === 'sople' && !this._season) || (!plot && (id === 'podjazd' || id === 'garaz'));
     this._syncLive();
   }
 
@@ -320,7 +338,7 @@ class Floorplan3dCard extends HTMLElement {
     const c = this._config, states = this._states || {};
     // odświeżaj tylko, gdy zmieniła się któraś z naszych encji
     const ids = [...Object.values(c.rooms || {}).map(r => r.light),
-      ...['doors', 'windows', 'shutters', 'lamps', 'outdoor'].flatMap(k => Object.values(c[k] || {}).flatMap(x => [x.entity, x.master, x.live])),
+      ...['doors', 'windows', 'shutters', 'lamps', 'outdoor', 'plot'].flatMap(k => Object.values(c[k] || {}).flatMap(x => [x.entity, x.master, x.live])),
       c.outdoor?.sople?.season, c.night?.entity, c.tv?.entity, c.tv?.ambilight, c.aquarium?.light];
     const last = ids.map(id => states[id]);
     if (this._last && last.every((s, i) => s === this._last[i])) return;
@@ -351,6 +369,7 @@ class Floorplan3dCard extends HTMLElement {
       const cfg = (o.kind === 'door' ? c.doors : c.windows)?.[o.id];
       this._scene.set(o.key, openingValue(o, cfg, states[cfg?.entity]));
     }
+    for (const id of PLOT_PARTS) this._scene.setPlotPart(id, gateOpen(states[c.plot?.[id]?.entity]));
     for (const id of SHUTTERS) this._scene.set(`roleta:${id}`, shutterClosed(states[c.shutters?.[id]?.entity]));
   }
 }

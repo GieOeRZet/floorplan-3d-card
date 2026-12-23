@@ -9,7 +9,7 @@ const values = o => Object.values(o || {});
 
 /** Encje, które coś zmieniają na modelu. Bez domowników: karta nie pokazuje, kto kiedy był w domu. */
 export function timelineEntities(c) {
-  const all = [...values(c.rooms).map(r => r.light), ...['doors', 'windows', 'shutters', 'lamps', 'outdoor'].flatMap(k => values(c[k]).flatMap(x => [x.entity, x.master, x.season])),
+  const all = [...values(c.rooms).map(r => r.light), ...['doors', 'windows', 'shutters', 'lamps', 'outdoor', 'plot'].flatMap(k => values(c[k]).flatMap(x => [x.entity, x.master, x.season])),
     c.night?.entity, c.daylight?.weather, c.tv?.entity, c.tv?.ambilight, c.aquarium?.light, ...values(c.temperatures).filter(v => v.includes('.')), ...values(c.boiler)];
   return [...new Set(all.filter(v => typeof v === 'string' && v.includes('.')))];
 }

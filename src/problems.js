@@ -1,11 +1,12 @@
 // Nieznane wpisy w konfiguracji nie blokują karty: pomijamy je i pokazujemy w panelu pod przyciskiem w rogu.
 import { ROOMS, LAMPS, OUTDOOR } from './plan.js';
 import { OPENINGS, SHUTTERS } from './states.js';
+import { PLOT_PARTS } from './plot-touch.js';
 
 const openings = kind => OPENINGS.filter(o => o.kind === kind).map(o => o.id);
 const SECTIONS = {
   rooms: ['Pomieszczenie', ROOMS.map(r => r.id)], doors: ['Drzwi', openings('door')], windows: ['Okno', openings('window')],
-  shutters: ['Roleta', SHUTTERS], lamps: ['Lampa', LAMPS], outdoor: ['Światło zewnętrzne', OUTDOOR],
+  shutters: ['Roleta', SHUTTERS], lamps: ['Lampa', LAMPS], outdoor: ['Światło zewnętrzne', OUTDOOR], plot: ['Działka', PLOT_PARTS],
 };
 const ID = /^[a-z_]+\.[a-z0-9_]+$/, FREE_TEXT = ['type', 'name', 'title', 'icon', 'pictures', 'pictures_key', 'card_mod', 'visibility', 'navigate', 'text', 'exclude'];
 

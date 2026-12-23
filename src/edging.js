@@ -46,6 +46,11 @@ export function layEdging(mesh, wash) {
   bed(bianco, gravel([...white, ['#cfcdc8', '#e9e8e4'], ['#eceae5', '#fbfaf8']], '#8f8c86', 71));
 
   // obrzeża układane po metrze, fuga 4 mm, lekko fazowana górna krawędź
+  mesh(mergeGeometries(curbParts(curbs, top)), wash.apply(new THREE.MeshStandardMaterial({ color: 0x3a3e43, roughness: 0.9 })));
+}
+
+/** Bryły obrzeży [x0, y0, x1, y1] od gruntu do wysokości top. */
+export function curbParts(curbs, top) {
   const parts = [];
   for (const [x0, y0, x1, y1] of curbs) {
     const alongX = x1 - x0 > y1 - y0, len = alongX ? x1 - x0 : y1 - y0, w = 3, h = top - GROUND_Z, f = 0.5;
@@ -56,5 +61,5 @@ export function layEdging(mesh, wash) {
       parts.push(geo);
     }
   }
-  mesh(mergeGeometries(parts), wash.apply(new THREE.MeshStandardMaterial({ color: 0x3a3e43, roughness: 0.9 })));
+  return parts;
 }

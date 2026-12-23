@@ -115,7 +115,7 @@ menu:                  # plaster miodu w prawym dolnym rogu
 pictures_key: "..."    # klucz, gdy plik jest zaszyfrowany (tools/pack-pictures.mjs)
 room_zoom: true        # dotknięcie pomieszczenia przybliża je; false = bez zbliżania, dotyk od razu działa na lampy i drzwi
 pictures: /local/obrazy.json   # prywatne obrazy w pokoju południowym: { "plakat_1": "data:image/webp;base64,...", ... }
-view: inside           # inside / outside: widok na start; przycisk w rogu karty przełącza
+view: inside           # inside / outside / plot: widok na start; przyciski w rogu karty przełączają
 view_switch: true      # false chowa przycisk
 outdoor:               # oświetlenie podbitki (widok z zewnątrz)
   halogen_rogi:   { entity: light.podbitka_rogi }      # halogeny 1, 4, 6, 9
@@ -126,6 +126,13 @@ outdoor:               # oświetlenie podbitki (widok z zewnątrz)
     live: sensor.wlvp_led_front        # integracja WLED Live View Proxy: prawdziwe kolory każdej diody
   sople: { entity: switch.sople, season: input_boolean.swieta }   # season: czy w ogóle są, entity: czy świecą
   taras: { entity: light.taras }         # kinkiety przy oknie tarasu; tak samo kinkiet_sypialnia i kinkiety_wejscie
+  podjazd: { entity: light.podjazd }     # lampy przy podjeździe i światło w garażu: tylko na rzucie działki
+  garaz: { entity: light.garaz }
+plot:                  # rzut całej działki z góry (przycisk "Pokaż działkę"); bez tej sekcji przycisku nie ma
+  gate: { entity: cover.brama }          # brama przesuwna: pozycja albo stan otwarte / zamknięte
+  wicket: { entity: script.furtka }      # furtka: bez czujnika, zawsze zamknięta
+  garage_left: { entity: cover.garaz_lewy }     # lewa i prawa, patrząc od podjazdu
+  garage_right: { entity: cover.garaz_prawy }
 daylight:              # prawdziwe słońce, pogoda i pora dnia; bez tej sekcji wnętrze jest zawsze równo oświetlone
   orientation: 180     # azymut (stopnie), w który patrzy górna krawędź rzutu (ta z tarasem): 0 = północ, 180 = południe
   weather: weather.dom # zachmurzenie i deszcz; opcjonalnie
@@ -162,6 +169,8 @@ Lampa z cieniami świeci tylko we własnym pokoju. Za uchylone drzwi wychodzi mi
 
 Karta najpierw pokazuje ściany, podłogi, drzwi i okna, a wyposażenie dokłada chwilę później. Nieruchome bryły są połączone (`src/batch.js`), cienie liczą się tylko po zmianie, a przy obracaniu na wolniejszym urządzeniu obraz ma chwilowo mniej pikseli.
 
+Działka: nieruchomy rzut prosto z góry (`src/plot.js`, wymiary w `PLOT` w `src/plan.js`); można go przybliżyć i przesuwać, nie można obracać. Dotknięcie lampy przełącza lampy podjazdu. Dotknięcie bramy, furtki albo dachu garażu niczym nie rusza: otwiera grupę menu z tą bramą (gdy ma `hold: true`), a bez niej okno encji. Brama w ruchu bez podanej pozycji jest narysowana jako otwarta.
+
 ## To urządzenie
 
 Przytrzymanie przycisku "Pokaż z zewnątrz" otwiera panel z ustawieniami tylko dla tego telefonu lub tabletu: trybem na ścianę i pomiarem płynności
@@ -176,6 +185,7 @@ Zero to podłoga w domu: ściany i podbitka na zewnątrz 260 cm, grunt 28 cm ni�
 Salon: opis na rzucie 422 cm, rysunek (i suma 1316) daje 407 cm - przyjęto rysunek.
 Z zewnątrz (`src/exterior.js`): dach kopertowy 30° (przekrój A-A), okap 60 cm, spód podbitki 233 cm nad podłogą;
 komin antracytowy. Pominięto okna dachowe, rynny, donice i zieleń.
+Działka: przyjęte są odległość furtki od rogu ogrodzenia (220 cm), ogon bramy (180 cm), liczba i wielkość tuj oraz wysokości garażu, ogrodzenia i tuj.
 
 ## Praca nad kodem
 `npm install && npm test && npm run build` - dane domu są w `src/plan.js`.

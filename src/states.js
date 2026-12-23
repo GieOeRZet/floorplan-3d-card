@@ -28,6 +28,13 @@ export function shutterClosed(state) {
   return state?.state === 'closed' ? 1 : 0;
 }
 
+/** Otwarcie bramy 0..1; w ruchu bez podanej pozycji rysujemy ją otwartą, bez odczytu - zamkniętą. */
+export function gateOpen(state) {
+  const p = state?.attributes?.current_position;
+  if (typeof p === 'number' && ['open', 'closed', 'opening', 'closing'].includes(state.state)) return p / 100;
+  return ['open', 'opening', 'closing', 'on'].includes(state?.state) ? 1 : 0;
+}
+
 /** Kolor lampy RGBIC: null = efekt wielobarwny, inaczej [r, g, b]. */
 export function lampColor(state) {
   const a = state?.attributes || {};

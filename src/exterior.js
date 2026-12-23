@@ -251,5 +251,7 @@ export function buildExterior({ wash, oak, wallHeight }) {
       repaint();
     },
     setSeason(on) { state.season = on; icicles(); },
+    /** Poświata punktów jest liczona dla kamery 24 stopnie; k wyrównuje ją przy innej. */
+    scaleGlow(k) { group.traverse(o => { if (o.isPoints) { o.userData.size ??= o.material.size; o.material.size = o.userData.size * k; } }); },
   };
 }

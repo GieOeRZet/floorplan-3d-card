@@ -25,8 +25,10 @@ import { layTerrace } from './terrace.js';
 import { layEdging } from './edging.js';
 import { houseFaces } from './house.js';
 import { buildExterior, createWash } from './exterior.js';
+import { createPlot } from './plot.js';
+import { plotAt } from './plot-touch.js';
 import { roomAt, roomBox, looksInto, OPEN_ZONES } from './zoom.js';
-import { SIZE, ROOMS, DOORS, DOORWAYS, WINDOWS, SLIDING_PANTRY, DOOR_H, WALL_TILES, CISTERN, ROOF, SCONCES, LAMP_ROOMS } from './plan.js';
+import { SIZE, ROOMS, DOORS, DOORWAYS, WINDOWS, SLIDING_PANTRY, DOOR_H, WALL_TILES, CISTERN, ROOF, SCONCES, LAMP_ROOMS, PLOT, GROUND_Z } from './plan.js';
 
 const V = THREE.Vector3;
 const LIVING = ['pasek_salon', 'pasek_rtv', 'choinka', 'domki', 'jadalnia_2', 'jadalnia_1', 'kuchnia_sufit', 'kuchnia_blat', 'gwiazdy_kuchnia'];
@@ -708,7 +710,7 @@ export function createScene(container, opts) {
     for (const x of [-w, w]) for (const z of [-d, d]) for (const y of [-47, ROOF.fascia]) outsideBounds.push(new V(x, y, z));
     for (const x of [-190, 190]) outsideBounds.push(new V(x, 627, 0));
   }
-  let outside = false, night = false;
+  let outside = false, plot = false, night = false;       // plot: nieruchomy rzut działki (jest zarazem widokiem z zewnątrz)
   const target = new V(0, 0, -50);
   let dist = 3000;
   const place = (el, az) => {
@@ -734,7 +736,18 @@ export function createScene(container, opts) {
     }
     place(ZOOM_EL, az);
   };
+  // rzut działki prosto z góry; wąski kąt kamery, żeby wysoki dach nie rozjeżdżał się na boki
+  let plotShift = 0;
+  const fitPlot = () => {
+    const [x0, y0, x1, y1] = PLOT.rect, half = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    const free = Math.min(0.3, 100 / Math.max(1, container.clientHeight)), tall = Math.max((y1 - y0) / (0.98 - free), (x1 - x0) / camera.aspect / 0.97);      // na dole zostaje miejsce na przyciski
+    plotShift = Math.max(0, free * tall - (tall - (y1 - y0)) / 2);
+    root.localToWorld(target.set((x0 + x1) / 2, GROUND_Z, (y0 + y1) / 2 + plotShift));
+    dist = tall / 2 / half;
+    place(90, 0);
+  };
   const fit = () => {
+    if (plot) return fitPlot();
     if (zoom) return fitRoom(controls.getAzimuthalAngle() * THREE.MathUtils.RAD2DEG);
     const el = outside ? 9 : elevation, az = outside ? 24 : azimuth, box = outside ? outsideBounds : bounds;
     target.set(0, 0, -50);
@@ -959,10 +972,21 @@ export function createScene(container, opts) {
   controls.enablePan = false;
   controls.minPolarAngle = 0.02;
   controls.maxPolarAngle = Math.PI / 2.6;
-  controls.addEventListener('change', turn);
+  controls.addEventListener('change', () => {
+    if (plot) {                               // kadr nie wyjeżdża poza działkę
+      const [x0, y0, x1, y1] = PLOT.rect, half = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.position.distanceTo(controls.target), t = root.worldToLocal(controls.target.clone());
+      const keep = (v, a, b, r) => b - a <= 2 * r ? (a + b) / 2 : Math.min(b - r, Math.max(a + r, v));
+      const to = root.localToWorld(new V(keep(t.x, x0, x1, half * camera.aspect), t.y, keep(t.z, y0, y1 + 2 * plotShift, half))).sub(controls.target);
+      controls.target.add(to); camera.position.add(to); camera.updateMatrixWorld();
+    }
+    turn();
+  });
   controls.addEventListener('start', () => { grip = true; });
   controls.addEventListener('end', () => { grip = false; if (renderer.getPixelRatio() !== SHARP || soft) { clearTimeout(settle); settle = setTimeout(sharpen, 180); } });
   const limits = () => {
+    Object.assign(controls, { enableRotate: !plot, enablePan: plot, minPolarAngle: plot ? 0 : 0.02 });
+    controls.touches.ONE = plot ? THREE.TOUCH.PAN : THREE.TOUCH.ROTATE; controls.mouseButtons.LEFT = plot ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE;
+    if (plot) { Object.assign(controls, { minDistance: dist * 0.18, maxDistance: dist }); return; }      // szczypnięcie przybliża, przesuwać można tylko po działce
     controls.maxPolarAngle = outside ? THREE.MathUtils.degToRad(99) : zoom ? THREE.MathUtils.degToRad(84) : Math.PI / 2.6;   // z zewnątrz można zajrzeć pod podbitkę
     controls.minDistance = zoom ? dist * 0.35 : 0;
     controls.maxDistance = zoom ? dist * 1.4 : Infinity;
@@ -1052,11 +1076,40 @@ export function createScene(container, opts) {
     sun.intensity = dark ? 0.22 : 1.15; sun.color.set(dark ? 0xaec4ee : 0xfff4e6);
     fill.intensity = dark ? 0.1 : 0.75;
   };
-  const setOutside = on => {
-    if (on === outside) return;
+  // --- działka: powstaje przy pierwszym wejściu; tego, co całe leży pod dachem, wtedy nie rysujemy (cienie zostają) ---
+  let yard = null, yardSun = null; const yardSet = new Map(), under = new Map();
+  const toYard = f => { if (yard) f(yard); };
+  const setPlot = on => {
+    if (on === plot) return;
+    plot = on;
+    if (on && !yard) { yard = createPlot(wash); const wipe = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(9, 3)), hollow); wipe.frustumCulled = false; wipe.renderOrder = 10; wipe.onBeforeRender = () => { if (scene.overrideMaterial) return; renderer.state.buffers.depth.setMask(true); renderer.clearDepth(); }; yard.group.add(wipe); daymap?.cover(yard.group); yard.group.traverse(o => { if (o.castShadow) o.layers.enable(LAYER.CAST); }); for (const f of yardSet.values()) f(yard); }
+    if (on) root.add(yard.group); else root.remove(yard.group);
+    if (on) {
+      const { over: o } = ROOF, own = new Set(); for (const g of [yard.group, exterior.group]) g.traverse(m => own.add(m));
+      scene.updateMatrixWorld(); const toRoot = root.matrixWorld.clone().invert(), b = new THREE.Box3();
+      scene.traverse(m => {
+        if (!(m.isMesh || m.isPoints || m.isLine) || own.has(m) || !(m.layers.mask & (1 << LAYER.MAIN | 1 << LAYER.BATCH))) return;
+        const { min, max } = b.setFromObject(m).applyMatrix4(toRoot);
+        if (b.isEmpty() || min.x < -o || max.x > SIZE.w + o || min.z < -o || max.z > SIZE.d + o) return;
+        under.set(m, m.layers.mask); m.layers.disable(LAYER.MAIN); m.layers.disable(LAYER.BATCH);
+      });
+    } else { for (const [m, mask] of under) m.layers.mask = mask; under.clear(); }
+    // pionowe ścianki mebli widziane idealnie z góry potrafią przebić przez dach: rysujemy go na końcu, na czystej głębi
+    exterior.group.traverse(m => { if (m.isMesh) m.renderOrder = on ? 11 : 0; });
+    // krótszy kadr cienia dla domu, szeroki dla działki
+    const c = sun.shadow.camera;
+    if (on) { yardSun ??= { left: c.left, right: c.right, top: c.top, bottom: c.bottom, near: c.near, far: c.far }; Object.assign(c, { left: -2150, right: 2150, top: 2150, bottom: -2150, near: -1200, far: 4600 }); }
+    else Object.assign(c, yardSun);
+    c.updateProjectionMatrix();
+    Object.assign(camera, on ? { fov: 6, near: 2000, far: 60000 } : { fov: 24, near: 100, far: 20000 }); camera.updateProjectionMatrix();
+    exterior.scaleGlow(on ? Math.tan(THREE.MathUtils.degToRad(12)) / Math.tan(THREE.MathUtils.degToRad(3)) : 1);
+  };
+  const setOutside = (on, whole = false) => {
+    if (on === outside && whole === plot) return;
     if (zoom) flyTo(null, false);
     outside = on;
     if (on) root.add(exterior.group); else root.remove(exterior.group);
+    setPlot(on && whole);
     showLabels();
     wash.uniforms.uOutside.value = on ? 1 : 0;
     refreshShadows();
@@ -1085,6 +1138,12 @@ export function createScene(container, opts) {
     const firstHit = objects => ray.intersectObjects(objects, true).find(x => !x.object.isSprite && shownAll(x.object)
       && (!zoom || (cuts.every(p => p.distanceToPoint(x.point) >= 0) && !cutAway(x.object))));
     aim([0, 0]);
+    if (plot) {
+      const p = ray.ray.intersectPlane(new THREE.Plane(new V(0, 1, 0), -GROUND_Z), new V());
+      const perPx = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.position.y / r.height, id = p && plotAt(...(q => [q.x, q.z])(root.worldToLocal(p)), 22 * perPx);
+      if (id) onTap?.(...(id === 'podjazd' ? ['outdoor', id] : ['plot', id]));
+      return;
+    }
     const hit = firstHit(root.children);
     // widok całego domu: dotknięcie przybliża pomieszczenie, przytrzymanie działa tak jak dotknięcie w zbliżeniu
     if (hit && onZoom && !outside && !zoom && e.timeStamp - since < 500) {
@@ -1197,7 +1256,11 @@ export function createScene(container, opts) {
     /** Zbliżenie na pomieszczenie; null = powrót do całego domu. */
     zoomTo: later(id => { if (!outside) flyTo(id); }),
     setNight(on) { if (on !== night) { night = on; daylight(); render(); } },
-    setOutdoor(id, on, rgb, brightness) { (SCONCES.some(s => s.id === id) ? sconces : exterior).set(id, on, rgb, brightness); render(); },
+    /** Brama i skrzydła garażu, 0..1. */
+    setPlotPart(id, value) { const f = y => y.open(id, value); if (yardSet.get(id)?.value === value) return; f.value = value; yardSet.set(id, f); toYard(f); if (plot) { refreshShadows(); render(); } },
+    setOutdoor(id, on, rgb, brightness) {
+      if (id === 'podjazd' || id === 'garaz') { const f = y => y.light(id, on, rgb, brightness); yardSet.set('light:' + id, f); toYard(f); if (plot) render(); return; }
+       (SCONCES.some(s => s.id === id) ? sconces : exterior).set(id, on, rgb, brightness); render(); },
     // rzeczywiste kolory kolejnych diod paska: 'led_front' (podbitka), 'pasek_pd', 'pasek_salon', 'pasek_rtv'
     setLeds: later((id, colors) => {
       if (LIVING.includes(id)) livingRoom.setLeds(id, colors); else (id === 'pasek_pd' ? southRoom : exterior).setLeds(colors);

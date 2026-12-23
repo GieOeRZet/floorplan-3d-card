@@ -455,7 +455,8 @@ export const SCONCES = [
   { id: 'kinkiety_wejscie', x: 668.5, y: 894, dir: 1, top: DOOR_H }, { id: 'kinkiety_wejscie', x: 828, y: 894, dir: 1, top: DOOR_H },
 ];
 
-export const OUTDOOR = ['halogen_rogi', 'halogen_srodki', 'led_front', 'sople', 'taras', 'kinkiet_sypialnia', 'kinkiety_wejscie'];
+// podjazd i garaz widać tylko na rzucie działki
+export const OUTDOOR = ['halogen_rogi', 'halogen_srodki', 'led_front', 'sople', 'taras', 'kinkiet_sypialnia', 'kinkiety_wejscie', 'podjazd', 'garaz'];
 // Pomieszczenia z narysowaną lampą sufitową; w pozostałych światło włącza dotknięcie podłogi
 export const LAMP_ROOMS = ['wc', 'garderoba', 'salon', 'jadalnia', 'kuchnia', 'sypialnia', 'pokoj_pn', 'pokoj_pd', 'lazienka', 'wiatrolap', 'spizarnia', 'kotlownia'];
 
@@ -471,3 +472,25 @@ export const HALLWAY = {
     { n: 'e', at: 227, span: [392, 552], color: HALL_GREY, open: [402, 492] },
   ],
 };
+
+// --- działka: nieruchomy rzut z góry ---
+// Wymiary wg szkicu właściciela; przyjęte: 220 cm od furtki do rogu ogrodzenia, ogon bramy 180 cm, wysokości garażu, ogrodzenia i tuj.
+export const PLOT = (() => {
+  const { w: W } = SIZE, F = PORCH.levels.at(-1)[1], P1 = PORCH.x[1], side = -46, K = 6;
+  const gx = P1 + 620, gy = F + 150, base = [gx, gy, gx + 512, gy + 620];             // fundament garażu
+  const left = -620, right = base[2] + 200, front = base[3] + 180, back = TERRACE_ROWS.at(-1)[0] - TERRACE.gap - TERRACE.thick - 500;
+  const bed = left + 200, hinge = base[3] - 40, post = 20;                             // początek pasa kory; zawias furtki
+  const wicket = [hinge - 100, hinge], gate = [wicket[0] - post - 500, wicket[0] - post];
+  const door = i => [gy + 10 + 20 + i * 290, gy + 10 + 290 + i * 290];
+  return {
+    rect: [left, back, right, front],
+    base, garage: { rect: [gx, gy + 10, gx + 500, gy + 610], z: [230, 205], over: [12, 5], doors: { garage_left: door(0), garage_right: door(1) }, doorZ: 205, out: 70 },
+    // kamień: od bramy do garażu, z kawałkiem między furtką a korą; reszta to trawa, a przy ogrodzeniu kora
+    stone: [[left, F], [P1, F], [P1, gy], [gx, gy], [gx, base[3]], [bed, base[3]], [bed, front], [left, front]],
+    bark: [bed, base[3], right, front],
+    curbs: [[P1, F, P1 + K, gy + K], [P1 + K, gy, gx, gy + K], [left, F - K, side, F], [bed, base[3] - K, gx, base[3]], [bed, base[3], bed + K, front]],
+    fence: { step: 250, h: 150, base: 25, gap: [gate[0], hinge] }, wicket, gate: { y: gate, x: left + 9, tail: 180, h: 150 },
+    lamps: Array.from({ length: 5 }, (_, i) => [bed + (gx - bed) * (i + 0.5) / 5, base[3] + 32]), lampH: 50,
+    thujas: { n: 26, x: [bed + 50, gx - 40], y: front - 62, r: 33, h: 150 },
+  };
+})();
