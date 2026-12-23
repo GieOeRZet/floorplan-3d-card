@@ -4,10 +4,11 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { NORTH_ROOM as R } from './plan.js';
 import { bounceOf, canvas, createKit } from './room-kit.js';
 import { createBulb } from './bulb.js';
+import { createSoftLights } from './soft-lights.js';
 
 export function furnishNorthRoom({ root, mat: shared, wallHeight, ambient, floor }) {
   let seed = 41; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const { group, mat, textured, add, box, cyl, rod, cushion, picture, blind, starBase, paintWalls, respond } = createKit({ root, mat: shared, wallHeight, room: 'pokoj_pn' });
+  const { group, mat, textured, add, box, cyl, rod, cushion, picture, blind, starBase, paintWalls, materials, respond } = createKit({ root, mat: shared, wallHeight, room: 'pokoj_pn' });
   const [X0, Y0, X1, Y1] = R.room;
   const white = mat(0xefedeb, { roughness: 0.5 }), pink = mat(0xe3b9ae, { roughness: 0.6 }), black = mat(0x1b1c20, { roughness: 0.55 });
   const steel = mat(0xb9bbbf, { roughness: 0.3, metalness: 0.4 }), wood = mat(0xcfa673, { roughness: 0.6 });
@@ -219,6 +220,9 @@ export function furnishNorthRoom({ root, mat: shared, wallHeight, ambient, floor
   const glow = new THREE.MeshStandardMaterial({ color: 0xf4f2ee, roughness: 0.4, emissive: 0 }), zb = bottom + 13;
   add(new THREE.SphereGeometry(4.5, 20, 14), glow, lx, zb, ly, shade).castShadow = false;
 
+  // abażur prawie nie przepuszcza światła, ale jest otwarty u góry: jasna plama na suficie rozświetla miękko cały pokój
+  const skyglow = createSoftLights(root, [{ at: [lx, ly, wallHeight - 4], reach: 340 }], R.room[0] - 1);
+  for (const m of new Set([...materials(), floor])) skyglow.patch(m);
   const ceiling = { bulb: createBulb(root, lx, zb, ly), on: false, rgb: [255, 255, 255], power: 0 };
   const panel = { bulb: createBulb(root, R.tiles.x + 28, R.tiles.z + 22, Y1 - 16), on: false, rgb: [255, 255, 255], power: 0 };
   const apply = (l, m, full, on, rgb, brightness) => {
@@ -232,7 +236,11 @@ export function furnishNorthRoom({ root, mat: shared, wallHeight, ambient, floor
     // ściana zwrócona na wschód: w prawo znaczy ujemny kąt
     setTime(hour, m) { hands.m.rotation.x = -m * Math.PI / 30; hands.h.rotation.x = -(hour % 12 + m / 60) * Math.PI / 6; },
     refreshShadows() { ceiling.bulb.refresh(); panel.bulb.refresh(); },
-    setCeiling(on, rgb, brightness = 1) { apply(ceiling, glow, R.lamp.power, on, rgb, brightness); },
+    setCeiling(on, rgb, brightness = 1) {
+      apply(ceiling, glow, R.lamp.power, on, rgb, brightness);
+      const k = on ? R.lamp.soft * (0.3 + 0.7 * brightness) : 0;
+      skyglow.set(0, [ceiling.bulb.linear().map(v => v * k)]);
+    },
     setTiles(on, rgb, brightness = 1) { apply(panel, tileMat, R.tiles.power, on, rgb, brightness); },
   };
 }

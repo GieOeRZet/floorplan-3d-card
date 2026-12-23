@@ -172,7 +172,7 @@ export const NORTH_ROOM = {
   // panele LED na ścianie południowej: [kolumna, wiersz] kwadratów 15 cm, licząc od zachodu i od dołu
   tiles: { x: 605, z: 180, a: 15, cells: [[0, 0], [1, 0], [2, 0], [2, 1], [2, 2], [2, 3]], power: 7 },
   switches: [[655, 663], [672, 680]],
-  lamp: { x: 717, y: 198, r: 21, top: 235, bottom: 197, power: 34, adapt: 0.012 },
+  lamp: { x: 717, y: 198, r: 21, top: 246, bottom: 208, power: 34, adapt: 0.012, soft: 0.54 },
 };
 // Pokój południowy (wymiary przeliczone ze zdjęć według antyramy 100 x 70 cm, ok. +-5 cm); ściana wschodnia grafitowa, reszta szara
 export const SOUTH_ROOM = {

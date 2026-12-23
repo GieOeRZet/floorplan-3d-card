@@ -65,6 +65,7 @@ export function createBulb(root, x, z, y) {
   return {
     // sama barwa i moc, bez liczenia cieni: dla kolorów zmieniających się wiele razy na sekundę
     tint(rgb, power) { color(rgb); if (lit) bulb.intensity = power; },
+    linear: () => bulb.color.toArray(),
     refresh() { stale = true; cast(); },
     set(on, rgb, power) { lit = !!on; color(rgb); bulb.intensity = on ? power : 0; cast(); },
   };

@@ -156,8 +156,8 @@ export function createScene(container, opts) {
   const wcSurfaces = [lightTiles, darkTiles];
   {
     const { room, rect: [x0, y0, x1, y1], h } = CISTERN;
-    const core = mesh(new THREE.BoxGeometry(x1 - x0, h, y1 - y0), mat(0x9a9691));
-    core.position.set((x0 + x1) / 2, h / 2, (y0 + y1) / 2);
+    const core = mesh(new THREE.BoxGeometry(x1 - x0 - 0.2, h, y1 - y0 - 0.2), mat(0x9a9691));      // rdzeń pod płytkami, nie w ich płaszczyźnie
+    core.position.set((x0 + x1) / 2 + 0.1, h / 2, (y0 + y1) / 2 - 0.1);
     core.userData.tap = ['surface', room];
     tiledFace({ room, n: 'w', at: x0, span: [y0, y1], joint: y1 - 75, z: [0, h], zJoint: h }, darkTiles);
     tiledFace({ room, n: 's', at: y1, span: [x0, x1], joint: x0, z: [0, h], zJoint: h }, darkTiles);
@@ -403,7 +403,7 @@ export function createScene(container, opts) {
     s.moveTo(a0, 0); s.lineTo(a0, DOOR_H); s.lineTo(a1, DOOR_H); s.lineTo(a1, 0);
     s.lineTo(b1, 0); s.lineTo(b1, DOOR_H - 5); s.lineTo(b0, DOOR_H - 5); s.lineTo(b0, 0); s.closePath();
     const geo = new THREE.ExtrudeGeometry(s, { depth: t1 - t0, bevelEnabled: false });
-    const m = mesh(geo, material);
+    const m = mesh(geo, material); m.userData.solid = true;      // część muru, nie mebel: w zbliżeniu zostaje nieprzezroczysta
     if (alongX) m.position.z = t0;
     else { m.rotation.y = -Math.PI / 2; m.position.x = t1; }
   };
@@ -414,7 +414,7 @@ export function createScene(container, opts) {
     s.lineTo(b1, 0); s.lineTo(b1, DOOR_H - 5); s.lineTo(b0, DOOR_H - 5); s.lineTo(b0, 0); s.closePath();
     const m = mesh(new THREE.ExtrudeGeometry(s, { depth: 1.2, bevelEnabled: false }), frameMat);
     const t0 = dir > 0 ? face : face - 1.2;
-    m.userData.wall = [alongX ? 1 : 0, face];
+    m.userData.wall = [alongX ? 1 : 0, face]; m.userData.solid = true;
     if (alongX) m.position.z = t0;
     else { m.rotation.y = -Math.PI / 2; m.position.x = t0 + 1.2; }
   };
@@ -818,15 +818,16 @@ export function createScene(container, opts) {
     if (blockers.has(key)) return blockers.get(key);
     const reach = p => side < 2 ? p.b[k] - rect[side] : rect[side] - p.a[k], gap = p => side < 2 ? p.a[k] - rect[side] : rect[side] - p.b[k];
     const mid = (p, i) => (p.a[i] + p.b[i]) / 2, shared = (p, q, i) => Math.min(p.b[i], q.b[i]) - Math.max(p.a[i], q.a[i]);
-    const row = walls[side] ? pieces.filter(p => (p.o.userData.stands ?? side) === side && p.z[1] > 4 && p.z[0] < 215 && reach(p) > 0 && reach(p) <= DEEP && [0, 1].every(i => mid(p, i) > rect[i] && mid(p, i) < rect[i + 2])) : [];
+    const row = walls[side] ? pieces.filter(p => (p.o.userData.stands ?? side) === side && (p.z[1] > 4 || p.b[0] - p.a[0] + p.b[1] - p.a[1] < 24) && p.z[0] < 240 && reach(p) > 0 && reach(p) <= DEEP && [0, 1].every(i => mid(p, i) > rect[i] && mid(p, i) < rect[i + 2])) : [];
     // wysokie bryły dotykające ściany, potem wszystko, co stoi w ich obrysie albo pod nimi
     const found = new Set(row.filter(p => p.z[1] > 90 && p.z[0] < 150 && (reach(p) <= HUG || gap(p) < 8)));
     for (let grown = true; grown;) {
       grown = false;
       for (const p of row) {
         if (found.has(p)) continue;
-        const joins = q => [0, 1].every(i => mid(p, i) > q.a[i] - 3 && mid(p, i) < q.b[i] + 3)
-          || (reach(p) <= HUG && [0, 1].every(i => shared(p, q, i) > Math.min(1, (p.b[i] - p.a[i]) / 2)));
+        const joins = q => [0, 1].every(i => mid(p, i) > q.a[i] - 5 && mid(p, i) < q.b[i] + 5)
+          || (reach(p) <= HUG && [0, 1].every(i => shared(p, q, i) > Math.min(1, (p.b[i] - p.a[i]) / 2)))
+          || (p.z[1] > 90 && q.z[1] > 90 && shared(p, q, k) > -1 && shared(p, q, 1 - k) > (p.b[1 - k] - p.a[1 - k]) * 0.8);      // drzwi i fronty przylegające do wysokiego mebla
         if ([...found].some(joins)) { found.add(p); grown = true; }
       }
     }

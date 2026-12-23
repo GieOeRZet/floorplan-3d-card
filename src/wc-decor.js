@@ -150,7 +150,7 @@ export function decorateWc({ add, box, rod, mat }) {
     box([x + 1.2, y - cm(115), x + 3.4, y + cm(115)], z + h / 2 - cm(150), z + h / 2 - cm(112), mat(0x2f8fa6, { roughness: 0.6 }));   // daszek
     for (const [d, color] of [[-1, 0x9a6a3c], [1, 0x245a5e]]) {   // dwa otwarte skrzydełka
       const leaf = add(new THREE.BoxGeometry(0.4, cm(250), cm(72)).translate(0, 0, d * cm(36)), mat(color), x + 1.6, z - cm(52), y + d * cm(76));
-      leaf.rotation.y = d * 1.05;
+      leaf.rotation.y = d * 1.05; leaf.userData.wall = [0, WC.room[0]];      // znika razem ze ścianą, jak reszta ozdoby
     }
   }
 }
