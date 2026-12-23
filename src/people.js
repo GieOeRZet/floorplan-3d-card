@@ -11,7 +11,7 @@ export const peopleOf = (config, states) => (config.people?.list || []).flatMap(
 }).sort((a, b) => b.home - a.home);
 
 export function createPeople(host, config, onMore) {
-  const el = document.createElement('div'); el.className = 'people'; host.querySelector('.view').after(el);
+  const el = document.createElement('div'); el.className = 'people'; el.hidden = true; host.querySelector('.view').after(el);
   let last = '';
   return {
     update(hass) {
