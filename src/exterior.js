@@ -14,7 +14,7 @@ export function createWash(root) {
     uPlanInv: { value: root.matrixWorld.clone().invert() },
     uLampPos: { value: LAMPS.map(l => new THREE.Vector3(l.x, ZS, l.y)) },
     uLampCol: { value: LAMPS.map(() => new THREE.Color(0, 0, 0)) },
-    uIcicles: { value: 0 },
+    uIcicles: { value: 0 }, uSnow: { value: 0 },
     uSconcePos: { value: SCONCES.map(s => new THREE.Vector4(s.x, s.top - 22.1, s.y, s.dir)) },      // spód lampy przy ścianie i strona, w którą świeci
     uSconceCol: { value: SCONCES.map(() => new THREE.Color(0, 0, 0)) },
   };
@@ -28,9 +28,17 @@ export function createWash(root) {
           vPlan = (toPlan * vec4(transformed, 1.0)).xyz; vPlanN = mat3(toPlan) * objectNormal;`);
       s.fragmentShader = s.fragmentShader
         .replace('#include <common>', `#include <common>
-          uniform float uOutside, uIcicles; uniform vec3 uLampPos[${N}]; uniform vec3 uLampCol[${N}];
+          uniform float uOutside, uIcicles, uSnow; uniform vec3 uLampPos[${N}]; uniform vec3 uLampCol[${N}];
           uniform vec4 uSconcePos[${SCONCES.length}]; uniform vec3 uSconceCol[${SCONCES.length}];
           varying vec3 vPlan; varying vec3 vPlanN;`)
+        // śnieg: na dachu (widok z zewnątrz) i wszędzie, gdzie nie sięga okap; przy małej ilości leży płatami
+        .replace('#include <color_fragment>', `#include <color_fragment>
+          if (uSnow > 0.0 && vPlanN.y > 0.0 && ((uOutside > 0.5 && vPlan.y > ${ZS.toFixed(1)}) || vPlan.x < ${(-O).toFixed(1)} || vPlan.x > ${(W + O).toFixed(1)} || vPlan.z < ${(-O).toFixed(1)} || vPlan.z > ${(D + O).toFixed(1)})) {
+            vec2 q = vPlan.xz;
+            float lumps = 0.5 + 0.2 * sin(q.x * 0.031 + 1.7 * sin(q.y * 0.017)) + 0.17 * sin(q.y * 0.043 + 1.3 * sin(q.x * 0.023)) + 0.13 * sin((q.x + q.y) * 0.11);
+            float lies = smoothstep(lumps - 0.12, lumps + 0.12, uSnow * 1.25) * smoothstep(0.45, 0.75, normalize(vPlanN).y);
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.8, 0.85, 0.92), lies * 0.88);
+          }`)
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
           bool inRecess = vPlan.x > ${(RECESS.x0 - 1).toFixed(1)} && vPlan.x < ${(RECESS.x1 + 1).toFixed(1)} && vPlan.z > ${(RECESS.y - 20).toFixed(1)};
           bool outer = vPlan.x < 20.0 || vPlan.x > ${(W - 20).toFixed(1)} || vPlan.z < 20.0 || vPlan.z > ${(D - 20).toFixed(1)} || inRecess;
@@ -82,7 +90,7 @@ export function buildExterior({ wash, oak, wallHeight }) {
     t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 16;
     return t;
   };
-  const anthracite = new THREE.MeshStandardMaterial({ color: 0x353a40, roughness: 0.6 });
+  const anthracite = wash.apply(new THREE.MeshStandardMaterial({ color: 0x353a40, roughness: 0.6 }));
 
   // --- dach kopertowy ---
   const zf = Math.max(ROOF.fascia, wallHeight - 25), tan = Math.tan(THREE.MathUtils.degToRad(ROOF.pitch));
@@ -115,7 +123,7 @@ export function buildExterior({ wash, oak, wallHeight }) {
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     geo.computeVertexNormals();
-    add(geo, new THREE.MeshStandardMaterial({ map: tiles, roughness: 0.6, side: THREE.DoubleSide, shadowSide: THREE.DoubleSide }));
+    add(geo, wash.apply(new THREE.MeshStandardMaterial({ map: tiles, roughness: 0.6, side: THREE.DoubleSide, shadowSide: THREE.DoubleSide })));
     // gąsiory na kalenicy i narożach
     for (const [p, q] of [[R0, R1], [A, R0], [E, R0], [B, R1], [C, R1]]) {
       const a = new THREE.Vector3(...p), b = new THREE.Vector3(...q), len = a.distanceTo(b);
@@ -164,7 +172,7 @@ export function buildExterior({ wash, oak, wallHeight }) {
   // --- oprawy i poświata ---
   const OFF = new THREE.Color(0x9a9890);
   const discs = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1, 1, 20), new THREE.MeshBasicMaterial(), N);
-  const rings = new THREE.InstancedMesh(new THREE.CylinderGeometry(6, 6, 1, 24), anthracite, HALOGENS.length);
+  const rings = new THREE.InstancedMesh(new THREE.CylinderGeometry(6, 6, 1, 24), new THREE.MeshStandardMaterial({ color: 0x353a40, roughness: 0.6 }), HALOGENS.length);
   const M = new THREE.Matrix4();
   LAMPS.forEach((l, i) => {
     const r = i < HALOGENS.length ? 4.4 : 2.4;

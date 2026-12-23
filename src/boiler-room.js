@@ -38,6 +38,7 @@ export function furnishBoilerRoom({ root, mat: shared, wallHeight, floor }) {
     }
   }
 
+  let drawScreen, drawWater, burn;
   // --- kocioł wg rysunku producenta: korpus z dwojgiem drzwiczek, skos pod zasobnikiem, pochylony przód, palnik z rurą podajnika ---
   {
     const { x, back, w, body, deep, doors, top, belly, h, split, slit, burner } = R.boiler, c = x + w / 2, H = w / 2, B = body / 2;
@@ -65,8 +66,16 @@ export function furnishBoilerRoom({ root, mat: shared, wallHeight, floor }) {
     const rise = slit - split - 7, front = z => back + belly - (belly - top) * (z - split - 7) / rise;
     const panel = new THREE.Group(); panel.position.set(c, 124, front(124)); panel.rotation.x = -Math.atan2(belly - top, rise); panel.userData.tap = ['surface', 'kotlownia']; root.add(panel);
     add(new THREE.BoxGeometry(21, 13, 1.4), black, 0, 0, 0.4, panel);
-    const screen = canvas(180, 100, (g, W, Q) => { g.fillStyle = '#0d1116'; g.fillRect(0, 0, W, Q); g.fillStyle = '#d8dde2'; g.fillRect(66, 34, 48, 20); g.fillStyle = '#e0563a'; g.fillRect(22, 28, 26, 34); g.fillStyle = '#58626d'; for (let i = 0; i < 4; i++) g.fillRect(20 + i * 38, 76, 26, 10); });
-    add(new THREE.PlaneGeometry(14.5, 8.4), textured(screen, { roughness: 0.25 }), 1.6, 0, 1.2, panel).castShadow = false;
+    // ekran sterownika: temperatura kotła i płomień, gdy palnik pracuje
+    const screen = canvas(180, 100, () => {}), lcd = textured(screen, { roughness: 0.25, emissive: 0xffffff, emissiveIntensity: 0.35 }); lcd.emissiveMap = lcd.map;
+    drawScreen = ({ temperature, flame }) => {
+      const g = screen.image.getContext('2d'); g.fillStyle = '#0d1116'; g.fillRect(0, 0, 180, 100);
+      g.fillStyle = flame ? '#ff8a2a' : '#3b444e'; g.beginPath(); g.moveTo(32, 22); g.bezierCurveTo(58, 46, 54, 78, 32, 78); g.bezierCurveTo(10, 78, 8, 50, 24, 42); g.bezierCurveTo(26, 50, 32, 46, 32, 22); g.fill();
+      g.fillStyle = '#e6ebf0'; g.textBaseline = 'middle'; g.textAlign = 'center';
+      if (temperature === null) { g.fillStyle = '#58626d'; g.fillRect(74, 46, 80, 8); } else { g.font = '600 54px system-ui, sans-serif'; g.fillText(`${Math.round(temperature)}°`, 118, 54); }
+      lcd.map.needsUpdate = true;
+    };
+    { const m = add(new THREE.PlaneGeometry(14.5, 8.4), lcd, 0, 0, 1.2, panel); m.castShadow = false; } panel.userData.tap = ['boiler', 'temperature'];
 
     // palnik: ścięte boki u góry, długi pochylony przód, ścięte narożniki, z przodu płyta z łukiem
     const e = doors + burner, [W, w1, z0, z1, z2] = [16.5, 10, 10, 27.5, 38];
@@ -74,6 +83,22 @@ export function furnishBoilerRoom({ root, mat: shared, wallHeight, floor }) {
     const arch = new THREE.Shape(); arch.moveTo(-6.5, 0); arch.lineTo(6.5, 0); arch.lineTo(6.5, 8.5); arch.absarc(0, 8.5, 6.5, 0, Math.PI); arch.lineTo(-6.5, 0);
     add(new THREE.ExtrudeGeometry(arch, { depth: 0.5, bevelEnabled: false, curveSegments: 16 }), graphite, c, z0 + 0.8, back + e);
     add(new THREE.CylinderGeometry(2.2, 2.2, 0.4, 20).rotateX(Math.PI / 2), black, c, z0 + 9.3, back + e + 0.6);
+    // płomień w łuku palnika i łuna na podłodze przed nim
+    {
+      const fire = canvas(128, 160, (g, Q, P) => {
+        const tongue = (x, w, h, color) => { g.fillStyle = color; g.beginPath(); g.moveTo(x, P - h); g.bezierCurveTo(x + w * 0.5, P - h * 0.6, x + w, P - h * 0.45, x + w * 0.62, P); g.lineTo(x - w * 0.62, P); g.bezierCurveTo(x - w, P - h * 0.4, x - w * 0.35, P - h * 0.6, x, P - h); g.fill(); };
+        g.fillStyle = '#3a0d02'; g.fillRect(0, 0, Q, P);
+        tongue(34, 34, 104, '#ff5a0a'); tongue(94, 34, 112, '#ff5a0a'); tongue(64, 46, 146, '#ff6c10'); tongue(46, 22, 74, '#ffae2b'); tongue(80, 24, 90, '#ffb735'); tongue(63, 18, 54, '#fff0a8');
+      });
+      const map = fire; map.repeat.set(1 / 12, 1 / 14); map.offset.set(0.5, 0);
+      const inner = new THREE.Shape(); inner.moveTo(-5.6, 0.6); inner.lineTo(5.6, 0.6); inner.lineTo(5.6, 8.5); inner.absarc(0, 8.5, 5.6, 0, Math.PI); inner.lineTo(-5.6, 0.6);
+      const flame = add(new THREE.ShapeGeometry(inner, 16), new THREE.MeshBasicMaterial({ map, toneMapped: false }), c, z0 + 0.8, back + e + 0.95);
+      const halo = canvas(128, 128, (g, Q) => { const r = g.createRadialGradient(Q / 2, Q / 2, 0, Q / 2, Q / 2, Q / 2); for (const [k, v] of [[0, 1], [0.25, 0.72], [0.5, 0.36], [0.75, 0.1], [1, 0]]) r.addColorStop(k, `rgb(${255 * v},${112 * v},${26 * v})`); g.fillStyle = r; g.fillRect(0, 0, Q, Q); });
+      const light = new THREE.MeshBasicMaterial({ map: halo, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+      const glow = add(new THREE.PlaneGeometry(96, 84).rotateX(-Math.PI / 2), light, c, 0.5, back + e + 12);
+      for (const m of [flame, glow]) { m.visible = false; m.castShadow = m.receiveShadow = false; m.raycast = () => {}; }
+      burn = k => { flame.visible = glow.visible = k > 0; flame.material.color.setScalar(0.55 + 0.45 * k); light.color.setScalar(0.12 + 0.34 * k); };
+    }
     box([c - 7.5, back + doors + 1, c + 7.5, back + doors + 27], z2 - 0.2, z2 + 0.5, graphite);
     const hy = back + 80, s = front(split + 10);
     box([c - 5, hy - 5, c + 5, hy + 5], z2 + 0.5, z2 + 1.4, black); cyl(4, 4, 5, black, c, z2 + 1.4, hy);
@@ -125,6 +150,14 @@ export function furnishBoilerRoom({ root, mat: shared, wallHeight, floor }) {
     add(new THREE.CylinderGeometry(r, r, h - 9, 64), skay, x, 2 + (h - 9) / 2, y);
     lathe([[r + 0.6, h - 8], [r + 0.6, h - 2.5], [r - 0.5, h - 0.6], [r - 3, h], [0, h]], lid, x, y);
     lathe([[r - 0.5, h - 8], [r + 0.6, h - 8]], lid, x, y);
+    // wyświetlacz temperatury wody na pokrywie, czytelny z góry
+    const cv = canvas(256, 128, () => {}), face = new THREE.MeshBasicMaterial({ map: cv, transparent: true, toneMapped: false }); face.map.anisotropy = 8;
+    const plate = add(new THREE.PlaneGeometry(46, 23).rotateX(-Math.PI / 2), face, x, h + 0.4, y); plate.castShadow = plate.visible = false; plate.userData.tap = ['boiler', 'water'];
+    drawWater = v => {
+      plate.visible = v !== null; if (v === null) return;
+      const g = cv.image.getContext('2d'); g.clearRect(0, 0, 256, 128); g.fillStyle = '#10151c'; g.beginPath(); g.roundRect(2, 2, 252, 124, 26); g.fill();
+      g.fillStyle = v >= 45 ? '#ffb054' : v >= 35 ? '#ffe2b0' : '#8ec5ff'; g.font = '700 92px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(`${Math.round(v)}°`, 136, 70); face.map.needsUpdate = true;
+    };
   }
   {
     const { x, y, r, z: [z0, z1] } = R.blue, blue = mat(0x1f6aa5, { roughness: 0.3 }), g = onWall(0, 361.5);
@@ -255,7 +288,10 @@ export function furnishBoilerRoom({ root, mat: shared, wallHeight, floor }) {
   const shade = new THREE.MeshStandardMaterial({ color: 0xf0ede6, roughness: 0.4, emissive: 0, side: THREE.DoubleSide });
   const bell = [[13.2, 0], [12.9, 5], [11.8, 11], [9.8, 17], [7, 22], [4.2, 25.5], [2, 27], [1.2, 33]];
   isLamp(lathe(bell, shade, x, y, rim), cyl(6.6, 0.9, 9, white, x, wallHeight - 9.2, y), cyl(0.4, 0.4, wallHeight - 9 - rim - 32, white, x, rim + 32, y));
+  drawScreen({ temperature: null, flame: 0 }); drawWater(null);
   return {
+    /** Kocioł: { flame: 0..1, temperature, water } w °C albo null, gdy brak odczytu. */
+    setState({ flame = 0, temperature = null, water = null }) { burn(flame); drawScreen({ temperature, flame }); drawWater(water); },
     setCeiling(on, rgb, brightness = 1) {
       lamp.set(on, rgb, power * (0.3 + 0.7 * brightness));
       shade.emissive.setRGB(...rgb.map(v => v / 255), THREE.SRGBColorSpace); shade.emissiveIntensity = on ? 0.95 : 0;

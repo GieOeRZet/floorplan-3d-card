@@ -9,6 +9,12 @@ import { tvApp } from './tv.js';
 import { createPopup, POPUP_CSS } from './popup.js';
 import { createHive, HIVE_CSS } from './hive.js';
 import { createBadges, activeOf, BADGES_CSS } from './badges.js';
+import { activeAlarms, createAlarms, ALARMS_CSS } from './alarms.js';
+import { createFarewell, FAREWELL_CSS } from './farewell.js';
+import { heatOf } from './heat.js';
+import { fallOf, snowCover, weatherRows, createSky, WEATHER_CSS } from './weather.js';
+import { moonPosition } from './moon.js';
+import { flameOf } from './boiler-state.js';
 import { dropUnknown, usedEntities, missingEntities, createProblems, PROBLEMS_CSS } from './problems.js';
 
 const NEUTRAL = [255, 253, 250];
@@ -38,7 +44,7 @@ class Floorplan3dCard extends HTMLElement {
   getGridOptions() { return { columns: 'full', rows: 8 }; }
   static getStubConfig() { return {}; }
 
-  _destroy() { this._zoom = null; clearInterval(this._clock); this._nature = null; this._stopLive(); this._hive?.dispose(); this._hive = this._dock = this._badges = null; this._scene?.dispose(); this._scene = null; this._last = null; this._shownTime = null; }
+  _destroy() { this._shown = {}; this._snowAt = 0; this._farewell = this._heatButton = null; this._zoom = null; clearInterval(this._clock); this._nature = null; this._stopLive(); this._hive?.dispose(); this._hive = this._dock = this._badges = null; this._scene?.dispose(); this._scene = null; this._last = null; this._shownTime = null; }
 
   _build() {
     const c = this._config;
@@ -53,7 +59,7 @@ class Floorplan3dCard extends HTMLElement {
       .bar button.on{background:#e8b04a;border-color:#e8b04a;color:#1d1a12}
       .bar button[hidden],.room[hidden]{display:none}
       .room{align-self:center;margin-left:6px;pointer-events:none;font:600 17px system-ui,sans-serif;color:#e6ebf2;text-shadow:0 1px 4px #000}
-      .bar .back{font-size:16px;padding:11px 20px;border-radius:22px}${POPUP_CSS}${PROBLEMS_CSS}${HIVE_CSS}${BADGES_CSS}
+      .bar .back{font-size:16px;padding:11px 20px;border-radius:22px}${POPUP_CSS}${PROBLEMS_CSS}${HIVE_CSS}${BADGES_CSS}${WEATHER_CSS}${ALARMS_CSS}${FAREWELL_CSS}
     </style><ha-card><div class="view"></div><div class="bar"></div></ha-card>`;
     const bar = root.querySelector('.bar');
     const box = root.querySelector('ha-card'), actions = {
@@ -62,6 +68,8 @@ class Floorplan3dCard extends HTMLElement {
       onCall: (domain, service, data) => this._hass?.callService(domain, service, data),
       onHistory: (id, from, to) => this._hass.callWS({ type: 'history/history_during_period', start_time: from.toISOString(), end_time: to.toISOString(), entity_ids: [id], minimal_response: true, no_attributes: true }),
     };
+    this._sky = createSky(box);
+    this._alarms = createAlarms(box, id => { if (this._outside) { this._outside = false; this._showView(); } this._zoomTo(id); });
     if (c.menu) {
       this._hive = createHive(box, c.menu, {
         onToggle: item => item.master ? this._toggle(item) : actions.onToggle(item.entity),
@@ -70,18 +78,20 @@ class Floorplan3dCard extends HTMLElement {
         onPick: item => { this._dock.open({ title: item.name || this._hass?.states[item.entity]?.attributes?.friendly_name || item.entity, entities: [{ ...item, modes: true }] }); this._hive.dock(this._dock.height()); },
         onUnpick: () => { this._dock.hide(); this._hive?.dock(0); },
         onPopup: name => this._openPopup(name),
-        onOpen: open => { this._badges?.show(open); return this._badges?.height() || 0; },
+        onOpen: open => { this._alarms.show(!open); this._badges?.show(open); return this._badges?.height() || 0; },
       });
       if (c.menu.badges?.length) this._badges = createBadges(box, c.menu.badges, { onOpen: b => this._openBadge(b), onMore: id => this._moreInfo(id), onToggle: id => this._hass?.callService('homeassistant', 'toggle', { entity_id: id }) });
       this._dock = createPopup(box, { ...actions, dock: true, onHide: () => this._hive.dock(0) });
     }
     this._popup = createPopup(box, actions);
+    if (c.goodnight || c.leaving) this._farewell = createFarewell(box, c, actions);
     const button = (text, onclick) => bar.appendChild(Object.assign(document.createElement('button'), { type: 'button', textContent: text, onclick }));
     this._backButton = button('← Powrót', () => this._zoomTo(null));
     this._backButton.className = 'back';
     this._roomTitle = bar.appendChild(Object.assign(document.createElement('div'), { className: 'room' }));
     this._viewButton = button('', () => { this._outside = !this._outside; this._showView(); });
     this._chips = OUTDOOR.filter(id => c.outdoor?.[id]?.entity).map(id => [id, button(CHIPS[id], () => this._toggle(c.outdoor[id]))]);
+    if (c.temperatures) this._heatButton = button('Temperatury', () => { this._heat = !this._heat; this._syncExtras(); this._showView(); });
     const warn = button(''); warn.className = 'warn'; warn.hidden = true;
     this._problems = createProblems(root.querySelector('ha-card'), warn);
     try {
@@ -94,11 +104,13 @@ class Floorplan3dCard extends HTMLElement {
         mirror: c.mirror ?? false,
         orientation: c.daylight?.orientation,
         interactive: c.interactive ?? true,
+        onDraw: () => { if (this._alarms.any()) this._alarms.place(id => this._scene?.outline(id)); },
         onZoom: c.room_zoom === false ? undefined : id => this._zoomTo(id),
         // lampa: przełącz światło; drzwi/okno/roleta: okno "więcej informacji" encji
         onTap: (kind, id) => {
           const cfg = this._config;
           if (kind === 'surface') { if (LAMP_ROOMS.includes(id)) return; kind = 'room'; }      // meble i podłoga nie włączają światła, gdy jest lampa
+          if (kind === 'boiler') { if (cfg.boiler?.[id]) this._moreInfo(cfg.boiler[id]); return; }
           if (kind === 'aquarium' && cfg.aquarium) { this._popup.open(cfg.aquarium); return; }
           if (kind === 'lamp' && cfg.lamps?.[id]?.master) { this._toggle(cfg.lamps[id]); return; }
           const entity = { room: cfg.rooms?.[id]?.light, door: cfg.doors?.[id]?.entity,
@@ -118,7 +130,7 @@ class Floorplan3dCard extends HTMLElement {
       view.textContent = `Nie udało się uruchomić widoku 3D: ${e.message}`;
       return;
     }
-    this._clock = setInterval(() => { this._tick(); this._syncNature(); }, 5000);
+    this._clock = setInterval(() => { this._tick(); this._syncNature(); this._syncExtras(); }, 5000);
     this._sync();
     this._showView();
     this._loadPictures(this._scene);
@@ -147,7 +159,7 @@ class Floorplan3dCard extends HTMLElement {
 
   _moreInfo(entityId) { this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId }, bubbles: true, composed: true })); }
 
-  _openPopup(name) { const p = this._config[name]; if (p) this._popup.open(name === 'ventilation' ? { title: p.title || 'Rekuperacja', entities: [{ ...p, kind: 'ventilation' }] } : p); }
+  _openPopup(name) { const p = this._config[name]; if (!p) return; if (name === 'goodnight' || name === 'leaving') { this._farewell.open({ title: name === 'goodnight' ? 'Dobranoc' : 'Wychodzę', ...p }); return; } this._popup.open(name === 'ventilation' ? { title: p.title || 'Rekuperacja', entities: [{ ...p, kind: 'ventilation' }] } : p); }
 
   _navigate(path) { history.pushState(null, '', path); window.dispatchEvent(new CustomEvent('location-changed', { detail: { replace: false } })); }
 
@@ -178,6 +190,8 @@ class Floorplan3dCard extends HTMLElement {
     this._scene.setOutside(this._outside);
     this._backButton.hidden = this._roomTitle.hidden = !this._zoom;
     this._roomTitle.textContent = this._zoom ? this._config.rooms?.[this._zoom]?.name || ROOMS.find(r => r.id === this._zoom).name : '';
+    if (this._heatButton) { this._heatButton.hidden = !!this._zoom || this._outside; this._heatButton.classList.toggle('on', !!this._heat); }
+    this._sky(fallOf(this._hass?.states[this._config.daylight?.weather]), this._outside);
     this._viewButton.hidden = !!this._zoom || this._config.view_switch === false;
     this._viewButton.textContent = this._outside ? 'Pokaż wnętrze' : 'Pokaż z zewnątrz';
     for (const [id, b] of this._chips) b.hidden = !this._outside || (id === 'sople' && !this._season);
@@ -231,19 +245,50 @@ class Floorplan3dCard extends HTMLElement {
     const sun = Number.isFinite(place?.latitude) && !d.sun ? sunPosition(new Date(), place.latitude, place.longitude) : fixed;
     if (!Number.isFinite(sun?.elevation)) return;
     const next = { azimuth: sun.azimuth, elevation: sun.elevation, weather: weatherOf(h.states[d.weather]) }, last = this._nature;
+    if (Number.isFinite(place?.latitude)) next.moon = moonPosition(new Date(), place.latitude, place.longitude);
+    const still = !next.moon || (last?.moon && sun.elevation > 0) || (last?.moon && Math.abs(last.moon.elevation - next.moon.elevation) < 0.7 && Math.abs(last.moon.azimuth - next.moon.azimuth) < 1.5);
     // przerysowujemy dopiero, gdy słońce przesunie się zauważalnie
-    if (last && Math.abs(last.azimuth - next.azimuth) < 0.5 && Math.abs(last.elevation - next.elevation) < 0.15
+    if (last && still && Math.abs(last.azimuth - next.azimuth) < 0.5 && Math.abs(last.elevation - next.elevation) < 0.15
       && last.weather.clouds === next.weather.clouds && last.weather.wet === next.weather.wet) return;
     this._nature = next;
     this._scene.setNature(next);
   }
 
+  // alarmy, mapa temperatur, kocioł i śnieg: rysowane tylko, gdy coś się zmieni
+  _syncExtras() {
+    const c = this._config, states = this._hass?.states;
+    if (!states || !this._scene) return;
+    const changed = (key, value) => { const now = JSON.stringify(value); if (this._shown[key] === now) return false; this._shown[key] = now; return true; };
+    const alarms = activeAlarms(c, states, Date.now(), houseTime(new Date(), this._hass.config?.time_zone)[0]);
+    if (changed('alarms', alarms)) { this._alarms.update(alarms); this._alarms.place(id => this._scene.outline(id)); }
+    const heat = this._heat ? heatOf(c.temperatures, states) : null;
+    if (changed('heat', heat)) this._scene.setHeat(heat);
+    if (c.boiler) {
+      const read = id => { const v = parseFloat(states[id]?.state); return Number.isFinite(v) ? Math.round(v) : null; };
+      const boiler = { flame: flameOf(states[c.boiler.burner], states[c.boiler.power]), temperature: read(c.boiler.temperature), water: read(c.boiler.water) };
+      if (changed('boiler', boiler)) this._scene.setBoiler(boiler);
+    }
+    this._loadSnow();
+  }
+
+  // ile śniegu leży, wynika z pogody z ostatnich trzech dni; pytamy najwyżej co pół godziny i po zmianie pogody
+  async _loadSnow() {
+    const id = this._config.daylight?.weather, state = this._hass.states[id]?.state, now = Date.now(), scene = this._scene;
+    if (!id || (this._snowAt && now - this._snowAt < 1800000 && this._snowFor === state)) return;
+    this._snowAt = now; this._snowFor = state;
+    try {
+      const all = await this._hass.callWS({ type: 'history/history_during_period', start_time: new Date(now - 72 * 3600000).toISOString(), end_time: new Date(now).toISOString(), entity_ids: [id], minimal_response: false, no_attributes: false, significant_changes_only: false });
+      if (this._scene === scene) scene.setSnow(Math.round(snowCover(weatherRows(all[id]), now / 1000) * 20) / 20);
+    } catch (e) { console.warn('floorplan-3d-card: brak historii pogody', e); }
+  }
+
   _sync() {
     // menu działa też wtedy, gdy przeglądarka nie potrafi pokazać widoku 3D
-    for (const part of [this._popup, this._dock, this._badges, this._hive]) part?.update(this._hass);
+    for (const part of [this._popup, this._farewell, this._dock, this._badges, this._hive]) part?.update(this._hass);
     if (!this._scene) return;
     this._tick();
     this._syncNature();
+    this._syncExtras();
     this._problems.show(this._unknown, this._hass ? missingEntities(this._used, this._hass.states) : []);
     const c = this._config, states = this._hass?.states || {};
     // odświeżaj tylko, gdy zmieniła się któraś z naszych encji

@@ -65,6 +65,23 @@ ventilation:           # okienko rekuperatora; każde pole poza modes to encja, 
   outdoor: sensor.czerpnia                 # tak samo supply (nawiew), extract (wywiew), exhaust (wyrzutnia)
   supply_flow: sensor.nawiew_m3h           # tak samo extract_flow, supply_speed, extract_speed
   recovered: sensor.odzyskana_moc          # oraz efficiency, consumption, running, bypass_open, frost
+temperatures:          # przycisk "Temperatury": kolor podłogi i liczba przy nazwie; wpis bez kropki = ten sam kolor co w innym pokoju
+  salon: sensor.salon_temp        # czujnik albo termostat
+  kuchnia: salon
+boiler:                # kotłownia: płomień w palniku, temperatura na sterowniku kotła i na bojlerze
+  burner: sensor.stan_palnika            # on / off albo kod PelletCAN (1 rozpalanie, 2 żarzenie, 5 modulacja, 6 wygaszanie)
+  power: sensor.moc_palnika
+  temperature: sensor.kociol
+  water: sensor.cwu
+alarms:                # czerwony pasek u góry i pulsujący pokój; okna i drzwi wejściowe bierze z windows / doors
+  outdoor_temperature: sensor.na_dworze  # bez niej temperatura z daylight.weather
+  frost: 0             # °C; okno alarmuje na mrozie po frost_minutes (15), na deszczu od razu, chyba że roleta jest opuszczona
+  door_minutes: 3      # drzwi wejściowe otwarte dłużej
+  lock: binary_sensor.zamek              # on = niezamknięte; pilnowany w godzinach lock_hours: [22, 6]
+  items:               # dowolne czujniki: woda, dym, awaria; states: domyślnie [on], attribute: dopisek z atrybutu
+    - { entity: binary_sensor.zalanie, room: lazienka, name: Woda na podłodze }
+goodnight: { keep: [sypialnia] }         # "Dobranoc": lista tego, co świeci i jest podniesione, i jeden przycisk; keep = pokoje domyślnie niezaznaczone
+leaving: {}            # "Wychodzę": to samo bez wyjątków; oba otwiera się z menu: { name: Dobranoc, icon: mdi:weather-night, popup: goodnight }
 menu:                  # plaster miodu w prawym dolnym rogu
   groups:
     - { name: Rolety, icon: mdi:window-shutter, all: cover.rolety, items: [{ entity: cover.salon, name: Salon }] }      # all: "Wszystkie"
@@ -111,6 +128,8 @@ Nieznane encje: wpis, którego karta nie zna, albo encja, której nie ma w Home 
 Okienko akwarium: `light` i `input_boolean` przełączają się od razu, `switch` dopiero z `toggle: true`, żeby przypadkiem nie wyłączyć filtra ani grzałki. Przytrzymanie otwiera okno encji.
 
 Światło dzienne: położenie słońca karta liczy co minutę ze współrzędnych domu zapisanych w Home Assistant (nigdzie indziej nie trafiają). Promienie wpadają przez prawdziwe otwory okien, a okap dachu zasłania wysokie słońce. Światło rozproszone rozchodzi się od okien po pokojach i przez uchylone drzwi; opuszczona roleta je odcina, częściowo opuszczona przepuszcza część. W nocy zostaje czytelny, chłodny półmrok.
+
+Noc i pogoda: księżyc świeci z prawdziwego miejsca na niebie, mocniej przy pełni i słabiej za chmurami. Z zewnątrz widać deszcz, śnieg i mgłę według `daylight.weather`; ile śniegu leży na dachu i tarasie, karta liczy z historii pogody z trzech dni. Opady i pulsowanie alarmów to animacje CSS, więc widok 3D nie jest dla nich przerysowywany.
 
 Pomieszczenia: `garderoba lazienka sypialnia pokoj_pn salon jadalnia kuchnia przedpokoj pokoj_pd kotlownia wiatrolap wc spizarnia`.
 Drzwi: `wejsciowe kotlownia wiatrolap wc pokoj_pd sypialnia pokoj_pn garderoba lazienka spizarnia`.

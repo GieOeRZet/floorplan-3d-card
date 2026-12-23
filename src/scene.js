@@ -13,7 +13,7 @@ import { furnishLivingRoom } from './living-room.js';
 import { AROUND, isLight, tapOf, createDoubleTap } from './touch.js';
 import { hangSconces } from './sconces.js';
 import { createDaymap } from './daylight-shader.js';
-import { averageLevel, skyOf, spreadDaylight, sunDirection } from './daylight.js';
+import { averageLevel, skyOf, spreadDaylight, sunDirection, smooth } from './daylight.js';
 import { layPorch } from './porch.js';
 import { layTerrace } from './terrace.js';
 import { houseFaces } from './house.js';
@@ -36,7 +36,7 @@ export async function loadPicture(url) {
 }
 
 export function createScene(container, opts) {
-  const { wallHeight, elevation, azimuth, labels, names = {}, mirror, interactive, onTap, onZoom, orientation } = opts;
+  const { wallHeight, elevation, azimuth, labels, names = {}, mirror, interactive, onTap, onZoom, onDraw, orientation } = opts;
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
@@ -293,7 +293,7 @@ export function createScene(container, opts) {
     m.userData.tap = ['surface', r.id];
     rooms.set(r.id, m);
     if (r.id === 'wc') wcSurfaces.push(m.material);
-    if (labels) root.add(label(names[r.id] || r.name, ...(r.label || [(x0 + x1) / 2, (y0 + y1) / 2])));
+    if (labels) { const s = label(names[r.id] || r.name, ...(r.label || [(x0 + x1) / 2, (y0 + y1) / 2])); s.userData.room = r.id; root.add(s); }
   }
 
   const bedroom = furnishBedroom({ root, mat, wallHeight, ambient, floor: rooms.get('sypialnia').material });
@@ -311,6 +311,14 @@ export function createScene(container, opts) {
   const refreshShadows = () => { wc.refreshShadows(); bedroom.refreshShadows(); northRoom.refreshShadows(); southRoom.refreshShadows(); bathroom.refreshShadows(); vestibule.refreshShadows(); wardrobe.refreshShadows(); livingRoom.refreshShadows(); };
 
   function label(text, x, y) {
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ depthTest: false }));
+    s.position.set(x, wallHeight, y);   // na koronie ścian: etykieta zostaje nad swoim pokojem przy obrocie
+    s.renderOrder = 10; s.userData.name = text;
+    writeLabel(s, text);
+    return s;
+  }
+  function writeLabel(s, text) {
+    if (s.userData.text === text) return; s.userData.text = text;
     const cv = document.createElement('canvas'), g = cv.getContext('2d');
     const font = '600 40px system-ui, sans-serif';
     g.font = font;
@@ -319,11 +327,8 @@ export function createScene(container, opts) {
     g.fillStyle = 'rgba(25,30,38,.72)'; g.beginPath(); g.roundRect(0, 0, cv.width, 60, 30); g.fill();
     g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, cv.width / 2, 32);
     const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
-    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false }));
-    s.position.set(x, wallHeight, y);   // na koronie ścian: etykieta zostaje nad swoim pokojem przy obrocie
+    s.material.map?.dispose(); s.material.map = t; s.material.needsUpdate = true;
     s.scale.set(cv.width * 0.42, cv.height * 0.42, 1);
-    s.renderOrder = 10;
-    return s;
   }
 
   // --- dekory ---
@@ -730,6 +735,13 @@ export function createScene(container, opts) {
   const render = () => { if (!pending) pending = requestAnimationFrame(() => { pending = 0; draw(); }); };
 
   const labelSprites = root.children.filter(o => o.isSprite);
+  // kolorowe podłogi mapy temperatur: tuż nad podłogą, pod dywanami i meblami; tworzone przy pierwszym włączeniu
+  const heat = new Map();
+  const heatFloor = r => {
+    const m = new THREE.Mesh(rooms.get(r.id).geometry, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.62, depthWrite: false, toneMapped: false }));
+    m.position.y = 0.42; m.raycast = () => {}; heat.set(r.id, m); root.add(m);
+    return m;
+  };
 
   // --- zbliżenie na jedno pomieszczenie ---
   // Najpierw cały dom, na to ciemna zasłona, a na wierzch samo pomieszczenie wycięte z domu (bez ścian od strony widza).
@@ -813,7 +825,8 @@ export function createScene(container, opts) {
     for (const [m, s] of saved) Object.assign(m, s);
     camera.layers.set(0);
   };
-  const draw = () => {
+  const draw = () => { paint(); onDraw?.(); };
+  const paint = () => {
     renderer.render(scene, camera);
     if (!zoom || !blend) return;
     aimCuts();
@@ -922,6 +935,10 @@ export function createScene(container, opts) {
       const [x, z, y] = sunDirection(az, Math.max(el, 0.5), orientation);
       sun.position.set(mirror ? -x : x, z, y).multiplyScalar(1700);
       sun.color.set(0xfff3e2).lerp(new THREE.Color(0xff9c52), sky0.warm ** 2); sun.intensity = 2.3 * sky0.direct;
+    } else if (nature.moon) {                 // księżyc: prawdziwe miejsce na niebie, siła zależy od fazy i chmur
+      const { azimuth: ma, elevation: me, light } = nature.moon, [x, z, y] = sunDirection(ma, Math.max(me, 3), orientation);
+      sun.position.set(mirror ? -x : x, z, y).multiplyScalar(1700);
+      sun.color.set(0xaec4ee); sun.intensity = 0.62 * light * smooth(0, 8, me) * (1 - 0.85 * weather.clouds) * (1 - sky0.dusk);
     } else { sun.position.set(-600, 1400, 700); sun.color.set(0xaec4ee); sun.intensity = 0.22 * (1 - sky0.dusk); }
     for (const [id, replay] of lights) {      // zapalone lampy dopasowują się do nowej jasności otoczenia
       const r = ROOMS.find(q => q.id === id), now = 0.33 + 0.78 * sky0.day * averageLevel(spread, r.rect);
@@ -1050,6 +1067,25 @@ export function createScene(container, opts) {
     setTv(app, ambilight) { livingRoom.setTv(app, ambilight); render(); },
     setAquarium(on, brightness) { livingRoom.setAquarium(on, brightness); render(); },
     setTime(h, m) { for (const room of [livingRoom, northRoom, southRoom, bedroom]) room.setTime(h, m); render(); },
+    /** Mapa temperatur: { pokój: { rgb, text } } albo null. */
+    setHeat(map) {
+      for (const r of ROOMS) {
+        const h = map?.[r.id], m = heat.get(r.id);
+        if (m) m.visible = !!h;
+        if (h) { const f = m || heatFloor(r); f.visible = true; f.material.color.setRGB(...h.rgb.map(v => v / 255), THREE.SRGBColorSpace); }
+      }
+      for (const s of labelSprites) { const h = map?.[s.userData.room]; writeLabel(s, h?.text ? `${s.userData.name} ${h.text}` : s.userData.name); }
+      render();
+    },
+    /** Narożniki pokoju na ekranie (px, na wysokości korony ścian); null, gdy widać coś innego niż cały dom. */
+    outline(id) {
+      if (outside || zoom) return null;
+      const r = ROOMS.find(q => q.id === id), [x0, y0, x1, y1] = r.rect, w = container.clientWidth, h = container.clientHeight;
+      return (r.poly || [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]).map(([x, y]) => { const p = root.localToWorld(new V(x, wallHeight, y)).project(camera); return [(p.x + 1) / 2 * w, (1 - p.y) / 2 * h]; });
+    },
+    setBoiler(state) { boilerRoom.setState(state); render(); },
+    /** Śnieg leżący na dachu i tarasie, 0..1. */
+    setSnow(amount) { if (wash.uniforms.uSnow.value !== amount) { wash.uniforms.uSnow.value = amount; render(); } },
     setSeason(on) { exterior.setSeason(on); livingRoom.setSeason(on); render(); },
     dispose() { observer.disconnect(); cancelAnimationFrame(pending); cancelAnimationFrame(pendingLight); cancelAnimationFrame(tween); controls.dispose(); renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove(); },
   };
