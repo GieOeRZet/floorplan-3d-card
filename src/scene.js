@@ -963,13 +963,14 @@ export function createScene(container, opts) {
   // Obraz w ruchu: gdy urządzenie nie nadąża, liczymy mniej pikseli, a po zatrzymaniu wracamy do pełnej ostrości
   const SHARP = renderer.getPixelRatio();
   let grip = false, slow = 0, settle = 0;
+  const LIGHT = Math.max(0.75, SHARP * 0.55), LATE = 26;      // ostrość w ruchu i czas klatki (ms), od którego się włącza
   const heavy = { house: false, room: false };      // widoki, w których to urządzenie już raz nie nadążyło: tam ruch zaczyna się od razu lżej
   const sharpen = () => { settle = 0; if (grip || tween) return; slow = 0; if (renderer.getPixelRatio() !== SHARP || soft) { renderer.setPixelRatio(SHARP); draw(); } };
   const draw = () => {
     const moving = grip || tween;
     if (moving) { const t = performance.now(); requestAnimationFrame(() => { if (!grip && !tween) return; slow = slow * 0.6 + Math.min(200, performance.now() - t) * 0.4; }); clearTimeout(settle); settle = setTimeout(sharpen, 180); }
     const view = zoom ? 'room' : 'house';
-    if (moving && (heavy[view] || slow > 26) && renderer.getPixelRatio() === SHARP) { heavy[view] = true; slow = 0; renderer.setPixelRatio(Math.max(0.75, SHARP * 0.55)); }
+    if (moving && (heavy[view] || slow > LATE) && renderer.getPixelRatio() === SHARP) { heavy[view] = true; slow = 0; renderer.setPixelRatio(LIGHT); }
     paint(!!moving); onDraw?.();
   };
 
@@ -1330,20 +1331,22 @@ export function createScene(container, opts) {
       const r = ROOMS.find(q => q.id === id), [x0, y0, x1, y1] = r.rect, w = container.clientWidth, h = container.clientHeight;
       return (r.poly || [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]).map(([x, y]) => { const p = root.localToWorld(new V(x, wallHeight, y)).project(camera); return [(p.x + 1) / 2 * w, (1 - p.y) / 2 * h]; });
     },
-    /** Pomiar płynności bieżącego widoku: kamera krąży, obraz w pełnej ostrości. gaps = odstępy między klatkami w ms. */
-    measure: ms => new Promise(done => {
+    /** Pomiar płynności bieżącego widoku: kamera krąży, obraz w pełnej ostrości albo (light) w takiej, jaką karta daje w ruchu na wolnym urządzeniu. gaps = odstępy między klatkami w ms. */
+    measure: (ms, light = false) => new Promise(done => {
       const from = pose(), gaps = [], info = renderer.info, start = performance.now(); let last = 0, cpu = 0, calls = 0, triangles = 0;
-      renderer.setPixelRatio(SHARP); info.autoReset = false;
+      renderer.setPixelRatio(light ? LIGHT : SHARP); info.autoReset = false;
       const aim = az => { target.copy(from.t); dist = from.r; place(from.el, az); };
       const step = now => {
         if (last) gaps.push(now - last); last = now;
         const spent = performance.now() - start;
-        if (dead || (spent > ms && gaps.length > 6) || spent > ms * 4) { info.autoReset = true; if (!dead) { aim(from.az); render(); } done({ gaps: gaps.length > 2 ? gaps.slice(1) : gaps, cpu: cpu / Math.max(1, gaps.length), calls, triangles }); return; }
+        if (dead || (spent > ms && gaps.length > 6) || spent > ms * 4) { info.autoReset = true; if (!dead) { renderer.setPixelRatio(SHARP); aim(from.az); render(); } done({ gaps: gaps.length > 2 ? gaps.slice(1) : gaps, cpu: cpu / Math.max(1, gaps.length), calls, triangles }); return; }
         aim(from.az + (now - start) * 0.03); info.reset(); const t = performance.now(); paint(true); cpu += performance.now() - t; ({ calls, triangles } = info.render);
         requestAnimationFrame(step);
       };
       requestAnimationFrame(step);
     }),
+    /** Czy przy takim średnim czasie klatki (ms) karta w ruchu zmniejsza ostrość. */
+    lightens: ms => ms > LATE,
     info() { const gl = renderer.getContext(), x = gl.getExtension('WEBGL_debug_renderer_info'); return { gpu: String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER)), ratio: +SHARP.toFixed(2), width: container.clientWidth, height: container.clientHeight }; },
     setBoiler: later(state => { boilerRoom.setState(state); render(); }),
     /** Śnieg leżący na dachu i tarasie, 0..1. */

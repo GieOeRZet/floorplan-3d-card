@@ -56,6 +56,6 @@ Własna karta Home Assistanta `custom:floorplan-3d-card`: dom 1:1 w centymetrach
 
 ## Otwarte sprawy
 
-- Pomiar płynności po odchudzeniu na telefonie. Poprzednio: dom 36–44 kl./s, z zewnątrz 58, pokoje 16–22.
+- Płynność na telefonie (Adreno 710) w pełnej ostrości: dom 35 kl./s, z zewnątrz bez działki 52, pokoje 18–22, CPU 23–38 ms na klatkę. WC ma najmniej brył i jest równie wolne, więc pokoi nie przyspieszy samo łączenie brył. Czekamy na pomiar z kolumną "w ruchu".
 - Brakuje: zdjęć przedpokoju i kwiatów przy tarasie, encji światła garderoby i lampek nocnych, czujników kotła.
 - Założenia do potwierdzenia: wysokość pergoli 230 cm, wysokość ogrodzenia i garażu, wnętrze garażu.

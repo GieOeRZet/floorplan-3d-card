@@ -174,7 +174,7 @@ Działka (`src/plot.js`, wymiary w `PLOT` w `src/plan.js`) buduje się dopiero p
 
 ## To urządzenie
 
-Przytrzymanie przycisku "Pokaż z zewnątrz" otwiera panel z ustawieniami tylko dla tego telefonu lub tabletu: trybem na ścianę i pomiarem płynności
+Przytrzymanie przycisku "Pokaż z zewnątrz" otwiera panel z ustawieniami tylko dla tego telefonu lub tabletu: trybem na ścianę i pomiarem płynności (osobno w ruchu i w pełnej ostrości)
 (karta sama obraca dom w każdym widoku i wypisuje klatki na sekundę).
 
 ## Zmiany względem rzutu

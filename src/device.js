@@ -24,14 +24,14 @@ export function createDevice(host, config, { scene, go, wall, loadTime }) {
     const mark = () => { w.classList.toggle('on', wall().on); w.setAttribute('aria-pressed', wall().on); state.textContent = wall().on ? 'wł.' : 'wył.'; };
     w.onclick = () => { wall().set(!wall().on); mark(); }; mark();
     const b = make('button', 'tile wide', body); b.type = 'button'; icon({ icon: 'mdi:speedometer' }, b);
-    make('small', '', make('span', 'name', b, 'Zmierz płynność'), 'Dom obróci się sam w każdym widoku, około pół minuty');
+    make('small', '', make('span', 'name', b, 'Zmierz płynność'), 'Dom obróci się sam w każdym widoku, niecała minuta');
     b.onclick = measure;
   };
   const measure = async () => {
     const mine = run = Date.now();
     body.replaceChildren();
     const status = make('p', '', body, ''), table = make('table', '', body), head = make('tr', '', table);
-    for (const t of ['Widok', 'kl./s', 'najg. ms', 'brył', 'tys. △', 'CPU ms']) make('th', '', head, t);
+    for (const t of ['Widok', 'w ruchu', 'ostro', 'najg. ms', 'brył', 'CPU ms']) make('th', '', head, t);
     sheet.el.classList.add('busy');
     for (const [i, id] of VIEWS.entries()) {
       const name = id === null ? 'Cały dom' : id === 'outside' ? 'Z zewnątrz' : config.rooms?.[id]?.name || ROOMS.find(r => r.id === id).name;
@@ -40,14 +40,17 @@ export function createDevice(host, config, { scene, go, wall, loadTime }) {
       await new Promise(r => setTimeout(r, 1100));
       const s = scene(); if (run !== mine || !s) break;
       const m = await s.measure(1400); if (run !== mine) break;
-      const f = framesOf(m.gaps), [tone, word] = verdict(f.fps), row = make('tr', tone, table);
-      for (const v of [name, f.fps, f.worst, m.calls, Math.round(m.triangles / 1000), Math.round(m.cpu)]) make('td', '', row, `${v}`);
+      const sharp = framesOf(m.gaps);
+      let f = sharp, cpu = m.cpu;
+      if (s.lightens(1000 / (sharp.fps || 1))) { const l = await s.measure(1000, true); if (run !== mine) break; f = framesOf(l.gaps); cpu = l.cpu; }
+      const [tone, word] = verdict(f.fps), row = make('tr', tone, table);
+      for (const v of [name, f.fps, sharp.fps, f.worst, m.calls, Math.round(cpu)]) make('td', '', row, `${v}`);
       row.title = word;
     }
     sheet.el.classList.remove('busy');
     if (run !== mine) return;
     run = 0; go(null, true);
-    status.textContent = 'Gotowe. Zrób zrzut ekranu. Od 45 klatek na sekundę jest płynnie, poniżej 25 widać zacinanie.';
+    status.textContent = 'Gotowe. Zrób zrzut ekranu. "W ruchu" to klatki na sekundę przy obracaniu palcem: od 45 jest płynnie, poniżej 25 widać zacinanie. "Ostro" to ten sam widok bez zmniejszania ostrości.';
     const i = scene().info();
     make('p', 'fine', body, `${i.gpu} · ekran ${i.width}×${i.height}, ostrość ${i.ratio} · wczytanie ${(loadTime() / 1000).toFixed(1)} s`);
     const again = make('button', 'option wide', body, 'Zmierz jeszcze raz'); again.type = 'button'; again.onclick = measure;
