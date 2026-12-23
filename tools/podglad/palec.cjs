@@ -1,0 +1,6 @@
+const { chromium } = require('playwright');(async()=>{const f=process.argv[2];const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']}),x=await b.newContext({viewport:{width:220,height:300},hasTouch:true,isMobile:true}),p=await x.newPage();p.on('pageerror',e=>console.log('BŁĄD',e.message));
+await p.goto('file://'+__dirname+'/../../pub/'+f+'?niebo=2');await p.evaluate(()=>card._scene.ready);await p.waitForTimeout(1000);
+console.log(f,await p.evaluate(async()=>{const w=ms=>new Promise(q=>setTimeout(q,ms)),el=card.shadowRoot.querySelector('canvas'),c=card._scene.three.camera,r=el.getBoundingClientRect(),X=r.left+60,Y=r.top+80,o={};el.setPointerCapture=()=>{};el.releasePointerCapture=()=>{};
+const ev=(t,x,id)=>el.dispatchEvent(new PointerEvent(t,{pointerId:id,pointerType:'touch',isPrimary:true,clientX:x,clientY:Y,bubbles:true,composed:true,cancelable:true}));
+const drag=async id=>{const a=[c.position.x,c.position.z].join();ev('pointerdown',X,id);for(let i=1;i<5;i++){ev('pointermove',X+i*15,id);await w(40)}ev('pointerup',X+60,id);await w(800);return [c.position.x,c.position.z].join()!==a};
+o.zwykly=await drag(3);ev('pointerdown',X,5);await w(60);o.po_zgubionym=await drag(9);o.nastepny=await drag(11);return JSON.stringify(o)}));process.exit()})();

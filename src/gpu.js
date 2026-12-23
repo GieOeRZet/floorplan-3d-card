@@ -26,10 +26,10 @@ swap('clipping_planes_vertex', 'vClipPosition = - mvPosition.xyz;', `vClipPositi
 swap('clipping_planes_fragment', '#if NUM_CLIPPING_PLANES > 0', '#if NUM_CLIPPING_PLANES > 0 && ! defined( USE_CLIP_DISTANCE )');
 
 const CLIP_DISTANCE0 = 0x3000;
-/** Włącza i wyłącza cięcie sprzętowe; bez rozszerzenia nic nie robi. */
+/** Włącza i wyłącza cięcie sprzętowe; bez rozszerzenia nic nie robi (has = czy jest). */
 export function hardwareClip(renderer, count) {
   const gl = renderer.getContext(), has = renderer.extensions.has('WEBGL_clip_cull_distance');
-  return on => { if (has) for (let i = 0; i < count; i++) gl[on ? 'enable' : 'disable'](CLIP_DISTANCE0 + i); };
+  return Object.assign(on => { if (has) for (let i = 0; i < count; i++) gl[on ? 'enable' : 'disable'](CLIP_DISTANCE0 + i); }, { has });
 }
 
 /** 3. Podłoga powiększonego pokoju wpisana z góry w bufor głębi: domu pod nią nie malujemy, bo i tak przykryje go pokój. */

@@ -168,7 +168,7 @@ Skrzydła wewnętrzne mają 5 pasków: `glass` w `src/plan.js` mówi, ile z nich
 
 Lampa z cieniami świeci tylko we własnym pokoju. Za uchylone drzwi wychodzi miękka poświata zależna od szerokości szpary (`src/door-light.js`); przy zamkniętych drzwiach gaśnie.
 
-Karta najpierw pokazuje ściany, podłogi, drzwi i okna, a wyposażenie dokłada chwilę później. Nieruchome bryły są połączone (`src/batch.js`), cienie liczą się tylko po zmianie, a przy obracaniu na wolniejszym urządzeniu obraz ma chwilowo mniej pikseli.
+Karta najpierw pokazuje ściany, podłogi, drzwi i okna, a wyposażenie dokłada chwilę później. Dom można od razu obracać i powiększać w nim pokoje. Po przejściu na inny pulpit czeka gotowy 15 minut, więc powrót nie wczytuje go od nowa. Nieruchome bryły są połączone (`src/batch.js`), cienie liczą się tylko po zmianie, a przy obracaniu na wolniejszym urządzeniu obraz ma chwilowo mniej pikseli.
 
 Działka (`src/plot.js`, wymiary w `PLOT` w `src/plan.js`) buduje się dopiero po wejściu w widok z zewnątrz. Z `overview: true` jest też jej nieruchomy rzut prosto z góry: można go przybliżyć i przesuwać, nie można obracać. Dotknięcie lampy przełącza lampy podjazdu. Dotknięcie bramy, furtki albo dachu garażu niczym nie rusza: otwiera grupę menu z tą bramą (gdy ma `hold: true`), a bez niej okno encji. Brama w ruchu bez podanej pozycji jest narysowana jako otwarta. W widoku z zewnątrz działka obraca się razem z domem i tak samo reaguje na dotyk; dwa palce ją przesuwają.
 

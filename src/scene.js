@@ -45,7 +45,8 @@ export async function loadPicture(url) {
 }
 
 export function createScene(container, opts) {
-  const { wallHeight, elevation, azimuth, mirror, interactive, onTap, onZoom, onDraw, orientation } = opts;
+  const { wallHeight, elevation, azimuth, mirror, interactive, orientation } = opts;
+  const { onTap, onZoom, onDraw, onLost } = opts; let hand = { onTap, onZoom, onDraw, onLost };       // po przeniesieniu do nowej karty słucha już jej
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
@@ -793,7 +794,8 @@ export function createScene(container, opts) {
   let zoom = null, blend = 0, tween = 0;      // zoom = { id, rect, walls }, blend = siła przyciemnienia 0..1
   const cuts = [[1, 0], [0, 1], [-1, 0], [0, -1]].map(([x, z]) => new THREE.Plane(new V(x, 0, z), 0));
   const uncut = cuts.map(() => new THREE.Plane(new V(0, 1, 0), 1e5));
-  const clip = hardwareClip(renderer, cuts.length), floorMask = createFloorMask(root), backdrop = createBackdrop(renderer, scene, 'vec3(.035,.045,.06)');
+  // Cały dom i zbliżenie używają tych samych programów: poza pokojem płaszczyzny są, tylko nic nie tną. Bez cięcia w sprzęcie kosztowałoby to każdy piksel.
+  const clip = hardwareClip(renderer, cuts.length), plain = clip.has ? uncut : [], floorMask = createFloorMask(root), backdrop = createBackdrop(renderer, scene, 'vec3(.035,.045,.06)');
   const veil = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
     transparent: true, depthTest: false, depthWrite: false, uniforms: { a: { value: 0 } },
     vertexShader: 'void main(){gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: 'uniform float a;void main(){gl_FragColor=vec4(.035,.045,.06,a);}' }));
@@ -916,7 +918,7 @@ export function createScene(container, opts) {
     if (dirty) { dirty = false; scene.updateMatrixWorld(); tint(); }
     castShadows();
     camera.layers.mask = WHOLE;
-    if (!zoom || !blend) { renderer.render(scene, camera); return; }
+    if (!zoom || !blend) { renderer.clippingPlanes = plain; renderer.render(scene, camera); renderer.clippingPlanes = []; return; }
     // tyle samo płaszczyzn co przy wycinaniu pokoju, tylko nic nie tną: inaczej three.js dobiera programy wszystkim materiałom dwa razy na klatkę
     const auto = renderer.shadowMap.autoUpdate;
     const house = () => {
@@ -971,7 +973,7 @@ export function createScene(container, opts) {
     if (moving) { const t = performance.now(); requestAnimationFrame(() => { if (!grip && !tween) return; slow = slow * 0.6 + Math.min(200, performance.now() - t) * 0.4; }); clearTimeout(settle); settle = setTimeout(sharpen, 180); }
     const view = zoom ? 'room' : 'house';
     if (moving && (heavy[view] || slow > LATE) && renderer.getPixelRatio() === SHARP) { heavy[view] = true; slow = 0; renderer.setPixelRatio(LIGHT); }
-    paint(!!moving); onDraw?.();
+    paint(!!moving); hand.onDraw?.();
   };
 
   const controls = new OrbitControls(camera, renderer.domElement);
@@ -995,6 +997,9 @@ export function createScene(container, opts) {
     }
     turn();
   });
+  // palec, którego puszczenia przeglądarka nie zgłosiła, udawałby drugi i blokował obrót: nowe pierwsze dotknięcie zaczyna od zera
+  renderer.domElement.addEventListener('pointerdown', e => { if (e.isPrimary && controls._pointers?.length) for (const id of [...controls._pointers]) renderer.domElement.dispatchEvent(new PointerEvent('pointercancel', { pointerId: id, pointerType: e.pointerType })); }, { capture: true });
+  renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); if (!dead) hand.onLost?.(); });
   controls.addEventListener('start', () => { grip = true; });
   controls.addEventListener('end', () => { grip = false; if (renderer.getPixelRatio() !== SHARP || soft) { clearTimeout(settle); settle = setTimeout(sharpen, 180); } });
   const limits = () => {
@@ -1179,23 +1184,23 @@ export function createScene(container, opts) {
     if (plot) {
       const p = ray.ray.intersectPlane(new THREE.Plane(new V(0, 1, 0), -GROUND_Z), new V());
       const perPx = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.position.y / r.height, id = p && plotAt(...(q => [q.x, q.z])(root.worldToLocal(p)), 22 * perPx);
-      if (id) onTap?.(...(id === 'podjazd' ? ['outdoor', id] : ['plot', id]));
+      if (id) hand.onTap?.(...(id === 'podjazd' ? ['outdoor', id] : ['plot', id]));
       return;
     }
     const hit = firstHit(root.children);
     if (fenced && hit) {                      // garaż, brama, furtka i lampy; od ziemi liczy się tylko to, co jest pod palcem
       let o = hit.object; while (o && o !== yard.group) o = o.parent;
       const p = root.worldToLocal(hit.point.clone()), id = o && plotAt(p.x, p.z, p.y > GROUND_Z + 1 ? 30 : 12 * 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * hit.distance / r.height);
-      if (id) onTap?.(...(id === 'podjazd' ? ['outdoor', id] : ['plot', id]));
+      if (id) hand.onTap?.(...(id === 'podjazd' ? ['outdoor', id] : ['plot', id]));
       if (o) return;
     }
     // widok całego domu: dotknięcie przybliża pomieszczenie, przytrzymanie działa tak jak dotknięcie w zbliżeniu
-    if (hit && onZoom && !outside && !zoom && e.timeStamp - since < 500) {
+    if (hit && hand.onZoom && !outside && !zoom && e.timeStamp - since < 500) {
       const p = hit.point.clone();
       if (hit.face) p.addScaledVector(hit.face.normal.clone().transformDirection(hit.object.matrixWorld), 20);
       root.worldToLocal(p);
       const id = roomAt(p.x, p.z);
-      if (id) onZoom(id);
+      if (id) hand.onZoom(id);
       return;
     }
     let tap = tapOf(hit?.object);
@@ -1211,22 +1216,24 @@ export function createScene(container, opts) {
     if (zoom && e.isPrimary && !hit && !tap) {
       aim([0, 0]);
       const o = root.worldToLocal(ray.ray.origin.clone()), d = root.worldToLocal(ray.ray.at(1, new THREE.Vector3())).sub(o);
-      if (!looksInto([o.x, o.z, o.y], [d.x, d.z, d.y], zoom.at, zoom.walls.map(w => !w && OPEN_ZONES.includes(zoom.id)), wallHeight)) { if (twice(e.clientX, e.clientY, e.timeStamp)) onZoom?.(null); return; }
+      if (!looksInto([o.x, o.z, o.y], [d.x, d.z, d.y], zoom.at, zoom.walls.map(w => !w && OPEN_ZONES.includes(zoom.id)), wallHeight)) { if (twice(e.clientX, e.clientY, e.timeStamp)) hand.onZoom?.(null); return; }
     }
     twice();
-    if (tap) onTap?.(...tap);
+    if (tap) hand.onTap?.(...tap);
   });
   renderer.domElement.addEventListener('dblclick', () => { moved = false; resize(); });
 
   // --- ładowanie etapami: najpierw ściany, podłogi, drzwi i okna, potem wyposażenie ---
   // Meble powstają pokój po pokoju poza sceną i wchodzą do niej razem, gdy karta graficzna ma już gotowe programy i tekstury.
   let furnished = false, dead = false;
-  const waiting = [], values = new Map();
-  const later = f => (...a) => { if (furnished) f(...a); else waiting.push(() => f(...a)); };
+  const waiting = new Map(), values = new Map(); let kinds = 0;
+  // przed umeblowaniem pamiętamy tylko ostatnie polecenie każdego rodzaju (paski LED przysyłają ich kilkanaście na sekundę)
+  const later = f => { const kind = kinds++; return (...a) => { if (furnished) { f(...a); return; } const key = kind + (typeof a[0] === 'string' ? a[0] : ''); waiting.delete(key); waiting.set(key, () => f(...a)); }; };
   cover(); castAgain();
   const breathe = () => new Promise(r => { const c = new MessageChannel(), go = () => { c.port1.close(); r(); }; c.port1.onmessage = go; if (document.hidden) c.port2.postMessage(0); else requestAnimationFrame(() => c.port2.postMessage(0)); });
+  const born = performance.now(), marks = [], mark = name => marks.push([name, Math.round(performance.now() - born)]);      // co ile trwało, do panelu "To urządzenie"
   const ready = (async () => {
-    await breathe(); await breathe();
+    await breathe(); await breathe(); mark('ściany');
     const shell = new Set(root.children), held = [];
     const hold = () => { for (const o of [...root.children]) if (!shell.has(o) && o !== exterior.group && ![...heat.values()].includes(o)) { root.remove(o); held.push(o); } };
     for (const stage of stages) { if (dead) return; stage(); hold(); await breathe(); }
@@ -1239,15 +1246,19 @@ export function createScene(container, opts) {
     function hide() { for (const o of held) root.remove(o); }
     ({ merged, sync: tint } = step.value); nearRoom = null; castAgain();
     const pictures = new Set(); scene.traverse(o => { for (const m of [o.material].flat()) for (const k of ['map', 'emissiveMap']) if (m?.[k]?.image) pictures.add(m[k]); });
-    const wait = renderer.compileAsync(scene, camera); hide();
-    await wait; if (dead) return;
+    mark('meble');
+    renderer.clippingPlanes = plain; const wait = renderer.compileAsync(scene, camera); renderer.clippingPlanes = []; hide();
+    // tekstury wchodzą do karty graficznej, gdy ona sama szykuje programy
     t = performance.now();
-    for (const p of pictures) { renderer.initTexture(p); if (performance.now() - t > 8) { await breathe(); if (dead) return; t = performance.now(); } }
-    show(); furnished = true;
-    for (const f of waiting.splice(0)) f();
+    for (const p of pictures) { renderer.initTexture(p); if (performance.now() - t > 14) { await breathe(); if (dead) return; t = performance.now(); } }
+    mark('obrazy');
+    await wait; if (dead) return;
+    mark('programy');
+    show(); furnished = true; blockers.clear(); nearRoom = null;       // zbliżenie mogło zacząć się jeszcze w pustym domu
+    for (const f of waiting.values()) f(); waiting.clear();
     sink(outside); refreshShadows(); daylight(); render();
     // programy do zbliżenia (z płaszczyznami cięcia) szykujemy w tle, żeby pierwsze dotknięcie pokoju nie czekało
-    if (onZoom && renderer.extensions.has('KHR_parallel_shader_compile')) setTimeout(() => {
+    if (!clip.has && hand.onZoom && renderer.extensions.has('KHR_parallel_shader_compile')) setTimeout(() => {
       if (dead || zoom) return;
       const planes = renderer.clippingPlanes; renderer.clippingPlanes = cuts; renderer.compile(scene, camera); renderer.clippingPlanes = planes;
     }, 600);
@@ -1298,7 +1309,13 @@ export function createScene(container, opts) {
     setPicture: later((id, texture) => { southRoom.setPicture(id, texture); render(); }),
     setOutside,
     /** Zbliżenie na pomieszczenie; null = powrót do całego domu. */
-    zoomTo: later(id => { if (!outside) flyTo(id); }),
+    zoomTo(id) { if (!outside) flyTo(id); },
+    /** Karta zniknęła z ekranu: dom czeka gotowy, bez rysowania i bez jej funkcji. */
+    park() { hand = {}; cancelAnimationFrame(tween); tween = 0; if (zoom) flyTo(null, false); moved = false; observer.disconnect(); renderer.domElement.remove(); },
+    /** Ten sam dom w nowej karcie. */
+    move(place, handlers) { hand = handlers; container = place; place.appendChild(renderer.domElement); observer.observe(place); resize(); },
+    get lost() { return renderer.getContext().isContextLost(); },
+    marks,
     setNight(on) { if (on !== night) { night = on; daylight(); render(); } },
     /** Brama i skrzydła garażu, 0..1. */
     setPlotPart(id, value) { const f = y => y.open(id, value); if (yardSet.get(id)?.value === value) return; f.value = value; yardSet.set(id, f); toYard(f); if (yard?.group.parent) { refreshShadows(); render(); } },

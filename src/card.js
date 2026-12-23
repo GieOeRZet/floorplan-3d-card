@@ -30,6 +30,11 @@ const lampEntity = (c, id) => c.lamps?.[id]?.entity ?? (id.startsWith('sypialnia
 const CHIPS = { halogen_rogi: 'Rogi', halogen_srodki: 'Środki', led_front: 'LED front', sople: 'Sople', taras: 'Taras', kinkiet_sypialnia: 'Kinkiet', kinkiety_wejscie: 'Wejście', podjazd: 'Podjazd', garaz: 'Garaż' };
 const STRIPS = ['pasek_pd', 'pasek_salon', 'pasek_rtv'];      // paski we wnętrzu z podglądem kolorów na żywo
 
+// Dom po wyjściu na inny pulpit czeka 15 minut gotowy: powrót nie buduje go od nowa.
+let parked = null;
+const unpark = key => { const p = parked; if (!p) return null; clearTimeout(p.timer); parked = null; if (p.key === key && !p.scene.lost) return p.scene; p.scene.dispose(); return null; };
+const park = (key, scene) => { unpark(); scene.park(); parked = { key, scene, timer: setTimeout(unpark, 15 * 60000) }; };
+
 class Floorplan3dCard extends HTMLElement {
   setConfig(config) {
     if (config.view && !['inside', 'outside', 'plot'].includes(config.view)) throw new Error('view: inside, outside albo plot');
@@ -51,15 +56,15 @@ class Floorplan3dCard extends HTMLElement {
   set hass(hass) { this._hass = hass; this._sync(); }
 
   connectedCallback() { if (this._config && !this._scene) this._build(); }
-  disconnectedCallback() { this._destroy(); }
+  disconnectedCallback() { this._destroy(true); }
   getCardSize() { return 8; }
   getGridOptions() { return { columns: 'full', rows: 8 }; }
   static getStubConfig() { return {}; }
 
-  _destroy() { this._past = null; this._wall?.dispose(); this._wall = this._people = this._energy = this._timeline = this._device = null; this._shown = {}; this._snowAt = 0; this._farewell = this._heatButton = null; this._zoom = null; clearInterval(this._clock); this._nature = null; this._stopLive(); this._hive?.dispose(); this._hive = this._dock = this._badges = null; this._scene?.dispose(); this._scene = null; this._last = null; this._shownTime = null; }
+  _destroy(keep = false) { this._past = null; this._wall?.dispose(); this._wall = this._people = this._energy = this._timeline = this._device = null; this._shown = {}; this._snowAt = 0; this._farewell = this._heatButton = null; this._zoom = null; clearInterval(this._clock); this._nature = null; this._stopLive(); this._hive?.dispose(); this._hive = this._dock = this._badges = null; if (this._scene) (keep && !this._scene.lost ? park(this._sceneKey, this._scene) : this._scene.dispose()); this._scene = null; this._last = null; this._shownTime = null; }
 
   _build() {
-    const c = this._config, started = performance.now(); let loaded = 0;
+    const c = this._config, started = performance.now(); let loaded = 0, fresh = true;
     const root = this.shadowRoot || this.attachShadow({ mode: 'open' });
     root.innerHTML = `<style>
       :host{display:block;height:100%}
@@ -71,6 +76,7 @@ class Floorplan3dCard extends HTMLElement {
       .bar button.on{background:#e8b04a;border-color:#e8b04a;color:#1d1a12}
       .bar button[hidden],.room[hidden]{display:none}
       .room{align-self:center;margin-left:6px;pointer-events:none;font:600 17px system-ui,sans-serif;color:#e6ebf2;text-shadow:0 1px 4px #000}
+      .load{align-self:center;pointer-events:none;font:500 13px system-ui,sans-serif;color:#b9c4d4;text-shadow:0 1px 4px #000}.load[hidden],.asleep .load{display:none}
       .bar .back{font-size:16px;padding:11px 20px;border-radius:22px}${POPUP_CSS}${PROBLEMS_CSS}${HIVE_CSS}${BADGES_CSS}${WEATHER_CSS}${ALARMS_CSS}${FAREWELL_CSS}${ENERGY_CSS}${WALL_CSS}${DEVICE_CSS}${PEOPLE_CSS}${TIMELINE_CSS}
     </style><ha-card><div class="view"></div><div class="bar"></div></ha-card>`;
     const bar = root.querySelector('.bar');
@@ -123,13 +129,16 @@ class Floorplan3dCard extends HTMLElement {
     const warn = button(''); warn.className = 'warn'; warn.hidden = true;
     this._problems = createProblems(root.querySelector('ha-card'), warn);
     try {
-      this._scene = createScene(root.querySelector('.view'), {
+      const shape = {
         wallHeight: Math.max(DEFAULT_WALL_H, c.wall_height ?? DEFAULT_WALL_H),
         elevation: c.elevation ?? 70,
         azimuth: c.azimuth ?? 0,
         mirror: c.mirror ?? false,
         orientation: c.daylight?.orientation,
         interactive: c.interactive ?? true,
+      }, hand = {
+        // system zabrał kartę graficzną (np. aplikacja długo w tle): budujemy dom od nowa, ale nie w kółko
+        onLost: () => { if ((this._lost = (this._lost || 0) + 1) > 3) return; setTimeout(() => { if (!this._scene?.lost) return; this._destroy(); if (this.isConnected) this._build(); }, 300); },
         onDraw: () => { if (this._alarms.any()) this._alarms.place(id => this._scene?.outline(id)); },
         onZoom: c.room_zoom === false ? undefined : id => this._zoomTo(id),
         // lampa: przełącz światło; drzwi/okno/roleta: okno "więcej informacji" encji
@@ -149,7 +158,12 @@ class Floorplan3dCard extends HTMLElement {
           if (['room', 'lamp', 'outdoor'].includes(kind)) this._hass?.callService('homeassistant', 'toggle', { entity_id: entity });
           else this._moreInfo(entity);
         },
-      });
+      };
+      // wracając z innego pulpitu, bierzemy ten sam, gotowy dom
+      const view = root.querySelector('.view'); this._sceneKey = JSON.stringify([shape, c.pictures, c.pictures_key]);
+      const kept = unpark(this._sceneKey); fresh = !kept;
+      if (kept) kept.move(view, hand);
+      this._scene = kept || createScene(view, { ...shape, ...hand });
     } catch (e) {
       // np. przeglądarka bez WebGL: powiedz dlaczego, zamiast zostawić pusty ekran
       console.error('floorplan-3d-card', e);
@@ -160,11 +174,12 @@ class Floorplan3dCard extends HTMLElement {
       return;
     }
     this._device = createDevice(box, c, { scene: () => this._scene, wall: () => this._wall, loadTime: () => loaded, go: (id, end) => { this._outside = id === 'outside'; if (this._outside || end) this._zoom = null; this._showView(); this._scene.zoomTo(this._outside ? null : id); if (!end) { this._zoom = this._outside ? null : id; this._showView(); } } });
-    this._scene.ready?.then?.(() => { loaded = performance.now() - started; });
+    const wait = bar.appendChild(Object.assign(document.createElement('div'), { className: 'load', textContent: 'Wczytuję wyposażenie…', hidden: !fresh }));
+    this._scene.ready?.then?.(() => { loaded = performance.now() - started; wait.remove(); }, e => { wait.textContent = `Nie wczytano wyposażenia: ${e.message}`; });
     this._clock = setInterval(() => { this._wall.tick(); this._tick(); this._syncNature(); this._syncExtras(); }, 5000);
     this._sync();
     this._showView();
-    this._loadPictures(this._scene);
+    if (fresh) this._loadPictures(this._scene);
   }
 
   // prywatne obrazy: adres pliku JSON { nazwa: "data:image/..." } (z pictures_key: zaszyfrowanego) albo taki obiekt wprost

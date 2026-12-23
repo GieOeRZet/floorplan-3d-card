@@ -35,6 +35,10 @@ Własna karta Home Assistanta `custom:floorplan-3d-card`: dom 1:1 w centymetrach
 - Drobne poziome krawędzie pod śniegiem dają morę.
 - Nowa sekcja lub klucz konfiguracji wymaga wpisu w `SECTIONS` w `src/problems.js`, inaczej karta go odrzuci.
 
+- Czas do użycia jest ważniejszy niż klatki na sekundę. Ok. 100 programów po 90 KB; każda zmiana shadera unieważnia je w pamięci telefonu, więc pierwsze wejście po aktualizacji jest najwolniejsze. Cały dom i zbliżenie muszą używać tych samych programów (`plain` w `scene.js`: płaszczyzny cięcia są zawsze, poza pokojem nic nie tną).
+- Dotknięcie pokoju działa od razu, jeszcze przed meblami (`zoomTo` nie czeka). Po wyjściu na inny pulpit dom czeka 15 min gotowy (`park` w `card.js`).
+- `OrbitControls` po niezgłoszonym puszczeniu palca liczy go dalej i blokuje obrót wnętrza; czyści to `pointerdown` w `scene.js`. Test: `tools/podglad/palec.cjs`.
+
 ## Praca i sprawdzanie
 
 - `npm test`; `npm run build` (dist jest w repo, zawsze budowany bez zmiennych `FLOORPLAN_*`).
@@ -44,6 +48,7 @@ Własna karta Home Assistanta `custom:floorplan-3d-card`: dom 1:1 w centymetrach
   - `dz.cjs <niebo> <światła> <bramy>`: rzut działki
   - `pokoj.cjs <plik> <nazwa> <obrót w px>...`: zbliżenie WC
   - `SHOTS='[[true,175,6,1300,717,80,0]]' roz.cjs <plik> <niebo> <nazwa> <pokój>`: gdzie dociera światło pokoju
+  - `palec.cjs <plik>`, `powr.cjs`: dotyk po zgubionym palcu, powrót z innego pulpitu, utrata karty graficznej
   - `wejscie.cjs <plik>`, `zbliz.cjs <plik>`: czas i koszt wejścia w widok z zewnątrz i w pokój
 - Bez karty graficznej nocne ujęcia trwają 1–2 min; najwyżej dwie przeglądarki naraz. Sprawdzaj godzinę pliku, żeby nie oceniać starego zdjęcia.
 

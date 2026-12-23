@@ -52,7 +52,7 @@ export function createDevice(host, config, { scene, go, wall, loadTime }) {
     run = 0; go(null, true);
     status.textContent = 'Gotowe. Zrób zrzut ekranu. "W ruchu" to klatki na sekundę przy obracaniu palcem: od 45 jest płynnie, poniżej 25 widać zacinanie. "Ostro" to ten sam widok bez zmniejszania ostrości.';
     const i = scene().info();
-    make('p', 'fine', body, `${i.gpu} · ekran ${i.width}×${i.height}, ostrość ${i.ratio} · wczytanie ${(loadTime() / 1000).toFixed(1)} s`);
+    make('p', 'fine', body, `${i.gpu} · ekran ${i.width}×${i.height}, ostrość ${i.ratio} · wczytanie ${(loadTime() / 1000).toFixed(1)} s${scene().marks.map(([n, t]) => ` · ${n} ${(t / 1000).toFixed(1)}`).join('')}`);
     const again = make('button', 'option wide', body, 'Zmierz jeszcze raz'); again.type = 'button'; again.onclick = measure;
   };
   return { open() { if (run) return; menu(); sheet.open('To urządzenie'); }, hide: sheet.hide, get busy() { return !!run; } };
