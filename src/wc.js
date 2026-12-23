@@ -87,7 +87,9 @@ export function furnishWc({ root, mat: shared, wallHeight, ambient, surfaces = [
     const { rect: [x0, y0, x1, y1], bottom, top } = WC.vanity, cx = (x0 + x1) / 2;
     const bowl = [x0 + 5, y0 + 4.5, x1 - 5, y1 - 10];
     const front = mat(0x343338, { roughness: 0.3 });
-    hollow([x0 + 1, y0 + 1, x1 - 1, y1], bowl, bottom, top - 4, front);
+    // otwór szafki o centymetr szerszy od misy: jej ścianki nie leżą w tej samej płaszczyźnie i nie przebijają przez ceramikę
+    hollow([x0 + 1, y0 + 1, x1 - 1, y1], [bowl[0] - 1, bowl[1] - 1, bowl[2] + 1, bowl[3] + 1], bottom, top - 4, front);
+    box([x0 + 2, y0 + 2, x1 - 2, y1 - 1], bottom + 0.2, bottom + 1.6, front);        // dno: bez niego światło przelatywało przez szafkę na podłogę
     hollow([x0, y0, x1, y1], bowl, top - 4, top, ceramic);
     const inside = new THREE.BoxGeometry(bowl[2] - bowl[0], 11, bowl[3] - bowl[1]);
     add(inside, mat(0xf3f1ec, { roughness: 0.25, side: THREE.BackSide }), (bowl[0] + bowl[2]) / 2, top - 5.6, (bowl[1] + bowl[3]) / 2).castShadow = false;

@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PLOT, PORCH, SIZE, TERRACE_ROWS } from '../src/plan.js';
+import { readFileSync } from 'node:fs';
+import { dropUnknown } from '../src/problems.js';
 import { plotAt } from '../src/plot-touch.js';
 import { gateOpen } from '../src/states.js';
 
@@ -15,7 +17,7 @@ test('działka: wymiary ze szkicu', () => {
   assert.equal(gate.y[1] - gate.y[0], 500); assert.equal(wicket[1] - wicket[0], 100);
   assert.ok(wicket[0] > gate.y[1] && gate.y[0] - 500 - gate.tail > y0);     // furtka niżej niż brama; otwarta brama mieści się przy płocie
   assert.equal(bark[0] - x0, 200); assert.equal(bark[2], x1);
-  assert.equal(lamps.length, 5);
+  assert.equal(lamps.length, 5); assert.equal(thujas.h, 170); assert.ok(thujas.x[0] > bark[0] && thujas.x[1] < base[0] && thujas.y + thujas.r < y1);
   for (const [x, y] of lamps) assert.ok(x > bark[0] && x < base[0] && y > bark[1] && y < thujas.y - thujas.r);
   for (const [a, b, c, d] of curbs) assert.equal(Math.min(c - a, d - b), 6);
   assert.equal(curbs[2][2] - curbs[2][0], 574); assert.ok(SIZE.d < curbs[2][1]);
@@ -34,4 +36,10 @@ test('dotyk na działce: brama, furtka, garaż, najbliższa lampa', () => {
 test('brama: pozycja, ruch i brak odczytu', () => {
   const s = (state, current_position) => ({ state, attributes: { current_position } });
   assert.deepEqual([s('open', 40), s('closed', 0), s('opening'), s('closing'), s('open'), s('closed'), s('unavailable'), undefined].map(gateOpen), [0.4, 0, 1, 1, 1, 0, 0, 0]);
+});
+
+test('rzut działki z góry jest tylko na życzenie, a wpisy bram zostają', () => {
+  const { config, unknown } = dropUnknown({ plot: { overview: true, gate: { entity: 'cover.brama' } } });
+  assert.equal(config.plot.overview, true); assert.deepEqual(config.plot.gate, { entity: 'cover.brama' }); assert.deepEqual(unknown, []);
+  assert.match(readFileSync(new URL('../src/card.js', import.meta.url), 'utf8'), /_plotButton\.hidden = .*!this\._overview/);
 });

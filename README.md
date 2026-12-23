@@ -126,9 +126,10 @@ outdoor:               # oświetlenie podbitki (widok z zewnątrz)
     live: sensor.wlvp_led_front        # integracja WLED Live View Proxy: prawdziwe kolory każdej diody
   sople: { entity: switch.sople, season: input_boolean.swieta }   # season: czy w ogóle są, entity: czy świecą
   taras: { entity: light.taras }         # kinkiety przy oknie tarasu; tak samo kinkiet_sypialnia i kinkiety_wejscie
-  podjazd: { entity: light.podjazd }     # lampy przy podjeździe i światło w garażu: tylko na rzucie działki
+  podjazd: { entity: light.podjazd }     # lampy przy podjeździe i światło w garażu: widok z zewnątrz i rzut działki
   garaz: { entity: light.garaz }
-plot:                  # rzut całej działki z góry (przycisk "Pokaż działkę"); bez tej sekcji przycisku nie ma
+plot:                  # garaż, ogrodzenie, bramy i ogród w widoku z zewnątrz; bez tej sekcji jest sam dom
+  overview: true       # dodatkowo rzut całej działki z góry (przycisk "Pokaż działkę"); domyślnie wyłączony
   gate: { entity: cover.brama }          # brama przesuwna: pozycja albo stan otwarte / zamknięte
   wicket: { entity: script.furtka }      # furtka: bez czujnika, zawsze zamknięta
   garage_left: { entity: cover.garaz_lewy }     # lewa i prawa, patrząc od podjazdu
@@ -169,7 +170,7 @@ Lampa z cieniami świeci tylko we własnym pokoju. Za uchylone drzwi wychodzi mi
 
 Karta najpierw pokazuje ściany, podłogi, drzwi i okna, a wyposażenie dokłada chwilę później. Nieruchome bryły są połączone (`src/batch.js`), cienie liczą się tylko po zmianie, a przy obracaniu na wolniejszym urządzeniu obraz ma chwilowo mniej pikseli.
 
-Działka: nieruchomy rzut prosto z góry (`src/plot.js`, wymiary w `PLOT` w `src/plan.js`); można go przybliżyć i przesuwać, nie można obracać. Dotknięcie lampy przełącza lampy podjazdu. Dotknięcie bramy, furtki albo dachu garażu niczym nie rusza: otwiera grupę menu z tą bramą (gdy ma `hold: true`), a bez niej okno encji. Brama w ruchu bez podanej pozycji jest narysowana jako otwarta.
+Działka (`src/plot.js`, wymiary w `PLOT` w `src/plan.js`) buduje się dopiero po wejściu w widok z zewnątrz. Z `overview: true` jest też jej nieruchomy rzut prosto z góry: można go przybliżyć i przesuwać, nie można obracać. Dotknięcie lampy przełącza lampy podjazdu. Dotknięcie bramy, furtki albo dachu garażu niczym nie rusza: otwiera grupę menu z tą bramą (gdy ma `hold: true`), a bez niej okno encji. Brama w ruchu bez podanej pozycji jest narysowana jako otwarta. W widoku z zewnątrz działka obraca się razem z domem i tak samo reaguje na dotyk; dwa palce ją przesuwają.
 
 ## To urządzenie
 
@@ -185,7 +186,7 @@ Zero to podłoga w domu: ściany i podbitka na zewnątrz 260 cm, grunt 28 cm ni�
 Salon: opis na rzucie 422 cm, rysunek (i suma 1316) daje 407 cm - przyjęto rysunek.
 Z zewnątrz (`src/exterior.js`): dach kopertowy 30° (przekrój A-A), okap 60 cm, spód podbitki 233 cm nad podłogą;
 komin antracytowy. Pominięto okna dachowe, rynny, donice i zieleń.
-Działka: przyjęte są odległość furtki od rogu ogrodzenia (220 cm), ogon bramy (180 cm), liczba i wielkość tuj oraz wysokości garażu, ogrodzenia i tuj.
+Działka: przyjęte są odległość furtki od rogu ogrodzenia (220 cm), ogon bramy (180 cm), liczba tuj oraz wysokości garażu i ogrodzenia.
 
 ## Praca nad kodem
 `npm install && npm test && npm run build` - dane domu są w `src/plan.js`.

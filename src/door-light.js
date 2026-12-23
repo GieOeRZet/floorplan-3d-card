@@ -26,17 +26,24 @@ export const decayOf = (x, y) => {
   const [W, D] = [SIZE.w / 2, SIZE.d / 2];
   patch('lights_pars_begin', 'struct PointLight {', `const vec4 LIT_ROOM[${LIT.length}] = vec4[${LIT.length}](${LIT.map(r => `vec4(${r.map(g)})`).join(', ')});
     // 1 = punkt w pokoju lampy, na jej skrzydle drzwi albo na dworze (za oknem); 0 = za ścianą lub progiem
-    float litRoom( const in float code, const in vec3 view, const in vec3 normal ) {
+    float litRoom( const in float code, const in vec3 view, const in vec3 normal, const in vec3 lamp ) {
       vec4 r = LIT_ROOM[ int( code ) - 1 ];
-      vec2 p = ( view * mat3( viewMatrix ) + cameraPosition ).xz + vec2( ${g(W)}, ${g(D)} );
-      if ( p.x < 2.0 || p.y < 2.0 || p.x > ${g(SIZE.w - 2)} || p.y > 893.0 ) return 1.0;
+      const vec2 middle = vec2( ${g(W)}, ${g(D)} );
+      vec3 at = view * mat3( viewMatrix ) + cameraPosition;
+      vec2 p = at.xz + middle;
+      if ( at.y < -0.5 ) {                                    // podłoga zatrzymuje światło: pod dom i pod murem nic nie wychodzi
+        vec3 from = lamp * mat3( viewMatrix ) + cameraPosition;
+        vec2 through = abs( mix( from.xz, at.xz, from.y / ( from.y - at.y ) ) );
+        if ( through.x < middle.x && through.y < middle.y ) return 0.0;
+      }
+      if ( p.x < 2.0 || p.y < 2.0 || p.x > ${g(SIZE.w - 2)} || p.y > 893.0 ) return int( code ) == ${1 + ROOMS.findIndex(r => r.id === 'pokoj_pn')} ? 0.0 : 1.0;      // wąski stożek spod abażuru dawał na parapecie i trawie same smugi
       vec2 off = max( max( r.xy - p, p - r.zw ), 0.0 ), n = abs( ( normal * mat3( viewMatrix ) ).xz );
       return off.x + off.y <= 0.0 || ( off.y <= 0.0 && off.x < 24.0 && n.x > 0.8 ) || ( off.x <= 0.0 && off.y < 24.0 && n.y > 0.8 ) ? 1.0 : 0.0;
     }
     struct PointLight {`);
   patch('lights_pars_begin', 'lightDistance, pointLight.distance, pointLight.decay )', 'lightDistance, pointLight.distance, fract( pointLight.decay ) )');
   patch('lights_fragment_begin', 'getPointLightInfo( pointLight, geometryPosition, directLight );', `getPointLightInfo( pointLight, geometryPosition, directLight );
-		if ( pointLight.decay >= 1.0 ) directLight.color *= litRoom( pointLight.decay, geometryPosition, geometryNormal );`);
+		if ( pointLight.decay >= 1.0 ) directLight.color *= litRoom( pointLight.decay, geometryPosition, geometryNormal, pointLight.position );`);
 }
 
 const HALL = [218, 365.5, 1000, 578], ENTRY = [608.5, 551, 805, 894];
@@ -81,7 +88,7 @@ export function createDoorLight(root) {
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
           uniform mat4 uGapInv; uniform bool uGapOn; uniform vec4 uGapAt[${N}], uGapZone[${N}]; uniform vec3 uGapColor[${N}]; varying vec3 vGapP;`)
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-          if (uGapOn) {
+          if (uGapOn && vGapP.y > -0.5) {                 // spodu podłogi i cokołu poświata nie dotyczy
             vec3 gapN = mat3(uGapInv) * inverseTransformDirection(normal, viewMatrix), gap = vec3(0.0);
             for (int i = 0; i < ${N}; i++) {
               vec4 z = uGapZone[i];

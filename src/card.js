@@ -37,13 +37,14 @@ class Floorplan3dCard extends HTMLElement {
     // literówka albo konfiguracja nowsza niż karta w pamięci przeglądarki: pomiń wpis i pokaż go w panelu
     const checked = dropUnknown(config);
     this._config = checked.config; this._unknown = checked.unknown; this._used = usedEntities(checked.config);
-    this._view = config.view || 'inside';
+    this._view = config.view === 'plot' && !this._overview ? 'outside' : config.view || 'inside';
     this._zoom = null;
     this._destroy();
     if (this.isConnected) this._build();
   }
 
-  // działka też jest widokiem z zewnątrz
+  // rzut całej działki z góry tylko na życzenie; działka też jest widokiem z zewnątrz
+  get _overview() { return this._config.plot?.overview === true; }
   get _outside() { return this._view !== 'inside'; }
   set _outside(on) { this._view = on ? 'outside' : 'inside'; }
 
@@ -229,7 +230,7 @@ class Floorplan3dCard extends HTMLElement {
 
   _showView() {
     const plot = this._view === 'plot';
-    this._scene.setOutside(this._outside, plot);
+    this._scene.setOutside(this._outside, plot, !!this._config.plot);
     this._backButton.hidden = this._roomTitle.hidden = !this._zoom;
     this._roomTitle.textContent = this._zoom ? this._config.rooms?.[this._zoom]?.name || ROOMS.find(r => r.id === this._zoom).name : '';
     if (this._heatButton) { this._heatButton.hidden = !!this._zoom || this._outside; this._heatButton.classList.toggle('on', !!this._heat); }
@@ -237,9 +238,9 @@ class Floorplan3dCard extends HTMLElement {
     if (this._dayButton) this._dayButton.hidden = !!this._zoom;
     this._viewButton.hidden = !!this._zoom || this._config.view_switch === false;
     this._viewButton.textContent = this._outside ? 'Pokaż wnętrze' : 'Pokaż z zewnątrz';
-    this._plotButton.hidden = this._viewButton.hidden || plot || !this._config.plot;
+    this._plotButton.hidden = this._viewButton.hidden || plot || !this._overview;
     this._outButton.hidden = this._viewButton.hidden || !plot;
-    for (const [id, b] of this._chips) b.hidden = !this._outside || (id === 'sople' && !this._season) || (!plot && (id === 'podjazd' || id === 'garaz'));
+    for (const [id, b] of this._chips) b.hidden = !this._outside || (id === 'sople' && !this._season) || (!this._config.plot && (id === 'podjazd' || id === 'garaz'));
     this._syncLive();
   }
 

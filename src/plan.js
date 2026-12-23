@@ -491,6 +491,6 @@ export const PLOT = (() => {
     curbs: [[P1, F, P1 + K, gy + K], [P1 + K, gy, gx, gy + K], [left, F - K, side, F], [bed, base[3] - K, gx, base[3]], [bed, base[3], bed + K, front]],
     fence: { step: 250, h: 150, base: 25, gap: [gate[0], hinge] }, wicket, gate: { y: gate, x: left + 9, tail: 180, h: 150 },
     lamps: Array.from({ length: 5 }, (_, i) => [bed + (gx - bed) * (i + 0.5) / 5, base[3] + 32]), lampH: 50,
-    thujas: { n: 26, x: [bed + 50, gx - 40], y: front - 62, r: 33, h: 150 },
+    thujas: { n: 26, x: [bed + 16, gx - 8], y: front - 62, r: 36, h: 170 }      // zwarty żywopłot,
   };
 })();

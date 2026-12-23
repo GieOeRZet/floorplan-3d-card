@@ -710,7 +710,13 @@ export function createScene(container, opts) {
     for (const x of [-w, w]) for (const z of [-d, d]) for (const y of [-47, ROOF.fascia]) outsideBounds.push(new V(x, y, z));
     for (const x of [-190, 190]) outsideBounds.push(new V(x, 627, 0));
   }
-  let outside = false, plot = false, night = false;       // plot: nieruchomy rzut działki (jest zarazem widokiem z zewnątrz)
+  const yardBounds = [];                       // całe ogrodzenie
+  {
+    const [x0, y0, x1, y1] = PLOT.rect;
+    for (const x of [x0, x1]) for (const y of [y0, y1]) for (const z of [GROUND_Z, GROUND_Z + PLOT.fence.h]) yardBounds.push(new V(x - SIZE.w / 2, z, y - SIZE.d / 2));
+    if (mirror) for (const p of yardBounds) p.x *= -1;
+  }
+  let outside = false, plot = false, fenced = false, night = false;       // plot: nieruchomy rzut działki (jest zarazem widokiem z zewnątrz); fenced: w widoku z zewnątrz stoją garaż i ogrodzenie
   const target = new V(0, 0, -50);
   let dist = 3000;
   const place = (el, az) => {
@@ -749,7 +755,7 @@ export function createScene(container, opts) {
   const fit = () => {
     if (plot) return fitPlot();
     if (zoom) return fitRoom(controls.getAzimuthalAngle() * THREE.MathUtils.RAD2DEG);
-    const el = outside ? 9 : elevation, az = outside ? 24 : azimuth, box = outside ? outsideBounds : bounds;
+    const el = fenced ? 24 : outside ? 9 : elevation, az = fenced ? (mirror ? 26 : -26) : outside ? 24 : azimuth, box = fenced ? [...outsideBounds, ...yardBounds] : outside ? outsideBounds : bounds;
     target.set(0, 0, -50);
     for (let i = 0; i < 8; i++) {
       place(el, az);
@@ -979,12 +985,19 @@ export function createScene(container, opts) {
       const to = root.localToWorld(new V(keep(t.x, x0, x1, half * camera.aspect), t.y, keep(t.z, y0, y1 + 2 * plotShift, half))).sub(controls.target);
       controls.target.add(to); camera.position.add(to); camera.updateMatrixWorld();
     }
+    else if (fenced) {                        // środek obrotu zostaje na działce, a kamera nad ziemią (z bliska nadal można zajrzeć pod podbitkę)
+      const [x0, y0, x1, y1] = PLOT.rect, t = root.worldToLocal(controls.target.clone()), low = root.localToWorld(new V(0, GROUND_Z + 45, 0)).y;
+      const to = root.localToWorld(new V(Math.min(x1, Math.max(x0, t.x)), Math.min(400, Math.max(GROUND_Z + 60, t.y)), Math.min(y1, Math.max(y0, t.z)))).sub(controls.target);
+      if (to.lengthSq() > 0.01) { controls.target.add(to); camera.position.add(to); camera.updateMatrixWorld(); }
+      controls.maxPolarAngle = Math.PI / 2 + Math.asin(Math.min(0.15, Math.max(0, (controls.target.y - low) / controls.getDistance())));
+      if (controls.getPolarAngle() > controls.maxPolarAngle + 0.002) controls.update();
+    }
     turn();
   });
   controls.addEventListener('start', () => { grip = true; });
   controls.addEventListener('end', () => { grip = false; if (renderer.getPixelRatio() !== SHARP || soft) { clearTimeout(settle); settle = setTimeout(sharpen, 180); } });
   const limits = () => {
-    Object.assign(controls, { enableRotate: !plot, enablePan: plot, minPolarAngle: plot ? 0 : 0.02 });
+    Object.assign(controls, { enableRotate: !plot, enablePan: plot || fenced, screenSpacePanning: !fenced, minPolarAngle: plot ? 0 : 0.02 });
     controls.touches.ONE = plot ? THREE.TOUCH.PAN : THREE.TOUCH.ROTATE; controls.mouseButtons.LEFT = plot ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE;
     if (plot) { Object.assign(controls, { minDistance: dist * 0.18, maxDistance: dist }); return; }      // szczypnięcie przybliża, przesuwać można tylko po działce
     controls.maxPolarAngle = outside ? THREE.MathUtils.degToRad(99) : zoom ? THREE.MathUtils.degToRad(84) : Math.PI / 2.6;   // z zewnątrz można zajrzeć pod podbitkę
@@ -1077,13 +1090,27 @@ export function createScene(container, opts) {
     fill.intensity = dark ? 0.1 : 0.75;
   };
   // --- działka: powstaje przy pierwszym wejściu; tego, co całe leży pod dachem, wtedy nie rysujemy (cienie zostają) ---
+  const wipe = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(9, 3)), hollow);
   let yard = null, yardSun = null; const yardSet = new Map(), under = new Map();
   const toYard = f => { if (yard) f(yard); };
+  // teren z garażem i ogrodzeniem oraz kadr cienia: krótki dla samego domu, szeroki dla działki
+  const setYard = on => {
+    if (on === !!yard?.group.parent) return;
+    if (!yard) {
+      yard = createPlot(wash); daymap?.cover(yard.group); yard.group.traverse(o => { if (o.castShadow) o.layers.enable(LAYER.CAST); });
+      wipe.frustumCulled = false; wipe.renderOrder = 10; wipe.onBeforeRender = () => { if (scene.overrideMaterial) return; renderer.state.buffers.depth.setMask(true); renderer.clearDepth(); }; yard.group.add(wipe);
+      for (const f of yardSet.values()) f(yard);
+    }
+    if (on) root.add(yard.group); else root.remove(yard.group);
+    const c = sun.shadow.camera;
+    if (on) { yardSun ??= { left: c.left, right: c.right, top: c.top, bottom: c.bottom, near: c.near, far: c.far }; Object.assign(c, { left: -2150, right: 2150, top: 2150, bottom: -2150, near: -1200, far: 4600 }); }
+    else Object.assign(c, yardSun);
+    c.updateProjectionMatrix();
+  };
   const setPlot = on => {
+    if (yard) { yard.flat(on); wipe.visible = on; }
     if (on === plot) return;
     plot = on;
-    if (on && !yard) { yard = createPlot(wash); const wipe = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(9, 3)), hollow); wipe.frustumCulled = false; wipe.renderOrder = 10; wipe.onBeforeRender = () => { if (scene.overrideMaterial) return; renderer.state.buffers.depth.setMask(true); renderer.clearDepth(); }; yard.group.add(wipe); daymap?.cover(yard.group); yard.group.traverse(o => { if (o.castShadow) o.layers.enable(LAYER.CAST); }); for (const f of yardSet.values()) f(yard); }
-    if (on) root.add(yard.group); else root.remove(yard.group);
     if (on) {
       const { over: o } = ROOF, own = new Set(); for (const g of [yard.group, exterior.group]) g.traverse(m => own.add(m));
       scene.updateMatrixWorld(); const toRoot = root.matrixWorld.clone().invert(), b = new THREE.Box3();
@@ -1096,21 +1123,31 @@ export function createScene(container, opts) {
     } else { for (const [m, mask] of under) m.layers.mask = mask; under.clear(); }
     // pionowe ścianki mebli widziane idealnie z góry potrafią przebić przez dach: rysujemy go na końcu, na czystej głębi
     exterior.group.traverse(m => { if (m.isMesh) m.renderOrder = on ? 11 : 0; });
-    // krótszy kadr cienia dla domu, szeroki dla działki
-    const c = sun.shadow.camera;
-    if (on) { yardSun ??= { left: c.left, right: c.right, top: c.top, bottom: c.bottom, near: c.near, far: c.far }; Object.assign(c, { left: -2150, right: 2150, top: 2150, bottom: -2150, near: -1200, far: 4600 }); }
-    else Object.assign(c, yardSun);
-    c.updateProjectionMatrix();
     Object.assign(camera, on ? { fov: 6, near: 2000, far: 60000 } : { fov: 24, near: 100, far: 20000 }); camera.updateProjectionMatrix();
     exterior.scaleGlow(on ? Math.tan(THREE.MathUtils.degToRad(12)) / Math.tan(THREE.MathUtils.degToRad(3)) : 1);
   };
-  const setOutside = (on, whole = false) => {
-    if (on === outside && whole === plot) return;
+  // z zewnątrz: boki mebli ustawione krawędzią do kamery przebijały cienką kreską przez elewację; odsuwamy je w głąb o jeden piksel ich nachylenia
+  let inner = null;
+  const sink = on => {
+    if (!furnished) return;
+    if (!inner) {
+      inner = new Set(); const outer = new Set(), own = new Set(), b = new THREE.Box3(), inv = root.matrixWorld.clone().invert(); for (const g of [exterior.group, yard?.group]) g?.traverse(m => own.add(m));
+      root.traverse(m => {
+        if (!m.isMesh || own.has(m) || !(m.layers.mask & (1 << LAYER.MAIN | 1 << LAYER.BATCH))) return;
+        const { min, max } = b.setFromObject(m).applyMatrix4(inv), inside = !b.isEmpty() && min.x > 1 && min.z > 1 && max.x < SIZE.w - 1 && max.z < SIZE.d - 1;
+        for (const q of [m.material].flat()) (inside ? inner : outer).add(q);
+      });
+      for (const q of outer) inner.delete(q);
+    }
+    for (const q of inner) Object.assign(q, { polygonOffset: true, polygonOffsetFactor: on ? 1 : 1e-6, polygonOffsetUnits: 0 });      // stale włączone, zmienia się tylko liczba (we wnętrzu tak mała, że bez znaczenia): przełączanie kazałoby sterownikowi od nowa przygotować wszystkie materiały
+  };
+  const setOutside = (on, whole = false, grounds = whole) => {
+    if (on === outside && whole === plot && (on && grounds) === !!yard?.group.parent) return;
     if (zoom) flyTo(null, false);
     outside = on;
     if (on) root.add(exterior.group); else root.remove(exterior.group);
-    setPlot(on && whole);
-    showLabels();
+    fenced = on && grounds && !whole; setYard(on && grounds); setPlot(on && whole);
+    sink(on); showLabels();
     wash.uniforms.uOutside.value = on ? 1 : 0;
     refreshShadows();
     daylight();
@@ -1145,6 +1182,12 @@ export function createScene(container, opts) {
       return;
     }
     const hit = firstHit(root.children);
+    if (fenced && hit) {                      // garaż, brama, furtka i lampy; od ziemi liczy się tylko to, co jest pod palcem
+      let o = hit.object; while (o && o !== yard.group) o = o.parent;
+      const p = root.worldToLocal(hit.point.clone()), id = o && plotAt(p.x, p.z, p.y > GROUND_Z + 1 ? 30 : 12 * 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * hit.distance / r.height);
+      if (id) onTap?.(...(id === 'podjazd' ? ['outdoor', id] : ['plot', id]));
+      if (o) return;
+    }
     // widok całego domu: dotknięcie przybliża pomieszczenie, przytrzymanie działa tak jak dotknięcie w zbliżeniu
     if (hit && onZoom && !outside && !zoom && e.timeStamp - since < 500) {
       const p = hit.point.clone();
@@ -1201,7 +1244,7 @@ export function createScene(container, opts) {
     for (const p of pictures) { renderer.initTexture(p); if (performance.now() - t > 8) { await breathe(); if (dead) return; t = performance.now(); } }
     show(); furnished = true;
     for (const f of waiting.splice(0)) f();
-    refreshShadows(); daylight(); render();
+    sink(outside); refreshShadows(); daylight(); render();
     // programy do zbliżenia (z płaszczyznami cięcia) szykujemy w tle, żeby pierwsze dotknięcie pokoju nie czekało
     if (onZoom && renderer.extensions.has('KHR_parallel_shader_compile')) setTimeout(() => {
       if (dead || zoom) return;
@@ -1257,9 +1300,9 @@ export function createScene(container, opts) {
     zoomTo: later(id => { if (!outside) flyTo(id); }),
     setNight(on) { if (on !== night) { night = on; daylight(); render(); } },
     /** Brama i skrzydła garażu, 0..1. */
-    setPlotPart(id, value) { const f = y => y.open(id, value); if (yardSet.get(id)?.value === value) return; f.value = value; yardSet.set(id, f); toYard(f); if (plot) { refreshShadows(); render(); } },
+    setPlotPart(id, value) { const f = y => y.open(id, value); if (yardSet.get(id)?.value === value) return; f.value = value; yardSet.set(id, f); toYard(f); if (yard?.group.parent) { refreshShadows(); render(); } },
     setOutdoor(id, on, rgb, brightness) {
-      if (id === 'podjazd' || id === 'garaz') { const f = y => y.light(id, on, rgb, brightness); yardSet.set('light:' + id, f); toYard(f); if (plot) render(); return; }
+      if (id === 'podjazd' || id === 'garaz') { const f = y => y.light(id, on, rgb, brightness); yardSet.set('light:' + id, f); toYard(f); if (yard?.group.parent) render(); return; }
        (SCONCES.some(s => s.id === id) ? sconces : exterior).set(id, on, rgb, brightness); render(); },
     // rzeczywiste kolory kolejnych diod paska: 'led_front' (podbitka), 'pasek_pd', 'pasek_salon', 'pasek_rtv'
     setLeds: later((id, colors) => {

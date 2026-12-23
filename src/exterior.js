@@ -43,6 +43,9 @@ export function createWash(root) {
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
           bool inRecess = vPlan.x > ${(RECESS.x0 - 1).toFixed(1)} && vPlan.x < ${(RECESS.x1 + 1).toFixed(1)} && vPlan.z > ${(RECESS.y - 20).toFixed(1)};
           bool outer = vPlan.x < 20.0 || vPlan.x > ${(W - 20).toFixed(1)} || vPlan.z < 20.0 || vPlan.z > ${(D - 20).toFixed(1)} || inRecess;
+          #ifdef YARD
+          outer = outer && vPlan.x > -400.0 && vPlan.x < ${(W + 400).toFixed(1)} && vPlan.z > -400.0 && vPlan.z < ${(D + 400).toFixed(1)};       // dalej światło podbitki nie sięga
+          #endif
           if (uOutside > 0.5 && outer && vPlan.y < ${ZS.toFixed(1)}) {
             vec3 n = normalize(vPlanN), sum = vec3(0.0);
             for (int i = 0; i < ${N}; i++) {
@@ -50,7 +53,9 @@ export function createWash(root) {
               sum += uLampCol[i] * smoothstep(0.70, 0.97, l.y) * max(dot(n, l), 0.0) / (d + 25.0);
             }
             sum *= n.y > 0.5 ? 0.4 : 1.0;          // posadzka tarasu i ganku
+            #ifndef YARD
             sum += vec3(0.62, 0.8, 1.0) * uIcicles * smoothstep(${(ZS - 173).toFixed(1)}, ${(ZS - 8).toFixed(1)}, vPlan.y) * (1.0 - abs(n.y));
+            #endif
             totalEmissiveRadiance += diffuseColor.rgb * sum;
           }
           // kinkiety: świeci tylko mleczny klosz - licem do przodu i w dół, brzegami słabiej na boki; tył i górę zasłania korpus
