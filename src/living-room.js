@@ -9,6 +9,7 @@ import { createGlow, blurLeds } from './glow.js';
 import { drawScreen } from './tv.js';
 import { furnishKitchen, KITCHEN_LAMPS } from './kitchen.js';
 import { furnishDiningRoom, DINING_LAMPS } from './dining-room.js';
+import { furnishHallway } from './hallway.js';
 
 const mean = colors => {                               // średni kolor paska jako lampa: barwa i siła 0..1
   const m = [0, 1, 2].map(k => colors.reduce((s, c) => s + c[k], 0) / colors.length), top = Math.max(...m);
@@ -360,7 +361,7 @@ export function furnishLivingRoom({ root, mat: shared, wallHeight, ambient, floo
   }
 
   const dining = furnishDiningRoom({ root, kit, season, everyday, plant: R.plant, wallHeight });
-  const kitchen = furnishKitchen({ root, kit, season, wallHeight });
+  const kitchen = furnishKitchen({ root, kit, season, wallHeight }), hall = furnishHallway({ root, kit, wallHeight });
 
   // --- światła ---
   // paski i lampki oświetlają też meble, podłogę i ściany wokół siebie
@@ -371,7 +372,7 @@ export function furnishLivingRoom({ root, mat: shared, wallHeight, ambient, floo
     domki: [C.y1 - 36, C.y0 + 18].map(y => ({ at: [X0 + 38, y, C.h + 9], reach: 22 })),
   };
   const soft = createSoftLights(root, Object.values(sources).flat(), X0 - 1);
-  for (const m of new Set([...materials(), ...floors])) { soft.patch(m); dining.patch(m); kitchen.patch(m); }
+  for (const m of new Set([...materials(), ...floors])) { soft.patch(m); dining.patch(m); kitchen.patch(m); hall.patch(m); }
   function shine(id, colors) {                         // kolory punktów danego źródła; false = zgaszone
     const ids = Object.keys(sources), first = ids.slice(0, ids.indexOf(id)).reduce((s, k) => s + sources[k].length, 0);
     soft.set(first, sources[id].map((_, i) => colors ? colors[i] : [0, 0, 0]));
@@ -402,6 +403,7 @@ export function furnishLivingRoom({ root, mat: shared, wallHeight, ambient, floo
       opal.emissive.setRGB(...rgb.map(v => v / 255), THREE.SRGBColorSpace); opal.emissiveIntensity = on ? 0.4 + 0.6 * brightness : 0;
       expose();
     },
+    setHall: hall.setCeiling,
     setLamp(id, on, rgb, brightness = 1) {
       if (DINING_LAMPS.includes(id)) { dining.setLamp(id, on, rgb, brightness); expose(); }
       else if (KITCHEN_LAMPS.includes(id)) { kitchen.setLamp(id, on, rgb, brightness); expose(); }

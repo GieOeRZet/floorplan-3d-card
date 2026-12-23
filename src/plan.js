@@ -458,7 +458,7 @@ export const SCONCES = [
 // podjazd i garaz widać tylko na rzucie działki
 export const OUTDOOR = ['halogen_rogi', 'halogen_srodki', 'led_front', 'sople', 'taras', 'kinkiet_sypialnia', 'kinkiety_wejscie', 'podjazd', 'garaz'];
 // Pomieszczenia z narysowaną lampą sufitową; w pozostałych światło włącza dotknięcie podłogi
-export const LAMP_ROOMS = ['wc', 'garderoba', 'salon', 'jadalnia', 'kuchnia', 'sypialnia', 'pokoj_pn', 'pokoj_pd', 'lazienka', 'wiatrolap', 'spizarnia', 'kotlownia'];
+export const LAMP_ROOMS = ['wc', 'garderoba', 'salon', 'jadalnia', 'kuchnia', 'sypialnia', 'pokoj_pn', 'pokoj_pd', 'lazienka', 'wiatrolap', 'spizarnia', 'kotlownia', 'przedpokoj'];
 
 // Przedpokój: ściany w kolorze kawałka przy drzwiach WC
 const HALL_GREY = 0x98a3b0;
@@ -471,6 +471,14 @@ export const HALLWAY = {
     { n: 'n', at: 552, span: [806, 877], color: HALL_GREY, open: [814, 877] },
     { n: 'e', at: 227, span: [392, 552], color: HALL_GREY, open: [402, 492] },
   ],
+  // wyposażenie wymierzone ze zdjęcia (z odległości lamp i drzwi), ok. +-10 cm
+  spots: { y: 472, xs: [466, 696, 926], power: 0.58 },          // trzy halogeny w szklanych kwadratach z niebieską obwódką
+  frame: { x: 526, z: 175, r: 32, hook: 236 },                  // okrągła rama ze zdjęciami na pasku
+  intercom: { x: [658, 678], z: [136, 148] }, ventilation: { x: [634, 648.5], z: [138, 148] },
+  switches: [[665, 673]], doubleSwitch: { y: [502, 518], z: [109, 117] }, sockets: [{ n: 'n', x: 643, z: 18 }, { n: 's', x: 484, z: 23 }],
+  sensors: [{ wall: 'w', y: 494, z: 213 }, { wall: 'n', x: 704, z: 220 }],
+  shelf: { corner: [227.6, 551.4], r: 26, levels: [4, 38, 69, 99] },
+  treadmill: { x: [493, 561], y: [509, 543], h: 154 },
 };
 
 // --- działka: nieruchomy rzut z góry ---

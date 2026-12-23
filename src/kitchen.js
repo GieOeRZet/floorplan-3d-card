@@ -204,7 +204,7 @@ export function furnishKitchen({ root, kit, season, wallHeight }) {
   const lights = createDownLights(root, [{ at: [P.x, P.y, P.z - 0.5], inner: 0.72, outer: 0.05 }, ...K.spots.xs.map(x => ({ at: [x, K.spots.y, wallHeight - 12], inner: 0.93, outer: 0.5 }))], [
     [X0, W.end, X0 + over, Y1, TOP - 0.5], [X1 - over, E.tower[1], X1, Y1, TOP - 0.5], [X0, Y1 - over, X1, Y1, TOP - 0.5],
     [X0, W.end, X0 + U.depth, Y1, U.z0 + 0.5], [X1 - U.depth, E.tower[1], X1, Y1, U.z0 + 0.5],
-  ], [X0, 552]);
+  ], `if (vHome.x < ${X0.toFixed(2)}) open = 1.0 - smoothstep(540.00, 552.00, mix(lamp.z, vHome.z, (${X0.toFixed(2)} - lamp.x) / (vHome.x - lamp.x)));`);
 
   // połysk lakieru: w pionowych frontach odbija się podłoga, jasny sufit, okno pod roletą i zapalone lampy
   const f = v => v.toFixed(2), polish = createFeature({ rank: 5, root, key: 'lakier', shader: (s, on) => {

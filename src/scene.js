@@ -1314,7 +1314,7 @@ export function createScene(container, opts) {
       const power = on ? 0.25 + 0.55 * brightness : 0;
       // te pomieszczenia mają prawdziwe źródła światła; tu zostaje tylko lekkie odbicie od podłogi
       m.emissiveIntensity = power * (LAMP_ROOMS.includes(id) ? 0.08 : 1);
-      const lamp = { wc: wc.setPlafon, spizarnia: pantry.setCeiling, kotlownia: boilerRoom.setCeiling, lazienka: bathroom.setCeiling, wiatrolap: vestibule.setCeiling, garderoba: wardrobe.setCeiling, salon: livingRoom.setCeiling, pokoj_pd: southRoom.setCeiling, pokoj_pn: northRoom.setCeiling }[id];
+      const lamp = { przedpokoj: livingRoom.setHall, wc: wc.setPlafon, spizarnia: pantry.setCeiling, kotlownia: boilerRoom.setCeiling, lazienka: bathroom.setCeiling, wiatrolap: vestibule.setCeiling, garderoba: wardrobe.setCeiling, salon: livingRoom.setCeiling, pokoj_pd: southRoom.setCeiling, pokoj_pn: northRoom.setCeiling }[id];
       if (lamp) remember(id, 'sufit', () => lamp(on, rgb, brightness));
       doorLight.light(id, 'sufit', on && id !== 'sypialnia', rgb, 0.3 + 0.7 * brightness);      // w sypialni liczą się same żyrandole
       render();
