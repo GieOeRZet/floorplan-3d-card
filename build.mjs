@@ -94,7 +94,11 @@ const isOn = e => e.startsWith('cover.') ? states[e].attributes.current_position
 const warm = (id, now, target, more = {}) => states['climate.' + id] = { state: 'heat', attributes: { current_temperature: now, temperature: target, min_temp: 20, max_temp: 28, target_temp_step: 0.5, hvac_action: now < target ? 'heating' : 'idle', hvac_modes: ['heat', 'off'], preset_modes: ['none', 'away', 'activity'], preset_mode: 'none', ...more } };
 [['salon', 22.8, 22.5], ['sypialnia', 21.4, 20.5], ['pokoj_pn', 22.1, 22.5], ['pokoj_pd', 22.7, 22.5], ['lazienka', 21.5, 24], ['wc', 23.6, 21]].forEach(a => warm(...a));
 warm('bojler', 54.4, 40, { min_temp: 35, max_temp: 50, preset_modes: ['none', 'away'] });
-warm('klima', 23, 23, { min_temp: 16, max_temp: 30, target_temp_step: 1, hvac_action: 'off', hvac_modes: ['auto', 'cool', 'dry', 'fan_only', 'heat', 'off'], preset_modes: undefined, fan_modes: ['auto', 'low', 'medium_low', 'medium', 'medium_high', 'high', 'turbo', 'quiet'], fan_mode: 'auto' }); states['climate.klima'].state = 'off';
+warm('klima', 23, 23, { min_temp: 16, max_temp: 30, target_temp_step: 1, hvac_action: 'off', hvac_modes: ['auto', 'cool', 'dry', 'fan_only', 'heat', 'off'], preset_modes: undefined, fan_modes: ['auto', 'low', 'medium_low', 'medium', 'medium_high', 'high', 'turbo', 'quiet'], fan_mode: 'auto',
+  swing_modes: ['default', 'full_swing', 'fixed_upper', 'fixed_upper_middle', 'fixed_middle', 'fixed_lower_middle', 'fixed_lower', 'swing_upper', 'swing_upper_middle', 'swing_middle', 'swing_lower_middle', 'swing_lower'], swing_mode: 'swing_lower',
+  swing_horizontal_modes: ['default', 'full_swing', 'left', 'left_center', 'center', 'right_center', 'right'], swing_horizontal_mode: 'full_swing' }); states['climate.klima'].state = 'off';
+const klimaExtras = [['sen', 'Sen', 'mdi:sleep'], ['oszczedzanie', 'Oszczędzanie', 'mdi:leaf'], ['x_fan', 'X-Fan', 'mdi:fan-clock'], ['jonizacja', 'Jonizacja', 'mdi:molecule'], ['wyswietlacz', 'Wyświetlacz', 'mdi:clock-digital'], ['dzwiek', 'Dźwięk', 'mdi:volume-high']].map(([i, name, icon]) => ({ entity: 'switch.klima_' + i, name, icon }));
+klimaExtras.forEach(o => states[o.entity] = { state: 'off', attributes: {} });
 const gates = ['wjazdowa', 'garaz_l', 'garaz_p'].map(i => 'cover.brama_' + i);
 gates.forEach(e => states[e] = { state: 'closed', attributes: {} });
 states['script.furtka'] = states['input_boolean.gosc'] = states['input_boolean.poza_domem'] = states['switch.reku_auto'] = { state: 'off', attributes: {} };
@@ -111,16 +115,16 @@ const groups = () => {
   states['binary_sensor.okna'] = group(ids.window.some(isOn) ? 'on' : 'off', ids.window);
 };
 const calls = window.calls = [];
-const hass = () => (groups(), { states: { ...states }, callService: (d, s, { entity_id, brightness_pct, temperature, position, hvac_mode, preset_mode, fan_mode, option }) => {
-  calls.push([d + '.' + s, entity_id, position ?? temperature ?? hvac_mode ?? preset_mode ?? fan_mode ?? option]);
+const hass = () => (groups(), { states: { ...states }, callService: (d, s, { entity_id, brightness_pct, temperature, position, hvac_mode, preset_mode, fan_mode, swing_mode, swing_horizontal_mode, option }) => {
+  calls.push([d + '.' + s, entity_id, position ?? temperature ?? hvac_mode ?? preset_mode ?? fan_mode ?? swing_mode ?? swing_horizontal_mode ?? option]);
   if (Array.isArray(entity_id)) { entity_id.forEach(e => set(e, s === 'turn_on')); card.hass = hass(); return; }
   if (d === 'cover') {
     const to = position ?? { open_cover: 100, close_cover: 0 }[s], all = entity_id === 'cover.rolety' ? ids.shutter : [entity_id];
     if (to !== undefined) all.forEach(e => states[e] = { state: to ? 'open' : 'closed', attributes: gates.includes(e) ? {} : { current_position: to } });
     card.hass = hass(); return;
   }
-  if (hvac_mode || preset_mode || fan_mode) {
-    const a = { ...states[entity_id].attributes, ...(preset_mode && { preset_mode }), ...(fan_mode && { fan_mode }) }; if (hvac_mode) a.hvac_action = hvac_mode === 'heat' && a.current_temperature < a.temperature ? 'heating' : hvac_mode === 'off' ? 'off' : 'idle';
+  if (hvac_mode || preset_mode || fan_mode || swing_mode || swing_horizontal_mode) {
+    const a = { ...states[entity_id].attributes, ...(preset_mode && { preset_mode }), ...(fan_mode && { fan_mode }), ...(swing_mode && { swing_mode }), ...(swing_horizontal_mode && { swing_horizontal_mode }) }; if (hvac_mode) a.hvac_action = hvac_mode === 'heat' && a.current_temperature < a.temperature ? 'heating' : hvac_mode === 'off' ? 'off' : 'idle';
     states[entity_id] = { state: hvac_mode || states[entity_id].state, attributes: a }; card.hass = hass(); return;
   }
   if (option) { states[entity_id] = { state: option, attributes: {} }; card.hass = hass(); return; }
@@ -149,6 +153,7 @@ card.setConfig({ aspect_ratio: 'auto', elevation: +(q.get('el') || 70), azimuth:
   aquarium: { light: 'light.akwarium', title: 'Akwarium', entities: [{ entity: 'sensor.akwarium', name: 'Temperatura', graph: true }, { entity: 'light.akwarium', name: 'Oświetlenie', wide: true },
     { entity: 'input_boolean.akwarium_karmienie', name: 'Karmienie', timer: 'timer.karmienie' }, { entity: 'switch.akwarium_filtr', name: 'Filtracja', toggle: true }, { entity: 'switch.akwarium_grzalka', name: 'Grzałka', toggle: true }, { entity: 'input_boolean.akwarium_serwis', name: 'Serwis' },
     { entity: 'climate.akwarium', name: 'Termostat' }, ...[['sun', 'SUN'], ['grow', 'GROW'], ['front', 'FRONT'], ['tyl', 'TYŁ']].map(([i, name]) => ({ entity: 'light.akwarium_' + i, name, slider: true }))] },
+  aircon: { entity: 'climate.klima', options: klimaExtras },
   ventilation: { power: 'switch.reku', bypass: 'switch.reku_bypass', winter: 'switch.reku_zima', auto: 'switch.reku_auto', running: 'binary_sensor.reku_praca', mode: 'select.reku_tryb',
     modes: [{ option: 'Pusty dom', icon: 'mdi:home-export-outline' }, { option: 'Normalny', icon: 'mdi:home-account' }, { option: 'Otwarte okna', icon: 'mdi:window-closed-variant' }, { option: 'Wietrzenie', icon: 'mdi:fan' }],
     outdoor: 'sensor.reku_czerpnia', supply: 'sensor.reku_nawiew', extract: 'sensor.reku_wywiew', exhaust: 'sensor.reku_wyrzutnia', supply_flow: 'sensor.reku_m3_nawiew', extract_flow: 'sensor.reku_m3_wywiew', supply_speed: 'sensor.reku_went_nawiew', extract_speed: 'sensor.reku_went_wywiew',

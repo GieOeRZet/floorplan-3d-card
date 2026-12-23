@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { decayOf } from './door-light.js';
 
 // three przekazuje do shadera osobną zmienną na każdą lampę z cieniem, a tablety mają ich tylko kilkanaście.
 // Wszystkie lampy mają tu to samo odsunięcie (normalBias), więc wystarcza jedna wspólna pozycja.
@@ -18,7 +19,7 @@ import * as THREE from 'three';
 /** Prawdziwe źródło światła z cieniami: ściany, meble i skrzydła drzwi je zatrzymują, szpary i szybki przepuszczają.
  *  Spadek łagodniejszy niż fizyczny, bo obraz nie ma tone mappingu i powierzchnie przy lampie by się prześwietliły. */
 export function createBulb(root, x, z, y) {
-  const bulb = new THREE.PointLight(0xffffff, 0, 1100, 0.45);
+  const bulb = new THREE.PointLight(0xffffff, 0, 1100, decayOf(x, y));
   bulb.position.set(x, z, y);
   bulb.castShadow = true;
   bulb.shadow.mapSize.set(1024, 1024);

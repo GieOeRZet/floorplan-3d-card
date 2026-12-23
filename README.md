@@ -64,6 +64,10 @@ ventilation:           # okienko rekuperatora; każde pole poza modes to encja, 
   outdoor: sensor.czerpnia                 # tak samo supply (nawiew), extract (wywiew), exhaust (wyrzutnia)
   supply_flow: sensor.nawiew_m3h           # tak samo extract_flow, supply_speed, extract_speed
   recovered: sensor.odzyskana_moc          # oraz efficiency, consumption, running, bypass_open, frost
+aircon:                # okienko klimatyzatora: dotknięcie urządzenia w salonie albo tego termostatu w menu
+  entity: climate.klima                    # tryby, siła nawiewu i żaluzje biorą się z możliwości encji
+  options:                                 # dodatkowe przełączniki; niedostępne w danym trybie znikają
+    - { entity: switch.klima_sen, name: Sen, icon: mdi:sleep }
 temperatures:          # przycisk "Temperatury": kolor podłogi i liczba stopni; wpis bez kropki = ten sam kolor co w innym pokoju
   salon: sensor.salon_temp        # czujnik albo termostat
   kuchnia: salon
@@ -143,6 +147,8 @@ Przedpokój, salon, jadalnia, kuchnia (jedna ciągła podłoga): gres drewnopodo
 Sypialnia z garderobą i oba pokoje: panele w tym samym układzie (wymiar deski przyjęty 20 x 120 cm).
 Wiatrołap ze spiżarnią: biały gres "marmur" 60 x 60 cm; kotłownia: gres "beton" 60 x 60 cm; WC: gładki biały 60 x 60 cm, łazienka: jasny gres 60 x 60 cm i ściany w płytkach 30 x 90 cm; WC: ściany w płytkach 25 x 75 cm; wszystkie fuga na fugę.
 Skrzydła wewnętrzne mają 5 pasków: `glass` w `src/plan.js` mówi, ile z nich (od góry) to mleczna szyba.
+
+Lampa z cieniami świeci tylko we własnym pokoju. Za uchylone drzwi wychodzi miękka poświata zależna od szerokości szpary (`src/door-light.js`); przy zamkniętych drzwiach gaśnie.
 
 ## Zmiany względem rzutu
 - Drzwi spiżarni przeniesione z kuchni na wiatrołap (70/200, przesuwne).

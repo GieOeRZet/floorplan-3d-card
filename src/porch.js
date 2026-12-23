@@ -1,7 +1,7 @@
 // Ganek z desek kompozytowych: zaokrąglone noski, czoła stopni i listwa przy elewacji.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { PORCH, RECESS, SIZE } from './plan.js';
+import { DOOR_BOARD, DOOR_SILL, PORCH, RECESS, SIZE } from './plan.js';
 import { canvas } from './room-kit.js';
 
 export function layPorch(mesh, wash) {
@@ -41,6 +41,14 @@ export function layPorch(mesh, wash) {
     board(X0, y1 - 2, bottom, X1, y1 - 0.4, top - 3);              // czoło stopnia
     const back = Math.max(y0, SIZE.d);                             // boki wystające przed elewację
     for (const x of [X0 - 0.6, X1 - 1]) board(x, back, bottom, x + 1.6, y1 - 0.4, top - 2.6);
+  }
+  { const [x0, y0, x1, y1] = DOOR_BOARD; board(x0, y0, -2, x1, y1, 0.4); }          // deska między progiem a podestem
+  {
+    const [x0, y0, x1, y1] = DOOR_SILL, silver = wash.apply(new THREE.MeshStandardMaterial({ color: 0xc9cdd1, roughness: 0.35, metalness: 0.35 }));
+    // aluminiowy próg: płaski pod skrzydłem, przed nim wyższy, ryflowany
+    const bar = (a, b, top) => mesh(new THREE.BoxGeometry(x1 - x0, top + 0.5, b - a), silver).position.set((x0 + x1) / 2, (top - 0.5) / 2, (a + b) / 2);
+    bar(y0, y1, 0.65); bar(y0 + 5, y1, 1.6);
+    for (let y = y0 + 6.2; y < y1 - 0.6; y += 1.3) bar(y, y + 0.6, 1.85);
   }
   // listwa przy ścianie, z przerwą na drzwi wejściowe
   const y = RECESS.y, z0 = PORCH.levels[0][2], z1 = z0 + PORCH.skirting;

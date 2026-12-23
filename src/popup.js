@@ -1,5 +1,6 @@
 // Okienko akwarium układane z listy encji: czujnik (z wykresem), przełącznik (z odliczaniem), suwak jasności, termostat.
 // Dotknięcie przełącza światła i pomocniki; przełączniki sprzętu (filtr, grzałka) dopiero z toggle: true. Przytrzymanie otwiera okno encji.
+import { airconTiles, AIRCON_CSS } from './aircon.js';
 const ICON = { light: ['mdi:lightbulb-outline', '💡'], input_boolean: ['mdi:toggle-switch-outline', '⚙️'], sensor: ['mdi:thermometer', '🌡️'], climate: ['mdi:thermostat', '🌡️'], switch: ['mdi:power-plug-outline', '🔌'], cover: ['mdi:window-shutter', '▤'] };
 const HOLD_MS = 500, SEND_MS = 700, GRAPH_MS = 5 * 60000, CONFIRM_MS = 1000;
 const HVAC = { heat: 'Grzanie', off: 'Wył.', cool: 'Chłodzenie', auto: 'Auto', heat_cool: 'Auto', dry: 'Osuszanie', fan_only: 'Nawiew' };
@@ -72,14 +73,14 @@ export function createPopup(host, { onToggle, onMore, onCall, onHistory, onHide,
   const choice = (className, title) => {
     const box = make('div', `choice wide ${className}`, list), head = title && make('small', '', box, { textContent: title }), row = make('div', 'row', box);
     let wanted = null, until = 0, shown, buttons = [];
-    return { set(options, current, send, off = false) {
+    return { head: text => { if (head) head.textContent = text; }, set(options, current, send, off = false) {
       box.hidden = !options?.length; if (head) head.hidden = box.hidden;
       const now = JSON.stringify(options);
       if (now !== shown) {
         shown = now; row.replaceChildren();
         buttons = (options || []).map(o => {
-          const b = make('button', 'option', row, { type: 'button' }); if (o.icon) icon({ icon: o.icon }, b);
-          make('span', '', b, { textContent: o.name });
+          const b = make('button', 'option', row, { type: 'button' }); if (o.cell) b.style.gridArea = o.cell; if (o.icon) icon({ icon: o.icon }, b);
+          if (o.svg) { b.innerHTML = o.svg; b.title = o.title; b.setAttribute('aria-label', o.title); } else make('span', '', b, { textContent: o.name });
           b.onclick = () => { wanted = o.value; until = Date.now() + 4000; mark(); b.send(o.value); };
           return b;
         });
@@ -126,7 +127,7 @@ export function createPopup(host, { onToggle, onMore, onCall, onHistory, onHide,
       } };
     },
     switch(item) {
-      const b = make('button', `tile${item.wide ? ' wide' : ''}`, list, { type: 'button' }); icon(item, b);
+      const b = make('button', `tile${item.wide ? ' wide' : ''}${item.compact ? ' compact' : ''}`, list, { type: 'button' }); icon(item, b);
       const label = make('span', 'name', b), value = make('span', 'value', b);
       tap(b, item.entity, () => { if (!dead(hass?.states[item.entity])) onToggle(item.entity); });
       const bar = item.timer && make('div', 'timer wide', list), fill = bar && make('i', '', bar), text = bar && make('span', '', bar);
@@ -138,7 +139,7 @@ export function createPopup(host, { onToggle, onMore, onCall, onHistory, onHide,
       };
       return { tick, draw() {
         const s = hass?.states[item.entity], on = s?.state === 'on', level = s?.attributes?.brightness;
-        label.textContent = nameOf(item); b.classList.toggle('on', on); b.disabled = dead(s);
+        label.textContent = nameOf(item); b.classList.toggle('on', on); b.disabled = dead(s); if (item.compact) { b.hidden = dead(s); b.setAttribute('aria-pressed', on); }      // funkcja niedostępna w tym trybie
         value.textContent = dead(s) ? 'niedostępne' : on ? (level ? `${Math.round(level / 2.55)}%` : 'wł.') : 'wył.'; tick();
       } };
     },
@@ -238,6 +239,7 @@ export function createPopup(host, { onToggle, onMore, onCall, onHistory, onHide,
       };
       return { draw, tick: draw, stop: cancel };
     },
+    aircon: item => airconTiles({ make: (tag, className, props) => make(tag, className, list, props), choice, build, dead, onCall, state: id => hass?.states[id] }, item),
     ventilation(item) {
       const st = id => hass?.states[id], on = id => st(id)?.state === 'on';
       const value = (id, digits = 1) => { const s = st(id); return dead(s) ? '–' : `${Number.isFinite(+s.state) ? (+s.state).toFixed(digits).replace('.', ',') : s.state} ${s.attributes?.unit_of_measurement ?? ''}`.trim(); };
@@ -326,4 +328,4 @@ export const POPUP_CSS = `
   .popup .confirm{position:relative;overflow:hidden;min-height:60px;font-weight:650;background:#2a2114;border:1px solid #ffad5c;border-radius:14px;touch-action:none}.popup .confirm span{position:relative}
   .popup .confirm i{position:absolute;inset:0;background:#a8641b;transform:scaleX(0);transform-origin:left}.popup .confirm.go i{transform:scaleX(1);transition:transform ${CONFIRM_MS}ms linear}
   .popup .flow svg{height:auto;margin:4px 0}.popup .flow .unit{fill:#1a2436;stroke:rgba(var(--a),.35)}.popup .flow .core{fill:#0f1623;stroke:rgba(var(--a),.35)}
-  .popup .flow .pipe{fill:none;stroke-width:9;stroke-linejoin:round;opacity:.35}.popup .flow.run .pipe{opacity:.95}.popup .flow text{fill:#b7c3d4;font-size:13px}.popup .flow .v{fill:#f4f7ff;font-size:17px;font-weight:650}.popup .flow .flag{opacity:.4}.popup .flow .flag.lit{opacity:1;fill:#ffa53c;font-weight:650}`;
+  .popup .flow .pipe{fill:none;stroke-width:9;stroke-linejoin:round;opacity:.35}.popup .flow.run .pipe{opacity:.95}.popup .flow text{fill:#b7c3d4;font-size:13px}.popup .flow .v{fill:#f4f7ff;font-size:17px;font-weight:650}.popup .flow .flag{opacity:.4}.popup .flow .flag.lit{opacity:1;fill:#ffa53c;font-weight:650}${AIRCON_CSS}`;

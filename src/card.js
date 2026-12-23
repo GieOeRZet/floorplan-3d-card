@@ -75,7 +75,7 @@ class Floorplan3dCard extends HTMLElement {
         onToggle: item => item.master ? this._toggle(item) : actions.onToggle(item.entity),
         onOff: items => this._hass?.callService('homeassistant', 'turn_off', { entity_id: items.map(i => i.master || i.entity) }),
         onMore: id => this._moreInfo(id),
-        onPick: item => { this._dock.open({ title: item.name || this._hass?.states[item.entity]?.attributes?.friendly_name || item.entity, entities: [{ ...item, modes: true }] }); this._hive.dock(this._dock.height()); },
+        onPick: item => { if (item.entity === this._config.aircon?.entity) { this._hive.close(); this._openPopup('aircon'); return; } this._dock.open({ title: item.name || this._hass?.states[item.entity]?.attributes?.friendly_name || item.entity, entities: [{ ...item, modes: true }] }); this._hive.dock(this._dock.height()); },
         onUnpick: () => { this._dock.hide(); this._hive?.dock(0); },
         onPopup: name => this._openPopup(name),
         onOpen: open => { this._alarms.show(!open); this._badges?.show(open); return this._badges?.height() || 0; },
@@ -109,6 +109,7 @@ class Floorplan3dCard extends HTMLElement {
           const cfg = this._config;
           if (kind === 'surface') { if (LAMP_ROOMS.includes(id)) return; kind = 'room'; }      // meble i podłoga nie włączają światła, gdy jest lampa
           if (kind === 'boiler') { if (cfg.boiler?.[id]) this._moreInfo(cfg.boiler[id]); return; }
+          if (kind === 'aircon') { this._openPopup('aircon'); return; }
           if (kind === 'aquarium' && cfg.aquarium) { this._popup.open(cfg.aquarium); return; }
           if (kind === 'lamp' && cfg.lamps?.[id]?.master) { this._toggle(cfg.lamps[id]); return; }
           const entity = { room: cfg.rooms?.[id]?.light, door: cfg.doors?.[id]?.entity,
@@ -157,7 +158,7 @@ class Floorplan3dCard extends HTMLElement {
 
   _moreInfo(entityId) { this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId }, bubbles: true, composed: true })); }
 
-  _openPopup(name) { const p = this._config[name]; if (!p) return; if (name === 'goodnight' || name === 'leaving') { this._farewell.open({ title: name === 'goodnight' ? 'Dobranoc' : 'Wychodzę', ...p }); return; } this._popup.open(name === 'ventilation' ? { title: p.title || 'Rekuperacja', entities: [{ ...p, kind: 'ventilation' }] } : p); }
+  _openPopup(name) { const p = this._config[name]; if (!p) return; if (name === 'goodnight' || name === 'leaving') { this._farewell.open({ title: name === 'goodnight' ? 'Dobranoc' : 'Wychodzę', ...p }); return; } const own = { ventilation: 'Rekuperacja', aircon: 'Klimatyzacja' }[name]; this._popup.open(own ? { title: p.title || own, entities: [{ ...p, kind: name }] } : p); }
 
   _navigate(path) { history.pushState(null, '', path); window.dispatchEvent(new CustomEvent('location-changed', { detail: { replace: false } })); }
 

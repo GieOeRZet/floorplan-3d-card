@@ -11,11 +11,13 @@ import { furnishPantry } from './pantry.js';
 import { furnishBoilerRoom } from './boiler-room.js';
 import { furnishLivingRoom } from './living-room.js';
 import { AROUND, isLight, tapOf, createDoubleTap } from './touch.js';
+import { createDoorLight } from './door-light.js';
 import { hangSconces } from './sconces.js';
 import { innerSill, outerSill, OUTER_SILL } from './sills.js';
 import { createDaymap } from './daylight-shader.js';
 import { averageLevel, skyOf, spreadDaylight, sunDirection, smooth } from './daylight.js';
 import { layPorch } from './porch.js';
+import { layDoormat } from './doormat.js';
 import { layTerrace } from './terrace.js';
 import { houseFaces } from './house.js';
 import { buildExterior, createWash } from './exterior.js';
@@ -307,6 +309,7 @@ export function createScene(container, opts) {
   const boilerRoom = furnishBoilerRoom({ root, mat, wallHeight, floor: rooms.get('kotlownia').material });
   const livingRoom = furnishLivingRoom({ root, mat, wallHeight, ambient, floors: ['salon', 'jadalnia', 'kuchnia', 'przedpokoj'].map(id => rooms.get(id).material) });   // jedna podłoga: przysłona wspólna, bez widocznej granicy
   layPorch(mesh, wash);
+  layDoormat(mesh, wash);
   layTerrace(mesh, wash);
   const sconces = hangSconces(root, wash);
   const refreshShadows = () => { wc.refreshShadows(); bedroom.refreshShadows(); northRoom.refreshShadows(); southRoom.refreshShadows(); bathroom.refreshShadows(); vestibule.refreshShadows(); wardrobe.refreshShadows(); livingRoom.refreshShadows(); };
@@ -609,7 +612,7 @@ export function createScene(container, opts) {
 
     // roleta zewnętrzna: skrzynka, prowadnice, pancerz
     // skrzynka wystaje 3 cm przed elewację, a pancerz zjeżdża tuż przy ramie
-    const boxH = Math.min(17, h * 0.22), face = w.depth - 3.5, boxD = face + 2, foot = w.sill === false ? 0 : OUTER_SILL, rail = h - boxH - foot, at = face - 3;
+    const boxH = Math.min(17, h * 0.22), face = w.depth - 3.5, boxD = face + 2, foot = OUTER_SILL, rail = h - boxH - foot, at = face - 3;
     const shutter = tappable(new THREE.Group(), 'shutter', w.id);
     boxIn(shutter, len, boxH, boxD, len / 2, h - boxH / 2, boxD / 2 - 3, oakWinBox);
     for (const x of [2, len - 2]) boxIn(shutter, 4, rail, 5, x, foot + rail / 2, at, oakWinBox);
@@ -626,7 +629,7 @@ export function createScene(container, opts) {
       tex.repeat.set(1, drop / 5.5);
     });
 
-    if (w.sill !== false) g.add(...outerSill(len, face, { oak: oakWin, cap: sillCap }));
+    g.add(...outerSill(len, face, { oak: oakWin, cap: sillCap }));
     if (w.z0 > 0 && w.id !== 'kuchnia')            // w kuchni parapetem jest blat (kitchen.js), okna do podłogi go nie mają
       g.add(innerSill(len, w.depth + 3.5, alongX ? y1 - y0 : x1 - x0, w.id === 'lazienka' ? sillMat : oakWin));
   }
@@ -918,6 +921,7 @@ export function createScene(container, opts) {
   // --- widok z zewnątrz ---
   const exterior = buildExterior({ wash, oak: goldenOak, wallHeight });
   // Światło z zewnątrz: mapa liczona z okien, rolet i drzwi; słońce świeci przez prawdziwe otwory.
+  const doorLight = createDoorLight(root); doorLight.cover();
   const daymap = orientation === undefined ? null : createDaymap(root, wallHeight);
   const shade = {}, gaps = {}, lights = new Map();
   let nature = null, spread = null, stale = true;
@@ -1021,7 +1025,7 @@ export function createScene(container, opts) {
 
   return {
     set(id, value) {
-      movers.get(id)?.(value); refreshShadows();
+      movers.get(id)?.(value); refreshShadows(); doorLight.door(id, value);
       if (daymap && !id.startsWith('okno:')) {
         const roller = id.startsWith('roleta:'), door = DOORS.find(d => d.id === id);
         if (roller) shade[id.slice(7)] = value;
@@ -1044,10 +1048,12 @@ export function createScene(container, opts) {
       m.emissiveIntensity = power * (LAMP_ROOMS.includes(id) ? 0.08 : 1);
       const lamp = { wc: wc.setPlafon, spizarnia: pantry.setCeiling, kotlownia: boilerRoom.setCeiling, lazienka: bathroom.setCeiling, wiatrolap: vestibule.setCeiling, garderoba: wardrobe.setCeiling, salon: livingRoom.setCeiling, pokoj_pd: southRoom.setCeiling, pokoj_pn: northRoom.setCeiling }[id];
       if (lamp) remember(id, 'sufit', () => lamp(on, rgb, brightness));
+      doorLight.light(id, 'sufit', on && id !== 'sypialnia', rgb, 0.3 + 0.7 * brightness);      // w sypialni liczą się same żyrandole
       render();
     },
     // rgb = null: tryb wielobarwny
-    setLamp(id, on, rgb, brightness) {
+    setLamp(id, on, rgb, brightness = 1) {
+      if (LAMP_ROOM[id]) doorLight.light(LAMP_ROOM[id], id, on, rgb, (BEDROOM_LAMPS.includes(id) ? 0.6 : 0.3) * (0.3 + 0.7 * brightness));
       const lamp = { lustro_wc: wc.setLamp, panele_pn: northRoom.setTiles, pasek_pd: southRoom.setStrip }[id] ?? (BEDROOM_LAMPS.includes(id) && ((...a) => bedroom.setLamp(id, ...a)));
       if (LIVING.includes(id)) livingRoom.setLamp(id, on, rgb, brightness);
       else if (id === 'pasek_pd') { lamp(on, rgb, brightness); remember('pokoj_pd', id, southRoom.adapt); }     // ponowne ustawienie skasowałoby kolory na żywo

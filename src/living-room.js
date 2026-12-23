@@ -180,7 +180,7 @@ export function furnishLivingRoom({ root, mat: shared, wallHeight, ambient, floo
 
   // --- klimatyzator ---
   {
-    const { y0, y1, z0, z1 } = R.ac, g = onWall(0, X1), body = mat(0xf4f3f0, { roughness: 0.25 });
+    const { y0, y1, z0, z1 } = R.ac, g = onWall(0, X1), body = mat(0xf4f3f0, { roughness: 0.25 }); g.userData.tap = ['aircon', 'salon'];
     box([X1 - 21, y0, X1 - 0.6, y1], z0 + 3, z1, body, 4, g); box([X1 - 16, y0 + 1, X1 - 0.6, y1 - 1], z0, z0 + 8, body, 3, g);
     box([X1 - 21.2, y0 + 6, X1 - 18, y1 - 6], z0 + 6.5, z0 + 7.1, mat(0x55585c), 0, g);
     box([X1 - 19, y0 + 7, X1 - 12, y1 - 7], z0 + 1.6, z0 + 2.6, mat(0xd9dadb), 0, g);

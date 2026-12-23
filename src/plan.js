@@ -57,12 +57,12 @@ export const SLIDING_PANTRY = { id: 'spizarnia', x: 800, y0: 726, y1: 804, trave
 
 // Okna: otwór w planie, parapet (z0), nadproże (z1), głębokość osi ramy od elewacji (depth).
 // sashes: skrzydła od lewej do prawej PATRZĄC NA RZUT (dla ścian E/W: od góry rzutu w dół).
-// null = pole stałe, bez klamki. outer: strona elewacji (n/s/e/w). Każde okno ma roletę zewnętrzną i parapet zewnętrzny (sill: false = próg przy tarasie).
+// null = pole stałe, bez klamki. outer: strona elewacji (n/s/e/w). Każde okno ma roletę zewnętrzną i parapet zewnętrzny.
 export const WINDOWS = [
   { id: 'sypialnia', rect: [297, 0, 437, 32],        z0: 0,   z1: 230, outer: 'n', depth: 19, sashes: ['sypialnia_l', 'sypialnia_p'] },
   { id: 'pokoj_pn',  rect: [637, 0, 777, 32],        z0: 90,  z1: 230, outer: 'n', depth: 19, sashes: ['pokoj_pn_l', 'pokoj_pn_p'] },
   // taras: PSK - lewe skrzydło uchylne, prawe stałe (null)
-  { id: 'salon',     rect: [946, 0, 1215, 32],       z0: 0,   z1: 230, outer: 'n', depth: 16, sashes: ['salon', null], psk: true, sill: false },
+  { id: 'salon',     rect: [946, 0, 1215, 32],       z0: 0,   z1: 230, outer: 'n', depth: 16, sashes: ['salon', null], psk: true },
   { id: 'jadalnia', rect: [1284, 426.5, 1316, 517], z0: 0,   z1: 230, outer: 'e', depth: 19, sashes: [null] },
   { id: 'lazienka',  rect: [0, 301, 32, 421],        z0: 160, z1: 230, outer: 'w', depth: 19, sashes: ['lazienka'] },
   { id: 'pokoj_pd',  rect: [121.5, 912, 261.5, 944], z0: 90,  z1: 230, outer: 's', depth: 19, sashes: ['pokoj_pd_l', 'pokoj_pd_p'] },
@@ -387,6 +387,10 @@ export const TERRACE_ROWS = Array.from({ length: Math.floor(TERRACE.depth / (TER
 
 // Ganek wejściowy wg zdjęć: podest z 4 desek i stopień z 2, każdy wysoki na jedną deskę; [y0, y1, z góry, spód czoła, liczba desek]
 export const PORCH = { x: [383.5, 932.5], levels: [[894, 952, 0, -14, 4], [952, 981, -14, GROUND_Z, 2]], skirting: 8 };
+// Przed drzwiami wejściowymi: srebrny próg między ościeżnicami, deska między progiem a podestem [x0, y0, x1, y1], na niej wycieraczka 60 x 40 (y = krawędź przy drzwiach)
+export const DOOR_SILL = [704, 866.8, 792.5, 879];
+export const DOOR_BOARD = [698.6, 879.2, 797.9, 894.1];
+export const DOORMAT = { x: 748.2, y: 880.5, z: 0.4, w: 60, d: 40, h: 1.6 };
 
 // --- z zewnątrz: dach kopertowy, podbitka, oświetlenie ---
 // over: wysięg od elewacji; soffit: spód podbitki; fascia: góra deski czołowej; pitch: spadek połaci (przekrój A-A)
