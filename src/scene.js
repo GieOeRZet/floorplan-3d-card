@@ -859,9 +859,26 @@ export function createScene(container, opts) {
   };
   // w zbliżeniu z oryginałów rysujemy tylko to, co jest przy tym pomieszczeniu
   let merged = new Set(), tint = () => {}, nearRoom = null;
+  // Reszta (drzwi, szyby, lampy, dekoracje) spoza pokoju i tak zostałaby wycięta: na czas zbliżenia rysuje ją tylko przebieg całego domu.
+  const loose = new Map(), away = new Set(), box = new THREE.Box3();
+  const locate = () => {
+    const toRoot = root.matrixWorld.clone().invert();
+    const walk = (o, moves) => {
+      moves ||= !!o.userData.live;
+      if ((o.isMesh || o.isPoints || o.isLine) && !o.userData.batch && o.layers.isEnabled(LAYER.MAIN) && !loose.has(o)) {
+        const { min, max } = box.setFromObject(o).applyMatrix4(toRoot);
+        loose.set(o, box.isEmpty() ? null : { x: [min.x, max.x], y: [min.z, max.z], e: moves ? 130 : 45 });      // ruchome: zapas na otwarte skrzydło
+      }
+      for (const c of o.children) walk(c, moves);
+    };
+    walk(scene, false);
+  };
   const pickNear = () => {
     if (nearRoom === zoom.id) return; nearRoom = zoom.id;
     const [x0, y0, x1, y1] = zoom.rect, e = 45;
+    for (const o of away) { o.layers.enable(LAYER.MAIN); o.layers.disable(LAYER.BATCH); }
+    away.clear(); if (merged.size) locate();
+    for (const [o, s] of loose) if (s && !merged.has(o) && !(s.x[0] < x1 + s.e && s.x[1] > x0 - s.e && s.y[0] < y1 + s.e && s.y[1] > y0 - s.e)) { away.add(o); o.layers.disable(LAYER.MAIN); o.layers.enable(LAYER.BATCH); }
     for (const o of merged) { const s = o.userData.span; if (!s) continue; const on = s[0] < x1 + e && s[2] > x0 - e && s[1] < y1 + e && s[3] > y0 - e; if (on) o.layers.enable(LAYER.NEAR); else o.layers.disable(LAYER.NEAR); }
   };
   const WHOLE = 1 << LAYER.MAIN | 1 << LAYER.BATCH, CLOSE = 1 << LAYER.MAIN | 1 << LAYER.NEAR;
@@ -927,11 +944,13 @@ export function createScene(container, opts) {
   // Obraz w ruchu: gdy urządzenie nie nadąża, liczymy mniej pikseli, a po zatrzymaniu wracamy do pełnej ostrości
   const SHARP = renderer.getPixelRatio();
   let grip = false, slow = 0, settle = 0;
+  const heavy = { house: false, room: false };      // widoki, w których to urządzenie już raz nie nadążyło: tam ruch zaczyna się od razu lżej
   const sharpen = () => { settle = 0; if (grip || tween) return; slow = 0; if (renderer.getPixelRatio() !== SHARP || soft) { renderer.setPixelRatio(SHARP); draw(); } };
   const draw = () => {
     const moving = grip || tween;
     if (moving) { const t = performance.now(); requestAnimationFrame(() => { if (!grip && !tween) return; slow = slow * 0.6 + Math.min(200, performance.now() - t) * 0.4; }); clearTimeout(settle); settle = setTimeout(sharpen, 180); }
-    if (moving && slow > 26 && renderer.getPixelRatio() === SHARP) { slow = 0; renderer.setPixelRatio(Math.max(0.75, SHARP * 0.55)); }
+    const view = zoom ? 'room' : 'house';
+    if (moving && (heavy[view] || slow > 26) && renderer.getPixelRatio() === SHARP) { heavy[view] = true; slow = 0; renderer.setPixelRatio(Math.max(0.75, SHARP * 0.55)); }
     paint(!!moving); onDraw?.();
   };
 
@@ -1115,7 +1134,7 @@ export function createScene(container, opts) {
     let step = work.next(), t = performance.now();
     for (; !step.done; step = work.next()) if (performance.now() - t > 12) { hide(); await breathe(); if (dead) return; show(); t = performance.now(); }
     function hide() { for (const o of held) root.remove(o); }
-    ({ merged, sync: tint } = step.value); castAgain();
+    ({ merged, sync: tint } = step.value); nearRoom = null; castAgain();
     const pictures = new Set(); scene.traverse(o => { for (const m of [o.material].flat()) for (const k of ['map', 'emissiveMap']) if (m?.[k]?.image) pictures.add(m[k]); });
     const wait = renderer.compileAsync(scene, camera); hide();
     await wait; if (dead) return;
