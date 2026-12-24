@@ -293,7 +293,7 @@ export function createScene(container, opts) {
   const rooms = new Map();
   for (const r of ROOMS) {
     const [x0, y0, x1, y1] = r.rect;
-    const outline = r.poly || [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+    const outline = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
     const parts = [outline, ...[...(r.progi || []), ...(r.wneki || [])].map(([a, b, c, d]) => [[a, b], [c, b], [c, d], [a, d]])];
     const geo = new THREE.ShapeGeometry(parts.map(o => new THREE.Shape(o.map(([x, y]) => new THREE.Vector2(x, -y))))).rotateX(-Math.PI / 2);
     // UV z globalnych współrzędnych domu: wzór przechodzi między strefami bez przerwy
@@ -825,8 +825,6 @@ export function createScene(container, opts) {
   const capScene = new THREE.Scene(), capRoot = capScene.add(new THREE.Group()).children[0];
   capRoot.matrixAutoUpdate = false; capRoot.matrix.copy(root.matrixWorld);
   const caps = [0, 1, 2, 3].map(() => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, wallHeight), new THREE.MeshBasicMaterial({ color: 0x3f454d, side: THREE.DoubleSide })); m.visible = false; capRoot.add(m); return m; });
-  const slices = [[903.5, 965.5, 0, wallHeight], [877, 903.5, DOOR_H, wallHeight]].map(([x0, x1, z0, z1]) => {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0), caps[0].material); m.position.set((x0 + x1) / 2, (z0 + z1) / 2, 578.85); m.visible = false; capRoot.add(m); return m; });
   const nearWall = o => { const w = o.userData.wall; return w && [w[0], w[0] + 2].some(i => zoom.near[i] && Math.abs(w[1] - zoom.rect[i]) < 40); };
   const aimCuts = () => {
     const eye = root.worldToLocal(camera.position.clone()), { rect, walls } = zoom;
@@ -946,9 +944,6 @@ export function createScene(container, opts) {
       cap.position.set(i % 2 ? along : across, wallHeight / 2, i % 2 ? across : along);
       cap.visible = true;
     }
-    // jadalnia obejmuje kawałek ściany WC: przekrój po obu stronach otworu drzwi i nad nim
-    const slice = zoom.id === 'jadalnia' && zoom.near[3];
-    for (const m of slices) m.visible = slice;
     const ghost = ghosts(), masks = [...ghost].map(o => [o, o.layers.mask]);
     ghost.forEach(o => o.layers.set(LAYER.GHOST));
     camera.layers.mask = CLOSE;
@@ -1369,7 +1364,7 @@ export function createScene(container, opts) {
     outline(id) {
       if (outside || zoom) return null;
       const r = ROOMS.find(q => q.id === id), [x0, y0, x1, y1] = r.rect, w = container.clientWidth, h = container.clientHeight;
-      return (r.poly || [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]).map(([x, y]) => { const p = root.localToWorld(new V(x, wallHeight, y)).project(camera); return [(p.x + 1) / 2 * w, (1 - p.y) / 2 * h]; });
+      return [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map(([x, y]) => { const p = root.localToWorld(new V(x, wallHeight, y)).project(camera); return [(p.x + 1) / 2 * w, (1 - p.y) / 2 * h]; });
     },
     /** Pomiar płynności bieżącego widoku: kamera krąży, obraz w pełnej ostrości albo (light) w takiej, jaką karta daje w ruchu na wolnym urządzeniu. gaps = odstępy między klatkami w ms. */
     measure: (ms, light = false) => new Promise(done => {

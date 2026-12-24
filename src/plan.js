@@ -84,12 +84,12 @@ export const ROOMS = [
   { id: 'pokoj_pn',     name: 'Pokój',        floor: 'panel', rect: [567, 32, 867, 364.5], label: [622, 341] },
   { id: 'salon',        name: 'Salon', floor: 'gres', rect: [877, 32, 1284, 364.5],
     wneki: [[946, 18, 1215, 32]] },
-  // strefa dzienna jest otwarta; granice wg linii właściciela: x = 877 oraz zewnętrzne lica
-  // ścian przedpokoju y = 364.5 i y = 579. poly = dokładny obrys, gdy strefa nie jest prostokątem
-  { id: 'jadalnia',     name: 'Jadalnia',     floor: 'gres', rect: [877, 364.5, 1284, 579],
-    poly: [[877, 364.5], [1284, 364.5], [1284, 579], [965.5, 579], [965.5, 552], [877, 552]], wneki: [[1284, 426.5, 1298, 517]] },
+  // strefa dzienna jest otwarta; granice wg linii właściciela: przedpokój sięga końca ściany za WC (x = 965.5),
+  // dalej zewnętrzne lica jego ścian y = 364.5 i y = 579
+  { id: 'jadalnia',     name: 'Jadalnia',     floor: 'gres', rect: [965.5, 364.5, 1284, 579],
+    wneki: [[1284, 426.5, 1298, 517]] },
   { id: 'kuchnia',      name: 'Kuchnia',      floor: 'gres', rect: [965.5, 579, 1284, 912], view: 180 },
-  { id: 'przedpokoj',   name: 'Przedpokój',   floor: 'gres', rect: [227, 392, 877, 552],
+  { id: 'przedpokoj',   name: 'Przedpokój',   floor: 'gres', rect: [227, 392, 965.5, 552], wneki: [[877, 364.5, 965.5, 392]],      // wnęka: podłoga za końcem północnej ściany, do granicy salonu
     progi: [[261.5, 364.5, 351, 392], [698, 364.5, 788, 392], [261.5, 552, 351, 579]] },
   { id: 'pokoj_pd',     name: 'Pokój',        floor: 'panel', rect: [32, 579, 351, 912], label: [292, 700] },
   { id: 'kotlownia',    name: 'Kotłownia',    floor: 'beton', rect: [361.5, 579, 607.5, 862] },
@@ -339,7 +339,6 @@ export const DINING_ROOM = {
   walls: [
     { n: 'w', at: 1284,  span: [426.5, 579], color: LIGHT_GREY, open: [426.5, 517, 230] },
     { n: 'e', at: 965.5, span: [552, 579],   color: LIGHT_GREY },
-    { n: 'n', at: 552,   span: [877, 965.5], color: 0x98a3b0, open: [877, 903.5] },
   ],
   table: { x: 1196, y: 471.75, l: 160, w: 80, h: 76 },
   chairs: [1157, 1235], seat: 48,                       // seat: środek siedziska od osi stołu
@@ -468,11 +467,11 @@ export const HALLWAY = {
     { n: 's', at: 392, span: [520, 877], color: HALL_GREY, open: [698, 788] },
     { n: 'n', at: 552, span: [227, 520], color: HALL_GREY, open: [261.5, 351] },
     { n: 'n', at: 552, span: [520, 806], color: HALL_GREY, open: [698, 798.5] },
-    { n: 'n', at: 552, span: [806, 877], color: HALL_GREY, open: [814, 877] },
+    { n: 'n', at: 552, span: [806, 965.5], color: HALL_GREY, open: [814, 903.5] },
     { n: 'e', at: 227, span: [392, 552], color: HALL_GREY, open: [402, 492] },
   ],
   // wyposażenie wymierzone ze zdjęcia (z odległości lamp i drzwi), ok. +-10 cm
-  spots: { y: 472, xs: [466, 696, 926], power: 0.58 },          // trzy halogeny w szklanych kwadratach z niebieską obwódką
+  spots: { y: 472, xs: [377, 618, 858.75], power: 0.58 },       // 1,5 m od drzwi łazienki, w połowie, na środku drzwi WC; trzy halogeny w szklanych kwadratach z niebieską obwódką
   frame: { x: 526, z: 175, r: 32, hook: 236 },                  // okrągła rama ze zdjęciami na pasku
   intercom: { x: [658, 678], z: [136, 148] }, ventilation: { x: [634, 648.5], z: [138, 148] },
   switches: [[665, 673]], doubleSwitch: { y: [502, 518], z: [109, 117] }, sockets: [{ n: 'n', x: 643, z: 18 }, { n: 's', x: 484, z: 23 }],

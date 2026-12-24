@@ -43,7 +43,7 @@ export function createFloorMask(root) {
     if (shown !== room.id) {
       shown = room.id; mesh.geometry.dispose();
       const [x0, y0, x1, y1] = room.rect, e = 8;                // zapas: tło w ruchu ma większe piksele
-      const points = room.poly ? [] : [[x0 + e, y0 + e], [x1 - e, y0 + e], [x1 - e, y1 - e], [x0 + e, y1 - e]];      // pokoje o innym kształcie: bez maski
+      const points = [[x0 + e, y0 + e], [x1 - e, y0 + e], [x1 - e, y1 - e], [x0 + e, y1 - e]];
       const g = mesh.geometry = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(points.flatMap(([x, y]) => [x, 0, y]), 3));
       if (points.length) g.setIndex([0, 1, 2, 0, 2, 3]);
       mesh.visible = !!points.length;
