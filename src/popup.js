@@ -55,6 +55,16 @@ export function graphPoints(rows, from, to, n = 96) {
   return { low, high, points: values.map((v, i) => [i / (n - 1), (v - min) / (max - min)]) };
 }
 
+/** Okienko otwarte puszczeniem palca dostaje od przeglądarki jeszcze kliknięcie po tym samym dotknięciu; liczą się tylko te, które zaczęły się w nim. */
+export function ownTouches(el) {
+  let mine = false;
+  el.addEventListener('pointerdown', () => { mine = true; }, true);
+  for (const t of ['mousedown', 'mouseup', 'click']) el.addEventListener(t, e => { if (!mine && e.detail) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);      // detail = 0: klawiatura
+  return () => { mine = false; };
+}
+/** Czujnik temperatury wody: wskazany wprost albo pierwszy z wykresem na liście okienka. */
+export const tankSensor = aquarium => aquarium?.temperature ?? (aquarium?.entities || []).find(e => e.graph && e.entity?.startsWith('sensor.'))?.entity;
+
 export function createPopup(host, { onToggle, onMore, onCall, onHistory, onHide, dock = false }) {
   const el = host.appendChild(document.createElement('div'));
   el.className = dock ? 'popup dock' : 'popup'; el.hidden = true;
@@ -62,6 +72,7 @@ export function createPopup(host, { onToggle, onMore, onCall, onHistory, onHide,
   const box = make('div', 'sheet', el), head = make('header', '', box), title = make('b', '', head), close = make('button', 'close', head, { type: 'button', textContent: '✕' }), list = make('div', 'list', box);
   close.setAttribute('aria-label', 'Zamknij');
   let config = null, hass = null, parts = [], ticker = null, touched = 0;
+  const fresh = ownTouches(el);
   const hide = () => { el.hidden = true; clearInterval(ticker); parts.forEach(p => p.stop?.()); };
   close.onclick = () => { hide(); onHide?.(); };
   el.onclick = e => { if (e.target === el) hide(); };
@@ -281,7 +292,7 @@ export function createPopup(host, { onToggle, onMore, onCall, onHistory, onHide,
     open(c) {
       hide(); config = c; list.replaceChildren(); title.textContent = c.title || 'Akwarium'; 
       parts = (c.entities || []).map(normalize).flatMap(item => build[kindOf(item)](item));
-      el.hidden = false; box.scrollTop = 0; touched = Date.now(); draw();
+      el.hidden = false; fresh(); box.scrollTop = 0; touched = Date.now(); draw();
       ticker = setInterval(() => {
         parts.forEach(p => p.tick?.());
         if (config.auto_close && Date.now() - touched > config.auto_close * 1000) hide();

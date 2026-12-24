@@ -75,6 +75,7 @@ export function furnishLivingRoom({ root, mat: shared, wallHeight, ambient, floo
   };
 
   // --- akwarium na białym cokole ---
+  let drawTank;
   const aqua = lampGroup('aquarium', 'salon', group);
   const A = R.aquarium, leaf = new THREE.MeshStandardMaterial({ color: 0x6f9a3a, roughness: 0.8, emissive: 0x7fb83a, emissiveIntensity: 0 });
   const tube = new THREE.MeshStandardMaterial({ color: 0xdfe6ea, roughness: 0.5, emissive: 0xe8fbff, emissiveIntensity: 0 });
@@ -103,6 +104,14 @@ export function furnishLivingRoom({ root, mat: shared, wallHeight, ambient, floo
     box([lx0, ly0, lx1, ly1], lz, lz + 2.2, black, 0.5, aqua);
     for (const y of [ly0, ly1 - 0.8]) box([lx0, y, lx1, y + 0.8], z1, lz + 1, black, 0, aqua);
     for (let i = 0; i < n; i++) box([lx0 + 0.6 + i * pitch, ly0 + 1, lx0 + 0.4 + (i + 1) * pitch, ly1 - 1], lz - 0.3, lz, tube, 0, aqua).castShadow = false;
+    // temperatura wody na wierzchu profilu, do czytania od strony salonu
+    const cv = canvas(256, 112, () => {}), face = new THREE.MeshBasicMaterial({ map: cv, transparent: true, toneMapped: false }); cv.anisotropy = 8;
+    const plate = add(new THREE.PlaneGeometry(ly1 - ly0 - 1, lx1 - lx0 - 1).rotateX(-Math.PI / 2).rotateY(Math.PI / 2), face, (lx0 + lx1) / 2, lz + 2.6, (ly0 + ly1) / 2, aqua); plate.castShadow = plate.visible = false;
+    drawTank = v => {
+      plate.visible = v !== null; if (v === null) return;
+      const g = cv.image.getContext('2d'); g.clearRect(0, 0, 256, 112); g.fillStyle = v > 28 ? '#ffb054' : v < 22 ? '#8ec5ff' : '#e6fbff';
+      g.font = '700 92px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(`${v.replace('.', ',')}°`, 132, 60, 244); cv.needsUpdate = true;
+    };
   }
 
   // --- zasłony: szarobrązowe z białym pasem wycinanych płatków między czarnymi listwami ---
@@ -438,6 +447,7 @@ export function furnishLivingRoom({ root, mat: shared, wallHeight, ambient, floo
       }
       expose();
     },
+    setTank: v => drawTank(v),                         // tekst '24.6' albo null
     setAquarium(on, brightness = 1) {
       const k = on ? 0.35 + 0.65 * brightness : 0;
       tube.emissiveIntensity = k; leaf.emissiveIntensity = 0.7 * k;

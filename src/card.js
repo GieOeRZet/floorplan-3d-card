@@ -7,7 +7,7 @@ import { houseTime } from './time.js';
 import { openPictures } from './pictures.js';
 import { watchLeds, parseLeds, FRAME } from './live.js';
 import { tvApp } from './tv.js';
-import { createPopup, POPUP_CSS } from './popup.js';
+import { createPopup, tankSensor, POPUP_CSS } from './popup.js';
 import { createHive, HIVE_CSS } from './hive.js';
 import { createBadges, activeOf, BADGES_CSS } from './badges.js';
 import { activeAlarms, createAlarms, ALARMS_CSS } from './alarms.js';
@@ -329,6 +329,10 @@ class Floorplan3dCard extends HTMLElement {
       const read = id => { const v = parseFloat(states[id]?.state); return Number.isFinite(v) ? Math.round(v) : null; };
       const boiler = { flame: flameOf(states[c.boiler.burner], states[c.boiler.power]), temperature: read(c.boiler.temperature), water: read(c.boiler.water) };
       if (changed('boiler', boiler)) this._scene.setBoiler(boiler);
+    }
+    if (c.aquarium) {
+      const v = parseFloat(states[tankSensor(c.aquarium)]?.state), water = Number.isFinite(v) ? v.toFixed(1) : null;
+      if (changed('tank', water)) this._scene.setTank(water);
     }
     this._loadSnow();
   }

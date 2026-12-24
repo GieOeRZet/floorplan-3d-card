@@ -1347,6 +1347,7 @@ export function createScene(container, opts) {
     }),
     /** Telewizor: app = nazwa aplikacji lub null; ambilight: false, true (za obrazem) albo [r, g, b]. */
     setTv: later((app, ambilight) => { livingRoom.setTv(app, ambilight); render(); }),
+    setTank: later(v => { livingRoom.setTank(v); render(); }),
     setAquarium: later((on, brightness) => { livingRoom.setAquarium(on, brightness); render(); }),
     setTime: later((h, m) => { for (const room of [livingRoom, northRoom, southRoom, bedroom]) room.setTime(h, m); render(); }),
     /** Mapa temperatur: { pokój: { rgb, text } } albo null. */

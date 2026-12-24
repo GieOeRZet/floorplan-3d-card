@@ -1,6 +1,6 @@
 // Oś dnia: ostatnie 24 godziny z historii Home Assistanta. Dane wczytują się dopiero po otwarciu; suwak podstawia dawne stany, a dom rysuje je tak samo jak bieżące.
 import { WINDOWS, ROOMS } from './plan.js';
-import { icon } from './popup.js';
+import { icon, tankSensor } from './popup.js';
 import { houseTime, clockText } from './time.js';
 import { make } from './sheet.js';
 
@@ -10,7 +10,7 @@ const values = o => Object.values(o || {});
 /** Encje, które coś zmieniają na modelu. Bez domowników: karta nie pokazuje, kto kiedy był w domu. */
 export function timelineEntities(c) {
   const all = [...values(c.rooms).map(r => r.light), ...['doors', 'windows', 'shutters', 'lamps', 'outdoor', 'plot'].flatMap(k => values(c[k]).flatMap(x => [x.entity, x.master, x.season])),
-    c.night?.entity, c.daylight?.weather, c.tv?.entity, c.tv?.ambilight, c.aquarium?.light, ...values(c.temperatures).filter(v => v.includes('.')), ...values(c.boiler)];
+    c.night?.entity, c.daylight?.weather, c.tv?.entity, c.tv?.ambilight, c.aquarium?.light, tankSensor(c.aquarium), ...values(c.temperatures).filter(v => v.includes('.')), ...values(c.boiler)];
   return [...new Set(all.filter(v => typeof v === 'string' && v.includes('.')))];
 }
 

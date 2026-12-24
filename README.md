@@ -45,6 +45,7 @@ lamps:                 # dodatkowe lampy; efekt = pierścień wielobarwny, bez e
 tv: { entity: media_player.tv, ambilight: light.tv_ambilight }          # plansza uruchomionej aplikacji i poświata na ścianie
 aquarium:              # dotknięcie akwarium otwiera okienko z tą listą
   light: light.akwarium
+  temperature: sensor.akwarium_temperatura   # liczba na lampie; bez tego pierwszy czujnik z graph: true
   title: Akwarium
   auto_close: 60       # sekundy bez dotyku; opcjonalnie
   entities:            # kolejność jak w okienku; name, icon i wide (cała szerokość) opcjonalne
