@@ -45,7 +45,7 @@ Własna karta Home Assistanta `custom:floorplan-3d-card`: dom 1:1 w centymetrach
 - Błędy shaderów są sprawdzane tylko przy `FLOORPLAN_DEBUG` (podgląd ma je włączone, adres z `szybko` mierzy czas jak w karcie).
 - `userData.far` = uproszczona bryła do widoku całego domu (`coarse` w `batch.js`, narzędzia w kotłowni); w zbliżeniu rysuje się oryginał.
 - Pasek na żywo w innym pokoju niż przybliżony nie przerysowuje domu, a pod otwartym menu na telefonie odświeża się raz na sekundę.
-- Rolety starszego typu milczą w ruchu: `shutters.<okno>.travel: [s w górę, s w dół]` każe karcie liczyć pozycję co sekundę (`travel.js`); po zatrzymaniu liczy się pozycja z HA.
+- Rolety pokazują wyłącznie pozycję z HA. Starsze sterowniki milczą w ruchu; liczenie pozycji z czasu przejazdu zostało wycofane na życzenie (sterowniki będą wymienione).
 - Tekstury to ok. 116 MB w karcie graficznej. Podłogi, płytki na ścianach i drzwi idą przez `halved` (`room-kit.js`). Ten sam canvas ma mieć jedno `source` (`decor` w `scene.js`).
 
 ## Praca i sprawdzanie

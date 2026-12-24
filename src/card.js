@@ -5,7 +5,6 @@ import { OPENINGS, SHUTTERS, gateOpen, openingValue, shutterClosed, lampColor, s
 import { sunPosition, weatherOf } from './daylight.js';
 import { houseTime } from './time.js';
 import { openPictures } from './pictures.js';
-import { createTravel } from './travel.js';
 import { watchLeds, parseLeds, FRAME } from './live.js';
 import { tvApp } from './tv.js';
 import { createPopup, POPUP_CSS } from './popup.js';
@@ -42,7 +41,7 @@ class Floorplan3dCard extends HTMLElement {
     if (config.daylight && !Number.isFinite(config.daylight.orientation)) throw new Error('daylight.orientation: azymut (stopnie), w który patrzy górna krawędź rzutu');
     // literówka albo konfiguracja nowsza niż karta w pamięci przeglądarki: pomiń wpis i pokaż go w panelu
     const checked = dropUnknown(config);
-    this._travel = null; this._config = checked.config; this._unknown = checked.unknown; this._used = usedEntities(checked.config);
+    this._config = checked.config; this._unknown = checked.unknown; this._used = usedEntities(checked.config);
     this._view = config.view === 'plot' && !this._overview ? 'outside' : config.view || 'inside';
     this._zoom = null;
     this._destroy();
@@ -54,14 +53,7 @@ class Floorplan3dCard extends HTMLElement {
   get _outside() { return this._view !== 'inside'; }
   set _outside(on) { this._view = on ? 'outside' : 'inside'; }
 
-  set hass(hass) { this._raw = hass; this._ride(); this._sync(); }
-
-  // rolety, które milczą w ruchu: co sekundę nowa policzona pozycja (travel.js)
-  _ride() {
-    clearTimeout(this._riding); this._travel ??= createTravel(this._config?.shutters);
-    this._hass = this._travel.apply(this._raw);
-    if (this._travel.moving) this._riding = setTimeout(() => { if (this.isConnected) { this._ride(); this._sync(); } }, 1000);
-  }
+  set hass(hass) { this._hass = hass; this._sync(); }
 
   connectedCallback() { if (this._config && !this._scene) this._build(); }
   disconnectedCallback() { this._destroy(true); }
