@@ -45,7 +45,7 @@ Własna karta Home Assistanta `custom:floorplan-3d-card`: dom 1:1 w centymetrach
 - Błędy shaderów są sprawdzane tylko przy `FLOORPLAN_DEBUG` (podgląd ma je włączone, adres z `szybko` mierzy czas jak w karcie).
 - `userData.far` = uproszczona bryła do widoku całego domu (`coarse` w `batch.js`, narzędzia w kotłowni); w zbliżeniu rysuje się oryginał.
 - Pasek na żywo w innym pokoju niż przybliżony nie przerysowuje domu, a pod otwartym menu na telefonie odświeża się raz na sekundę.
-- Tekstury to ok. 215 MB w karcie graficznej. Ten sam canvas ma mieć jedno `source` (`decor` w `scene.js`).
+- Tekstury to ok. 116 MB w karcie graficznej. Podłogi, płytki na ścianach i drzwi idą przez `halved` (`room-kit.js`). Ten sam canvas ma mieć jedno `source` (`decor` w `scene.js`).
 
 ## Praca i sprawdzanie
 

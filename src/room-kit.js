@@ -4,9 +4,15 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { DOOR_H, ROOMS } from './plan.js';
 import { clockText } from './time.js';
 
-export const canvas = (w, h, draw) => {
-  const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
-  draw(cv.getContext('2d'), w, h);
+/** Duży wzór rysujemy w pełnym rozmiarze, a do karty graficznej idzie o połowę mniejszy: 4 razy mniej pamięci, w największym zbliżeniu bez widocznej różnicy. */
+export const halved = cv => {
+  const half = document.createElement('canvas'), g = half.getContext('2d'); half.width = cv.width / 2; half.height = cv.height / 2;
+  g.imageSmoothingQuality = 'high'; g.drawImage(cv, 0, 0, half.width, half.height); cv.width = 0;      // duży oddaje pamięć od razu
+  return half;
+};
+export const canvas = (w, h, draw, half) => {
+  let cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  draw(cv.getContext('2d'), w, h); if (half) cv = halved(cv);
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
   return t;
 };

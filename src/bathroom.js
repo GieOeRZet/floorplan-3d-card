@@ -32,7 +32,7 @@ export function furnishBathroom({ root, mat: shared, wallHeight, ambient, floor 
         g.restore();
       }
       g.fillStyle = joint; for (let i = 0; i <= 9; i++) g.fillRect(0, i * h - 1.5, W, 3); for (let i = 0; i <= 2; i++) g.fillRect(i * w - 1.5, 0, 3, H);
-    }), { roughness: 0.35, side: THREE.DoubleSide });
+    }, true), { roughness: 0.35, side: THREE.DoubleSide });
     m.map.wrapS = m.map.wrapT = THREE.RepeatWrapping; m.userData = { w: 180, h: 270 };
     return m;
   };

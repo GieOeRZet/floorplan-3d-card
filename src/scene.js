@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { halved } from './room-kit.js';
 import { hardwareClip, createFloorMask, createBackdrop } from './gpu.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { furnishWc } from './wc.js';
@@ -134,7 +135,7 @@ export function createScene(container, opts) {
     g.fillStyle = o.joint;
     for (let i = 0; i <= 10; i++) g.fillRect(0, i * H - 2, 2 * W, 4);
     for (let i = 0; i <= 2; i++) g.fillRect(i * W - 2, 0, 4, 10 * H);
-    const t = new THREE.CanvasTexture(cv);
+    const t = new THREE.CanvasTexture(halved(cv));
     t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8;
     return t;
   };
@@ -281,11 +282,7 @@ export function createScene(container, opts) {
     return cv;
   };
   const floorTexture = kind => {
-    let cv = PLANKS[kind] ? plankCanvas(PLANKS[kind]) : slabCanvas(kind, SLABS[kind]);
-    if (SLABS[kind] && kind !== 'marmur') {          // gładkie płytki bez żyłek: połowa rozmiaru wygląda tak samo
-      const half = document.createElement('canvas'), g = half.getContext('2d'); half.width = half.height = 1024;
-      g.imageSmoothingQuality = 'high'; g.drawImage(cv, 0, 0, 1024, 1024); cv = half;
-    }
+    const cv = halved(PLANKS[kind] ? plankCanvas(PLANKS[kind]) : slabCanvas(kind, SLABS[kind]));
     const t = new THREE.CanvasTexture(cv);
     t.colorSpace = THREE.SRGBColorSpace;
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
@@ -464,7 +461,7 @@ export function createScene(container, opts) {
       pane.position.set(w / 2, (y0 + y1) / 2, 0);
       g.add(pane);
     }
-    if (!leafCanvases.has(glassCount)) leafCanvases.set(glassCount, leafCanvas(glassCount));
+    if (!leafCanvases.has(glassCount)) leafCanvases.set(glassCount, halved(leafCanvas(glassCount)));
     const m = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: 4, bevelEnabled: false }).translate(0, 0, -2),
       decor(leafCanvases.get(glassCount), [1 / w, 1 / LEAF_H]));
     m.material.map.anisotropy = 8;
