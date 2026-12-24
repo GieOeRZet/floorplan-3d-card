@@ -10,6 +10,7 @@ import { drawScreen } from './tv.js';
 import { furnishKitchen, KITCHEN_LAMPS } from './kitchen.js';
 import { furnishDiningRoom, DINING_LAMPS } from './dining-room.js';
 import { furnishHallway } from './hallway.js';
+import { createAquariumLight } from './aquarium-light.js';
 
 const mean = colors => {                               // średni kolor paska jako lampa: barwa i siła 0..1
   const m = [0, 1, 2].map(k => colors.reduce((s, c) => s + c[k], 0) / colors.length), top = Math.max(...m);
@@ -77,7 +78,6 @@ export function furnishLivingRoom({ root, mat: shared, wallHeight, ambient, floo
   const aqua = lampGroup('aquarium', 'salon', group);
   const A = R.aquarium, leaf = new THREE.MeshStandardMaterial({ color: 0x6f9a3a, roughness: 0.8, emissive: 0x7fb83a, emissiveIntensity: 0 });
   const tube = new THREE.MeshStandardMaterial({ color: 0xdfe6ea, roughness: 0.5, emissive: 0xe8fbff, emissiveIntensity: 0 });
-  const aquaGlow = createGlow(new THREE.PlaneGeometry(1, 1).rotateY(Math.PI / 2), u => Math.sin(Math.PI * u) ** 2, { from: -0.9, to: 1.9, spread: 0.35, tint: 0x9fe2e8, strength: 0.75 });
   {
     const [x0, y0, x1, y1] = A.rect, z0 = A.h, z1 = z0 + A.tank;
     box([x0, y0, x1, y1], 0.3, z0 - 0.4, white, 0, aqua);
@@ -98,10 +98,11 @@ export function furnishLivingRoom({ root, mat: shared, wallHeight, ambient, floo
     leaves.castShadow = false; leaves.receiveShadow = true; aqua.add(leaves);
     const pane = box([x0, y0, x1, y1], z0, z1, glass, 0, aqua); pane.castShadow = false;
     for (const x of [x0, x1]) for (const y of [y0, y1]) box([x - 0.25, y - 0.25, x + 0.25, y + 0.25], z0, z1, mat(0x8fb7b4, { roughness: 0.2 }), 0, aqua);
-    box([x0 + 9, y0 + 1, x0 + 21, y1 - 1], z1 + 4.4, z1 + 6.6, black, 0.5, aqua);
-    const l = box([x0 + 10, y0 + 2, x0 + 20, y1 - 2], z1 + 4, z1 + 4.4, tube, 0, aqua); l.castShadow = false;
-    for (const y of [y0 + 1.5, y1 - 1.5]) box([x0 + 9, y - 0.4, x0 + 21, y + 0.4], z1, z1 + 5, black, 0, aqua);
-    const g = onWall(0, X0); aquaGlow.mesh.scale.set(1, 72, 100); aquaGlow.mesh.position.set(X0 + 0.95, z1 + 12, (y0 + y1) / 2); g.add(aquaGlow.mesh);
+    // lampa: aluminiowy profil na czarnych bokach, od spodu cały w taśmach LED
+    const [lx0, ly0, lx1, ly1] = A.lamp.rect, lz = z1 + A.lamp.gap, n = 10, pitch = (lx1 - lx0 - 1) / n;
+    box([lx0, ly0, lx1, ly1], lz, lz + 2.2, black, 0.5, aqua);
+    for (const y of [ly0, ly1 - 0.8]) box([lx0, y, lx1, y + 0.8], z1, lz + 1, black, 0, aqua);
+    for (let i = 0; i < n; i++) box([lx0 + 0.6 + i * pitch, ly0 + 1, lx0 + 0.4 + (i + 1) * pitch, ly1 - 1], lz - 0.3, lz, tube, 0, aqua).castShadow = false;
   }
 
   // --- zasłony: szarobrązowe z białym pasem wycinanych płatków między czarnymi listwami ---
@@ -372,7 +373,8 @@ export function furnishLivingRoom({ root, mat: shared, wallHeight, ambient, floo
     domki: [C.y1 - 36, C.y0 + 18].map(y => ({ at: [X0 + 38, y, C.h + 9], reach: 22 })),
   };
   const soft = createSoftLights(root, Object.values(sources).flat(), X0 - 1);
-  for (const m of new Set([...materials(), ...floors])) { soft.patch(m); dining.patch(m); kitchen.patch(m); hall.patch(m); }
+  const tank = createAquariumLight(root, R.aquarium);
+  for (const m of new Set([...materials(), ...floors])) { soft.patch(m); tank.patch(m); dining.patch(m); kitchen.patch(m); hall.patch(m); }
   function shine(id, colors) {                         // kolory punktów danego źródła; false = zgaszone
     const ids = Object.keys(sources), first = ids.slice(0, ids.indexOf(id)).reduce((s, k) => s + sources[k].length, 0);
     soft.set(first, sources[id].map((_, i) => colors ? colors[i] : [0, 0, 0]));
@@ -439,7 +441,7 @@ export function furnishLivingRoom({ root, mat: shared, wallHeight, ambient, floo
     setAquarium(on, brightness = 1) {
       const k = on ? 0.35 + 0.65 * brightness : 0;
       tube.emissiveIntensity = k; leaf.emissiveIntensity = 0.7 * k;
-      aquaGlow.show(on ? Array(8).fill([190, 235, 240].map(v => v * k)) : null);
+      tank.set(0, 1, [222, 245, 255], R.aquarium.lamp.power * k);
     },
     setSeason(on) { if (season.visible === on) return false; season.visible = on; everyday.visible = !on; for (const id in xmas) xmas[id](on && !!xmasOn[id]); ceiling.bulb.refresh(); return true; },
     setTime(hour, m) {

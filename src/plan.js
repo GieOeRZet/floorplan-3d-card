@@ -318,7 +318,8 @@ export const LIVING_ROOM = {
   tv: { y: 180, z: 130, w: 145, h: 83 },
   cabinet: { y0: 72, y1: 292, d: 42, z0: 8, h: 40, splits: [[156, 163], [218, 225]] },   // skośne podziały frontów: [góra, dół]
   speakers: [[879, 295, 914, 321], [879, 45.5, 914, 71.5]],   // przy akwarium i w rogu pod oknem
-  aquarium: { rect: [880, 326, 915, 361], h: 84, tank: 38 },
+  aquarium: { rect: [880, 326, 915, 361], h: 84, tank: 38,
+    lamp: { rect: [888, 326, 904, 361], gap: 4.4, angle: 170, power: 0.5 } },      // profil 16 x 35 cm, taśmy LED na całym spodzie
   curtains: { rod: [890, 1272], z: 245, panels: [[899, 948], [1213, 1262]] },
   sofa: { x0: 1078, x1: 1282, y0: 46, y1: 300, d: 98 },
   table: { x: 1124, y: 204, w: 80, l: 80, h: 42 },       // blat 80 x 80, po 20 cm od obu ramion sofy

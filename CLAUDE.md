@@ -26,6 +26,7 @@ Własna karta Home Assistanta `custom:floorplan-3d-card`: dom 1:1 w centymetrach
 - `src/scene.js` spina całość (render tylko na żądanie), `src/card.js` to element i stany HA, pokoje i sprzęty mają osobne pliki, działka jest w `src/plot.js`.
 - `src/batch.js`: nieruchome bryły są scalone. To, co się rusza, musi mieć `userData.live`.
 - Światło: łatki shaderów przez `onBeforeCompile` + `markHook` + `customProgramCacheKey`; kolejność `wash.apply`, własna łatka, `daymap.cover`. Nie dodawaj `PointLight` z cieniem.
+- `src/aquarium-light.js`: lampa akwarium (profil 16 x 35 cm) świeci tylko w dół, 170°. Nad nią nie ma poświaty na ścianie.
 - `src/door-light.js`: światło pokoju wychodzi przez uchylone drzwi, ale nie przez podłogę ani mur.
 
 ## Pułapki, na których już straciliśmy czas
