@@ -27,6 +27,7 @@ windows:               # otwarte = uchył skrzydła
   sypialnia_l: { entity: binary_sensor.okno_sypialnia_lewe }
 shutters:              # cover z current_position (100 = podniesiona)
   salon: { entity: cover.roleta_salon }
+  sypialnia: { entity: cover.roleta_sypialnia, travel: [27, 26] }   # sterownik milczy w ruchu: sekundy pełnego przejazdu w górę i w dół
 lamps:                 # dodatkowe lampy; efekt = pierścień wielobarwny, bez efektu = rgb_color
   lustro_wc: { entity: light.lustro_wc }
   sypialnia_2: { entity: light.sypialnia_podwojne }    # żyrandol 2+1: dwa klosze
