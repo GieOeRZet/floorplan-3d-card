@@ -87,7 +87,7 @@ Własna karta Home Assistanta `custom:floorplan-3d-card`: dom 1:1 w centymetrach
 
 ## Otwarte sprawy
 
-- Płynność na telefonie (Adreno 710), pomiar 25.12 wieczorem, w ruchu / ostro: dom 38/20, z zewnątrz 41/35, pokoje 22–29 / 9–13. Dwa dni wcześniej ostro było 35, 52 i 18–22, a na tym samym komputerze kod z obu dni maluje klatkę tak samo długo, więc przyczyny szukać w telefonie (nagrzanie, oszczędzanie energii). Czekamy na pomiar na chłodnym telefonie.
+- Płynność na telefonie (Adreno 710), punkt odniesienia z 26.12, w ruchu / ostro: dom 59/34, z zewnątrz 59/59, pokoje 36–50 / 16–23 (najsłabiej salon 36/16 i kuchnia 39/16). Ściany po 3,1 s, komplet z meblami po 4,4 s od startu karty. Przed sklejaniem wyposażenia (`makeKit`) pokoje miały 22–29 / 9–13. Wyniki zależą też od nagrzania telefonu, więc porównuj pomiary na chłodnym.
 - Brakuje: zdjęć kwiatów przy tarasie, encji światła garderoby i lampek nocnych, czujników kotła.
 - Założenia do potwierdzenia: wysokość ogrodzenia i garażu, wnętrze garażu.
 - Girlanda (`src/garland.js`): wisi tylko w święta (razem z soplami); poza nimi jej gniazda nie wolno przełączać ani wypisywać (`outdoorNow`), bo zasila co innego. Właściciel zapowiedział później inną logikę. Świecą tylko bańki, bez światła na otoczenie i bez poświaty.
