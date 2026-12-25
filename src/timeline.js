@@ -3,6 +3,7 @@ import { WINDOWS, ROOMS } from './plan.js';
 import { icon, tankSensor } from './popup.js';
 import { houseTime, clockText } from './time.js';
 import { make } from './sheet.js';
+import { outdoorNow } from './states.js';
 
 export const DAY = 24 * 3600000, STEP = 5 * 60000;
 const values = o => Object.values(o || {});
@@ -39,7 +40,7 @@ export function eventsOf(c, tracks, states) {
     const members = states[r.light]?.attributes?.entity_id;       // grupa: zdarzenia dają jej lampy, żeby nic się nie powtarzało
     if (!(Array.isArray(members) && members.some(m => lamps.has(m)))) follow(r.light, room(id), 'światło włączone', 'światło zgaszone');
   }
-  for (const l of [...values(c.lamps), ...values(c.outdoor)]) follow(l.entity, called(l.entity), 'włączone', 'wyłączone');
+  for (const l of [...values(c.lamps), ...outdoorNow(c, states)]) follow(l.entity, called(l.entity), 'włączone', 'wyłączone');
   for (const [id, d] of Object.entries(c.doors || {})) follow(d.entity, id === 'wejsciowe' ? 'Drzwi wejściowe' : `${room(id)}, drzwi`, 'otwarte', 'zamknięte');
   for (const w of WINDOWS) {
     for (const s of w.sashes) follow(c.windows?.[s]?.entity, `${room(w.id)}, okno`, 'otwarte', 'zamknięte');

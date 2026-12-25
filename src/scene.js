@@ -329,7 +329,7 @@ export function createScene(container, opts) {
   layDoormat(mesh, wash);
   layTerrace(mesh, wash);
   layEdging(mesh, wash);
-  buildPergola(mesh, wash); const garland = hangGarland(mesh, wash);
+  buildPergola(mesh, wash); const garland = hangGarland(root, mesh, wash);
   const sconces = hangSconces(root, wash);
   /** Coś się ruszyło: cienie słońca i zapalonych lamp policzymy raz, przy najbliższym rysowaniu. */
   const refreshShadows = () => { sun.shadow.needsUpdate = true; if (furnished) for (const r of [wc, bedroom, northRoom, southRoom, bathroom, vestibule, wardrobe, livingRoom]) r.refreshShadows(); };
@@ -1413,7 +1413,7 @@ export function createScene(container, opts) {
     setBoiler: later(state => { boilerRoom.setState(state); render(); }),
     /** Śnieg leżący na dachu i tarasie, 0..1. */
     setSnow(amount) { if (wash.uniforms.uSnow.value !== amount) { wash.uniforms.uSnow.value = amount; render(); } },
-    setSeason: later(on => { exterior.setSeason(on); wc.setSeason(on); if (livingRoom.setSeason(on) !== false) sun.shadow.needsUpdate = true; render(); }),
+    setSeason: later(on => { exterior.setSeason(on); garland.setSeason(on); wc.setSeason(on); if (livingRoom.setSeason(on) !== false) sun.shadow.needsUpdate = true; render(); }),
     dispose() { dead = true; clearTimeout(settle); observer.disconnect(); cancelAnimationFrame(pending); cancelAnimationFrame(pendingLight); cancelAnimationFrame(tween); controls.dispose(); drawing?.dispose(); renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove(); },
   };
 }

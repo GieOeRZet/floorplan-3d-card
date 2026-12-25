@@ -47,6 +47,11 @@ export function seasonOn(cfg, states) {
   return states[cfg?.season]?.state === 'on';
 }
 
+/** Światła na zewnątrz, które teraz istnieją. Poza świętami do gniazda girlandy bywa podłączone co innego, więc karta go nie rusza ani nie wypisuje. */
+export function outdoorNow(cfg, states) {
+  return Object.entries(cfg?.outdoor || {}).filter(([id]) => id !== 'girlanda' || seasonOn(cfg.outdoor.sople, states)).map(([, o]) => o);
+}
+
 /** Światło z osobnym włącznikiem głównym (WLED: segment bywa "on" przy zgaszonym pasku) świeci, gdy oba są włączone. */
 export function outdoorLit(cfg, states) {
   return states[cfg?.entity]?.state === 'on' && (!cfg.master || states[cfg.master]?.state === 'on');

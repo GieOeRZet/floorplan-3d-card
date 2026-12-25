@@ -263,7 +263,7 @@ class Floorplan3dCard extends HTMLElement {
     this._viewButton.textContent = this._outside ? 'Pokaż wnętrze' : 'Pokaż z zewnątrz';
     this._plotButton.hidden = this._viewButton.hidden || plot || !this._overview;
     this._outButton.hidden = this._viewButton.hidden || !plot;
-    for (const [id, b] of this._chips) b.hidden = !this._outside || (id === 'sople' && !this._season) || (!this._config.plot && (id === 'podjazd' || id === 'garaz'));
+    for (const [id, b] of this._chips) b.hidden = !this._outside || (['sople', 'girlanda'].includes(id) && !this._season) || (!this._config.plot && (id === 'podjazd' || id === 'garaz'));
     this._syncLive();
   }
 
@@ -391,7 +391,7 @@ class Floorplan3dCard extends HTMLElement {
     this._scene.setTv(tvApp(states[c.tv?.entity]), amb?.state === 'on' && (fixed && /manual|custom_color/i.test(amb.attributes.effect || '') ? [...fixed] : true));
     this._scene.setAquarium(tank?.state === 'on', (tank?.attributes?.brightness ?? 255) / 255);
     const outdoorOn = OUTDOOR.map(id => {
-      const s = states[c.outdoor?.[id]?.entity], on = outdoorLit(c.outdoor?.[id], states);
+      const s = states[c.outdoor?.[id]?.entity], on = outdoorLit(c.outdoor?.[id], states) && (id !== 'girlanda' || seasonOn(c.outdoor?.sople, states));
       if (id === 'led_front') { if (!on || !this._live.led_front?.leds) this._plainLeds(); }
       else this._scene.setOutdoor(id, on, s?.attributes?.rgb_color ?? undefined, (s?.attributes?.brightness ?? 255) / 255);
       this._chips.find(([k]) => k === id)?.[1].classList.toggle('on', on);

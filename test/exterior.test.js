@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { EDGING, GROUND_Z, PORCH, HALOGENS, FRONT_LEDS, ICICLES, PERGOLA, ROOF, SIZE, TERRACE, GARLAND, OUTDOOR } from '../src/plan.js';
-import { seasonOn, outdoorLit, isNight } from '../src/states.js';
+import { seasonOn, outdoorLit, outdoorNow, isNight } from '../src/states.js';
 import { parseLeds } from '../src/live.js';
 
 const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -69,6 +69,12 @@ test('girlanda: 17 + 16 + 17 żaróweczek, bez strony domu, kolory po kolei', ()
   assert.equal(bulbs.filter(b => b.x < x[0]).length, 17); assert.equal(bulbs.filter(b => b.x > x[1]).length, 17); assert.equal(bulbs.filter(b => b.y < y[0]).length, 16);
   bulbs.forEach((b, i) => { assert.equal(b.color, i % 4); assert.ok(b.y < y[1] && b.z + r < base + h - 6.5); });
   assert.ok(2 * r >= 5 && 2 * r <= 6);
+});
+
+test('girlanda: poza świętami jej gniazdo znika z list', () => {
+  const c = { outdoor: { taras: { entity: 'light.t' }, sople: { entity: 'switch.s', season: 'input_boolean.x' }, girlanda: { entity: 'switch.g' } } }, now = state => outdoorNow(c, { 'input_boolean.x': { state } }).map(o => o.entity);
+  assert.deepEqual(now('on'), ['light.t', 'switch.s', 'switch.g']); assert.deepEqual(now('off'), ['light.t', 'switch.s']);
+  assert.deepEqual(outdoorNow({ outdoor: { girlanda: { entity: 'switch.g' } } }, {}), []); assert.deepEqual(outdoorNow({}, {}), []);
 });
 
 test('opaska: obrzeże 6 cm, 5 cm nad gruntem, 40 cm od domu, na froncie równo ze schodami', () => {

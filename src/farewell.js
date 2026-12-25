@@ -1,7 +1,7 @@
 // "Dobranoc" i "Wychodzę": co świeci i które rolety są podniesione. Zaznaczone rzeczy gasi i opuszcza jeden przycisk.
 import { ROOMS, WINDOWS } from './plan.js';
 import { isDead, normalize, icon } from './popup.js';
-import { outdoorLit } from './states.js';
+import { outdoorLit, outdoorNow } from './states.js';
 import { openAlerts, openness } from './hive.js';
 
 const LAMP_ROOM = { lustro_wc: 'wc', sypialnia_1: 'sypialnia', sypialnia_2: 'sypialnia', panele_pn: 'pokoj_pn', pasek_pd: 'pokoj_pd', pasek_salon: 'salon', pasek_rtv: 'salon', jadalnia_1: 'jadalnia', jadalnia_2: 'jadalnia', kuchnia_sufit: 'kuchnia', kuchnia_blat: 'kuchnia' };
@@ -26,7 +26,7 @@ export function checklist(config, states, mode = {}) {
   const tv = states[config.tv?.entity];
   if (!isDead(tv) && !['off', 'standby'].includes(tv.state)) lights.push({ key: 'tv', name: 'Telewizor', entities: [config.tv.entity], count: 1, checked: true });
   lights.push(...row('festive', 'Ozdoby świąteczne', lamps.filter(([l]) => FESTIVE.includes(l)).map(([, l]) => l), true),
-    ...row('outdoor', 'Światła na zewnątrz', Object.values(config.outdoor || {}), false));
+    ...row('outdoor', 'Światła na zewnątrz', outdoorNow(config, states), false));
   const covers = WINDOWS.flatMap(w => {
     const entity = config.shutters?.[w.id]?.entity, s = states[entity];
     if (isDead(s) || openness(s) === 0) return [];

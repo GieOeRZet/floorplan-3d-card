@@ -6,8 +6,9 @@ import { GARLAND } from './plan.js';
 const COLORS = [0xf2b21c, 0x2a62d8, 0xd8262c, 0x2f9e4a];      // żółta, niebieska, czerwona, zielona
 const GLOW = [0xffb52a, 0x3f7dff, 0xff3a34, 0x3fd267];
 
-export function hangGarland(mesh, wash) {
+export function hangGarland(root, mesh, wash) {
   const { path, bulbs, r, drop } = GARLAND, V = (x, y, z) => new THREE.Vector3(x, z, y);
+  const group = new THREE.Group(); group.visible = false; group.userData.live = true; group.userData.tap = ['outdoor', 'girlanda']; root.add(group);      // wisi tylko w święta, tak jak sople
   // przewód: lekki zwis między żaróweczkami
   const wire = [];
   path.forEach(([x, y, z], i) => {
@@ -22,11 +23,11 @@ export function hangGarland(mesh, wash) {
     dark.push(new THREE.CylinderGeometry(1.25, 1.4, drop - r * 1.1, 8).translate(x, z + (drop + r * 1.1) / 2, y));
     glass[color].push(new THREE.LatheGeometry(profile, 12).translate(x, z, y));
   }
-  mesh(mergeGeometries(dark), wash.apply(new THREE.MeshStandardMaterial({ color: 0x1d1f21, roughness: 0.7 })), false).userData.tap = ['outdoor', 'girlanda'];
+  group.add(mesh(mergeGeometries(dark), wash.apply(new THREE.MeshStandardMaterial({ color: 0x1d1f21, roughness: 0.7 })), false));
   const lamps = glass.map((list, i) => {
     const m = new THREE.MeshStandardMaterial({ color: COLORS[i], roughness: 0.25, emissive: GLOW[i], emissiveIntensity: 0 });
-    mesh(mergeGeometries(list), m, false).userData.tap = ['outdoor', 'girlanda'];
+    group.add(mesh(mergeGeometries(list), m, false));
     return m;
   });
-  return { set(id, on) { for (const m of lamps) m.emissiveIntensity = on ? 0.85 : 0; } };
+  return { set(id, on) { for (const m of lamps) m.emissiveIntensity = on ? 0.85 : 0; }, setSeason(on) { group.visible = on; } };
 }
