@@ -75,7 +75,7 @@ export function* batchScene(tops, roomOf) {
         const pal = paletteKey(m);
         put(looks, [anchor.id, pal ?? m.uuid, o.receiveShadow, o.renderOrder, names.length].join(), { pal, anchor, material: m, names, receiveShadow: o.receiveShadow, renderOrder: o.renderOrder }, o);
       }
-      if (!m.alphaTest && o.castShadow) put(shades, [anchor.id, roomOf(o), side].join(), { anchor, side }, o);
+      if (!m.alphaTest && o.castShadow) { const room = roomOf(o); put(shades, [anchor.id, room, side].join(), { anchor, side, room }, o); }
     }
     const next = o !== anchor && (o.userData.live || !o.visible) ? o : anchor;
     for (const c of o.children) walk(c, next);
@@ -86,7 +86,7 @@ export function* batchScene(tops, roomOf) {
   const hollow = new Map(), casts = [...shades.values()], bodies = [...looks.values()].filter(l => l.list.length > 1);
   for (const s of casts) {
     if (!hollow.has(s.side)) hollow.set(s.side, new THREE.MeshBasicMaterial({ side: s.side, colorWrite: false, depthWrite: false }));
-    place(join(s, ['position']), hollow.get(s.side), s, LAYER.CAST).castShadow = true;
+    s.body = place(join(s, ['position']), hollow.get(s.side), s, LAYER.CAST); s.body.castShadow = true;
     yield;
   }
   for (const s of casts) for (const o of s.list) o.userData.shade = true;       // cień rzuca już bryła zbiorcza
@@ -113,5 +113,17 @@ export function* batchScene(tops, roomOf) {
     }
     return taken;
   }
-  return { merged, sync: palette.sync, near };
+  /** Bryły cienia pokoju rozdzielone według sideOf(o) (strony, od których mebel bywa półprzejrzysty): `whole` = dotychczasowe, `parts` = zastępcze. */
+  const shadesOf = (room, sideOf) => {
+    const whole = [], parts = [];
+    for (const s of casts) {
+      if (s.room !== room) continue;
+      const by = new Map(); for (const o of s.list) { const at = sideOf(o), k = at.join(); if (!by.has(k)) by.set(k, { at, list: [] }); by.get(k).list.push(o); }
+      if (by.size === 1 && !by.values().next().value.at.length) continue;
+      whole.push(s.body);
+      for (const { at, list } of by.values()) { const m = place(join({ anchor: s.anchor, list }, ['position']), hollow.get(s.side), s, LAYER.CAST); m.castShadow = true; m.visible = false; m.userData.sides = at; parts.push(m); }
+    }
+    return { whole, parts };
+  };
+  return { merged, sync: palette.sync, near, shadesOf };
 }

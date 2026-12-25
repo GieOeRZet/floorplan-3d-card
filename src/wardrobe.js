@@ -10,20 +10,22 @@ export function furnishWardrobe({ root, mat: shared, wallHeight, floor, ambient 
   const steel = mat(0xb9bcc0, { roughness: 0.3, metalness: 0.4 }), plinth = mat(0xcfcac3, { roughness: 0.8 });
   paintWalls(R.walls);
 
+  // cała szafa blaknie razem, tylko od strony swojej ściany (stands: -x, -y, +x, +y)
+  const at = side => (...a) => { const m = box(...a); m.userData.stands = side; return m; };
   // --- na wprost drzwi: lewe skrzydło w fioletowym połysku, prawe białe matowe z długim uchwytem ---
   {
-    const { rect: [x0, y0, x1, y1], h } = R.facing, c = (y0 + y1) / 2;
+    const { rect: [x0, y0, x1, y1], h } = R.facing, c = (y0 + y1) / 2, box = at(0);
     box([x0, y0, x1 - 6, y1], 0.3, 7, plinth);
     box([x0, y0, x1 - 0.4, y1], 7, h, white);      // korpus aż pod drzwi: szpara za nimi była z boku rządkiem kropek
     box([x1 - 1.8, y0 + 0.2, x1, c - 0.2], 7.4, h - 0.2, white);
     box([x1 - 1.8, c + 0.2, x1, y1 - 0.2], 7.4, h - 0.2, violet);
     box([x1 + 1.6, c - 5, x1 + 2.8, c - 3.6], 78, 146, steel);
-    for (const z of [82, 142]) rod([x1, z, c - 4.3], [x1 + 2, z, c - 4.3], 0.5, steel);
+    for (const z of [82, 142]) rod([x1, z, c - 4.3], [x1 + 2, z, c - 4.3], 0.5, steel).userData.stands = 0;
   }
 
   // --- po lewej: dwa skrzydła w fioletowym połysku między białymi bokami ---
   {
-    const { rect: [x0, y0, x1, y1], h } = R.left, c = (x0 + x1) / 2;
+    const { rect: [x0, y0, x1, y1], h } = R.left, c = (x0 + x1) / 2, box = at(3);
     box([x0, y0 + 6, x1, y1], 0.3, 7, plinth);
     box([x0, y0 + 2, x1, y1], 7, h, white);
     for (const [a, b] of [[x0, x0 + 1.8], [x1 - 1.8, x1]]) box([a, y0, b, y0 + 2], 7, h, white);

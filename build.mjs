@@ -23,6 +23,8 @@ const icons = Object.fromEntries([...new Set(sources.match(/mdi:[a-z0-9-]+/g))].
 
 // samodzielny podgląd (bez Home Assistant): kliknięcie pomieszczenia zapala "światło"
 const js = readFileSync('dist/floorplan-3d-card.js', 'utf8').replaceAll('</script', '<\\/script');
+// dist/ jest w publicznym repo: prywatne dane wolno wpisać tylko do podglądu w innym miejscu
+if (!process.env.FLOORPLAN_PREVIEW && ['PICTURES', 'NAMES', 'ORIENTATION'].some(k => process.env['FLOORPLAN_' + k])) throw new Error('Prywatne FLOORPLAN_* wymagają FLOORPLAN_PREVIEW poza repo');
 writeFileSync(process.env.FLOORPLAN_PREVIEW || 'dist/podglad.html', `<!doctype html>
 <html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Rzut domu 2,5D</title>

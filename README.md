@@ -2,6 +2,8 @@
 
 Własna karta (three.js, bez gotowych integracji floorplan). Geometria w centymetrach z rzutu 1316 x 944.
 
+**Dokumentacja:** [konfiguracja karty](docs/konfiguracja.md) · [dom i pokoje](docs/dom.md) · [silnik 3D](docs/silnik.md) · [rozwój i testy](docs/rozwoj.md)
+
 ## Instalacja
 Przez HACS: dodaj to repozytorium jako własne (typ *Pulpit*), pobierz, a potem krok 3. Ręcznie:
 1. Skopiuj `dist/floorplan-3d-card.js` do `/config/www/`.
@@ -191,7 +193,7 @@ Przytrzymanie przycisku "Pokaż z zewnątrz" otwiera panel z ustawieniami tylko 
 Sufit jest niewidoczny, ale zatrzymuje słońce: światło dzienne wpada tylko przez okna.
 Zero to podłoga w domu: ściany i podbitka na zewnątrz 260 cm, grunt 28 cm niżej; cokół ma 14 cm, elewacja zaczyna się równo z tarasem. Opaska (`src/edging.js`): antracytowe obrzeże 6 cm, 40 cm od domu i boków tarasu, na froncie zlicowane ze schodami; grys panda, przy tarasie bianco. Ganek (`src/porch.js`): podest z 4 desek i stopień z 2, każdy wysoki na jedną deskę 14 cm. Taras (`src/terrace.js`): 4 x 4 m, wysoki na jedną deskę (14 cm nad gruntem), okno tarasowe na środku, całe ryflowane deski 14 cm wzdłuż domu co 5 mm, dookoła opaska z deski.
 Salon: opis na rzucie 422 cm, rysunek (i suma 1316) daje 407 cm - przyjęto rysunek.
-Z zewnątrz (`src/exterior.js`): dach kopertowy 30° (przekrój A-A), okap 60 cm, spód podbitki 233 cm nad podłogą;
+Z zewnątrz (`src/exterior.js`): dach kopertowy 30° (przekrój A-A), okap 60 cm, spód podbitki 260 cm nad podłogą;
 komin antracytowy. Pominięto okna dachowe, rynny, donice i zieleń.
 Działka: przyjęte są odległość furtki od rogu ogrodzenia (220 cm), ogon bramy (180 cm), liczba tuj oraz wysokości garażu i ogrodzenia.
 

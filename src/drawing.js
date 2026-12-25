@@ -68,7 +68,7 @@ void main(){
 }`;
 
 export function createDrawing(renderer) {
-  const size = new THREE.Vector2(), target = new THREE.WebGLRenderTarget(4, 4, { samples: 4, colorSpace: THREE.SRGBColorSpace, generateMipmaps: false, depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedIntType) });
+  const size = new THREE.Vector2(), target = new THREE.WebGLRenderTarget(4, 4, { samples: 4, colorSpace: THREE.SRGBColorSpace, generateMipmaps: false, stencilBuffer: true, depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedInt248Type, undefined, undefined, undefined, undefined, undefined, undefined, THREE.DepthStencilFormat) });
   // barwy zapisane jak na płótnie: poświaty i przezroczystości mieszają się wtedy tak samo jak w zwykłym widoku (inaczej wychodzą bledsze)
   target.isXRRenderTarget = true; target.texture.internalFormat = 'RGBA8';
   const uniforms = { paint: { value: target.texture }, deep: { value: target.depthTexture }, px: { value: new THREE.Vector2() }, part: { value: new THREE.Vector2(1, 1) }, wide: { value: 1 }, fine: { value: 1 }, bold: { value: 1 }, near: { value: 1 }, far: { value: 2 }, reach: { value: 0 } };

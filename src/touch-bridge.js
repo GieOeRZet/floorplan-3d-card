@@ -9,7 +9,8 @@ export function createTouchBridge(host, scope = window) {
     button: type === 'pointermove' ? -1 : 0, buttons: type === 'pointerdown' || type === 'pointermove' ? 1 : 0, bubbles: true, composed: true, cancelable: true }));
   const start = e => {
     if (Math.abs(e.timeStamp - seen) < 40) return;      // przeglądarka wysłała już własne zdarzenie dla tego dotknięcia
-    const target = e.composedPath()[0];
+    const target = e.composedPath()[0], now = new Set([...e.touches].map(t => t.identifier));
+    for (const [id, f] of own) if (!now.has(id)) { own.delete(id); send('pointercancel', e.changedTouches[0], f); }      // palec, którego podniesienia nikt nie zgłosił (kolejny zrzut ekranu)
     for (const t of e.changedTouches) {
       const old = own.get(t.identifier); if (old) { own.delete(t.identifier); send('pointercancel', t, old); }
       const f = { id: next++, first: own.size === 0, target }; own.set(t.identifier, f); used++; send('pointerdown', t, f);

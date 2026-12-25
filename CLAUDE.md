@@ -1,5 +1,7 @@
 # Pamięć projektu
 
+Pełna dokumentacja: `docs/silnik.md` (scena i rysowanie), `docs/dom.md` (pokoje i meble), `docs/konfiguracja.md` (karta w Home Assistancie), `docs/rozwoj.md` (praca, testy, dziennik błędów). Zmieniasz działanie, popraw też dokument.
+
 Przeczytaj całość przed pracą i dopisuj tu nowe ustalenia w tym samym commicie co zmiana.
 **Repozytorium jest publiczne.** Nie trafiają tu: imiona, prywatne nazwy encji, adresy, współrzędne, dokładna orientacja domu, klucze ani zdjęcia. Te dane są w konfiguracji karty na pulpicie Home Assistanta (`rooms`, `daylight.orientation`, `pictures_key`); stamtąd je czytaj.
 
@@ -12,13 +14,13 @@ Własna karta Home Assistanta `custom:floorplan-3d-card`: dom 1:1 w centymetrach
 - Tylko to, co wynika z planu, zdjęć albo opisu. Niczego nie dorysowuj; założenia wypisz.
 - Perspektywa i kadr wnętrza się nie zmieniają. Po każdej zmianie porównaj obraz ze starą wersją.
 - Karta ma być lekka na telefonie. Bez fotorealizmu, stylu komiksowego i blueprintu: było, zostało wycofane.
-- Wyjątek, zatwierdzony: osobna karta pokoju w stylu „rysunek” z gotowych obrazów (`floorplan-room-card`). Wygląd i przepis: `tools/rysunek/STYL.md`, wzór `tools/rysunek/wzor.webp`. Próba: sam salon, na osobnym pulpicie.
+- Wyjątek, zatwierdzony: osobna karta pokoju w stylu „rysunek” z gotowych obrazów (`floorplan-room-card`). Wygląd i przepis: `tools/rysunek/STYL.md`, wzór `tools/rysunek/wzor.webp`. Obsługuje salon i cały dom (`room: dom`), na osobnym pulpicie.
 - Drugi zapisany styl, „linie” (granatowe bryły, białe krawędzie): `tools/linie/STYL.md`. Tylko wzór na później; w karcie go nie ma i bez prośby nie wdrażać.
 - Drzwi wewnętrzne uchylone ok. 15°, gdy nie mają czujnika. Okna otwierają się do środka, rolety są na zewnątrz i pokazują prawdziwą pozycję.
 - Żarówki neutralne białe; ciepłe tylko lampki nocne, LED-y i lampy podjazdu.
 - Ozdoby świąteczne i ich światło tylko w sezonie (przełącznik `season`).
 - `style: rysunek` na karcie 3D to ten sam żywy model w stylu „rysunek”: `src/drawing.js` rysuje dom do bufora i jednym przebiegiem dokłada kontury z głębi. Bez tego klucza karta ma wyglądać i działać dokładnie jak dotąd (sprawdzać różnicą zrzutów). Dwa przebiegi: INK liczy barwy i kreski, JOIN zostawia tylko kreski, które dokądś prowadzą (samotna kropka znika bez względu na przyczynę). Kropki sprawdzać przy gęstości 2,625 (telefon). W meblach korpus dochodzi pod front: szpara za frontem widziana z boku daje rządek kropek.
-- Miniatury pomieszczeń (`src/rooms-bar.js`) tylko w stylu „rysunek”, u góry zbliżenia; podpis to nazwa z konfiguracji, nigdy „Pokój”. Na zwykłej karcie 3D ich nie ma.
+- Miniatury pomieszczeń (`src/rooms-bar.js`) u góry zbliżenia: w stylu „rysunek” zawsze, na zwykłej karcie tylko z `thumbnails: true`; podpis to nazwa z konfiguracji, nigdy „Pokój”.
 - Nie ma: znaczników osób na modelu, herbu ani napisów klubu, nazw marek.
 - Rzut całej działki z góry jest wyłączony ze względu na zasoby (`plot.overview: true` go przywraca). Garaż i ogrodzenie są w widoku z zewnątrz i budują się dopiero po wejściu w niego.
 - Kamery: odłożone do odwołania.
@@ -29,7 +31,7 @@ Własna karta Home Assistanta `custom:floorplan-3d-card`: dom 1:1 w centymetrach
 - Plan: x w prawo, y w dół (front = większe y), z w górę; w three `(x, z, y)` w lokalnym układzie `root`. `GROUND_Z` −28, `PLINTH_Z` −14, ściany 260. Wszystkie wymiary są w `src/plan.js`.
 - `src/scene.js` spina całość (render tylko na żądanie), `src/card.js` to element i stany HA, pokoje i sprzęty mają osobne pliki, działka jest w `src/plot.js`.
 - `src/batch.js`: nieruchome bryły są scalone. To, co się rusza, musi mieć `userData.live`.
-- Światło: łatki shaderów przez `onBeforeCompile` + `markHook` + `customProgramCacheKey`; kolejność `wash.apply`, własna łatka, `daymap.cover`. Nie dodawaj `PointLight` z cieniem.
+- Światło: dodatki do shaderów tylko przez `createFeature` z `src/hooks.js`; kolejność ustala `rank`. Nie dodawaj `PointLight` z cieniem.
 - `src/aquarium-light.js`: lampa akwarium (profil 16 x 35 cm) świeci tylko w dół, 170°. Nad nią nie ma poświaty na ścianie.
 - `swallowGhost` w `src/touch.js`: po dotknięciu modelu telefon dosyła kliknięcie w to, co właśnie się otworzyło. Połykamy je u źródła, więc nowe okna nie wymagają własnej ochrony.
 - `src/door-light.js`: światło pokoju wychodzi przez uchylone drzwi, ale nie przez podłogę ani mur.
@@ -43,11 +45,13 @@ Własna karta Home Assistanta `custom:floorplan-3d-card`: dom 1:1 w centymetrach
 - Rzecz na parapecie musi stać przed uchylonym skrzydłem (góra skrzydła wchodzi ok. 9 cm w pokój) i mieć `userData.wall` tej ściany, inaczej zostaje w powietrzu.
 - Dwie ściany w jednej płaszczyźnie migoczą i przebijają; odsuń je o co najmniej 1 cm.
 - Drobne poziome krawędzie pod śniegiem dają morę.
-- Nowa sekcja lub klucz konfiguracji wymaga wpisu w `SECTIONS` w `src/problems.js`, inaczej karta go odrzuci.
+- Nowy identyfikator (lampa, drzwi, okno, pokój) w znanej sekcji konfiguracji musi być na liście z `SECTIONS` w `src/problems.js`, inaczej karta go pominie.
 
 - Czas do użycia jest ważniejszy niż klatki na sekundę. Każda zmiana shadera unieważnia je w pamięci telefonu, więc pierwsze wejście po aktualizacji jest najwolniejsze. Cały dom i zbliżenie muszą używać tych samych programów (`plain` w `scene.js`: płaszczyzny cięcia są zawsze, poza pokojem nic nie tną).
 - Dodatki materiałów (`src/hooks.js`): każdy to `createFeature` + `addFeature`, a `unify` składa z nich dwa wspólne programy (elewacja, wnętrze) razy cechy three (dwustronny, przezroczysty itd.): 18 dużych zamiast 85. Nowe światło w materiale dopisywać tylko tak, nigdy własnym `onBeforeCompile`. Dom pokazany na czas wczytywania trzyma swoje programy (freeze), nowe szykują się na kopiach.
 - `warm` w `scene.js`: po wczytaniu szykuje pierwsze zbliżenie porcjami: po jednej bryle na rodzaj rysowania w bufor 1 x 1 (`rehearse`, warstwa TRIAL), z oczekiwaniem na kartę graficzną i przerwą na dotyk, dopiero potem całe zbliżenie w jednym punkcie ekranu. Całość naraz zamrażała telefon na 5,8 s. Test: `tools/podglad/pierw.cjs`.
+- Mebel półprzejrzysty nie rzuca cienia (`fitShades`, `shadesOf`) i każdy jego punkt maluje się raz (szablon w `drawGhosts`). Bez tego na podłodze zostają plamy, kreski światła i kropkowane linie. Wysoki mebel w narożniku musi mieć `userData.stands`, żeby blakł w całości.
+- Dwukrotne dotknięcie poza pokojem: nie wolno opierać go na `isPrimary`, bo po zrzucie trzema palcami telefon pamięta palce, których nie ma. Test: `tools/podglad/dwa.cjs plik`.
 - Zbliżenie: po wejściu do pokoju `makeKit` skleja jego nieruchome wyposażenie (warstwa NEAR), osobno dla rzeczy znikających z daną ścianą i półprzejrzystych; oryginały zostają do dotyku.
 - Pierwszy obraz dopiero po `compileAsync` ścian (`shown`): malowany od razu szykował 8 dużych programów po kolei. Meble powstają w tym czasie.
 - Zrzut ekranu trzema palcami na domu blokował na telefonie dotyk modelu (przyciski działały): najpewniej przeglądarka uznaje palce za wciąż przyłożone i nie wysyła już `pointer*`, tylko `touch*` i kliknięcia. `src/touch-bridge.js` odtwarza wtedy `pointer*` z `touch*`. Test: `tools/podglad/palce3.cjs plik g`. `src/touch-watch.js` zapisuje ostatnie dotknięcia, odblokowuje sterowanie i pokazuje wiersz "sterowanie" w panelu "To urządzenie".

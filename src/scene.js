@@ -54,7 +54,7 @@ export function createScene(container, opts) {
   const born = performance.now();
   const { wallHeight, elevation, azimuth, mirror, interactive, orientation, drawn, header = 0 } = opts;      // drawn: styl rysunkowy, header: wysokość paska nad zbliżeniem
   const { onTap, onZoom, onDraw, onLost } = opts; let hand = { onTap, onZoom, onDraw, onLost };       // po przeniesieniu do nowej karty słucha już jej
-  const renderer = new THREE.WebGLRenderer({ antialias: !drawn, alpha: true }), drawing = drawn ? createDrawing(renderer) : null;
+  const renderer = new THREE.WebGLRenderer({ antialias: !drawn, alpha: true, stencil: !drawn }), drawing = drawn ? createDrawing(renderer) : null;
   renderer.debug.checkShaderErrors = !!globalThis.FLOORPLAN_DEBUG;      // samo pytanie o błędy zatrzymuje start; w podglądzie jest włączone
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
@@ -912,15 +912,16 @@ export function createScene(container, opts) {
   };
   const beside = (s, [x0, y0, x1, y1], e = 45) => s[0] < x1 + e && s[2] > x0 - e && s[1] < y1 + e && s[3] > y0 - e;
   // Sklejone wyposażenie pokoju: powstaje w tle po wejściu do niego (do tego czasu rysujemy oryginały); trzymamy cztery ostatnie, bo jeden to kilka MB. Rzeczy, które znikają z tą samą ścianą albo z tej samej strony bywają półprzejrzyste, tworzą własne bryły (userData.wall, userData.sides).
-  const kits = new Map(); let gather = null, making = null;
+  const kits = new Map(); let gather = null, shadesOf = null, making = null;
   const makeKit = async id => {
     if (!gather || kits.has(id) || making === id) return; making = id;
     const wallOf = o => { let w = null; for (; o && o !== root; o = o.parent) w = o.userData.wall ?? w; return w; };
     let t = 0; const rest = async () => { do await new Promise(r => setTimeout(r, 16)); while (!dead && making === id && (grip || tween || document.hidden)); t = performance.now(); return !dead && making === id; };
     const { rect } = roomBox(id), parts = new Map(), group = new THREE.Group(), taken = new Set(), drop = g => { for (const m of g.children) m.geometry.dispose(); g.removeFromParent(); };
+    const sidesOf = o => sides.flatMap((q, i) => q.has(o) ? [i] : []);
     if (!await rest()) return;
     const sides = [0, 1, 2, 3].map(i => new Set(findBlockers(id, i)));
-    for (const o of merged) if (o.userData.span && beside(o.userData.span, rect)) { const wall = wallOf(o), at = sides.flatMap((q, i) => q.has(o) ? [i] : []), key = `${wall}|${at}`; if (!parts.has(key)) parts.set(key, { wall, at, list: [] }); parts.get(key).list.push(o); }
+    for (const o of merged) if (o.userData.span && beside(o.userData.span, rect)) { const wall = wallOf(o), at = sidesOf(o), key = `${wall}|${at}`; if (!parts.has(key)) parts.set(key, { wall, at, list: [] }); parts.get(key).list.push(o); }
     for (const { wall, at, list } of parts.values()) {
       const from = group.children.length, work = gather(list, group);
       let step = work.next(); for (; !step.done; step = work.next()) if (performance.now() - t > 8 && !await rest()) { drop(group); return; }
@@ -929,9 +930,21 @@ export function createScene(container, opts) {
     }
     if (kits.has(id)) { drop(group); return; }      // ten sam pokój sklejał się dwa razy (szybkie wyjście i powrót)
     making = null; group.visible = false; group.userData.live = true; root.add(group);
-    if (kits.size > 3) { const [old, k] = kits.entries().next().value; drop(k.group); kits.delete(old); }
-    kits.set(id, { group, taken, walls: group.children.filter(m => m.userData.wall), ghosts: group.children.filter(m => m.userData.sides) });
+    if (kits.size > 3) { const [old, k] = kits.entries().next().value; drop(k.group); for (const m of k.shades.parts) { m.geometry.dispose(); m.removeFromParent(); } kits.delete(old); }
+    kits.set(id, { rect, group, taken, shades: shadesOf(id, sidesOf), walls: group.children.filter(m => m.userData.wall), ghosts: group.children.filter(m => m.userData.sides) });
     nearRoom = null; render();                  // nowe barwy trafią do palety przed najbliższym rysowaniem
+  };
+  // Mebel półprzejrzysty nie rzuca cienia: inaczej na podłodze zostają plamy i kreski światła po szafie, której prawie nie widać.
+  let shaded = '', lent = null, owed = false;      // owed: słońce policzyło cień bez tych mebli
+  const fitShades = () => {
+    const kit = zoom && blend && !tween ? kits.get(zoom.id) : null, now = kit?.shades.parts.length ? zoom.id + zoom.near.map(Number).join('') : '';
+    if (now === shaded) { if (lent && sun.shadow.needsUpdate) owed = true; return; } shaded = now;
+    if (owed) { owed = false; sun.shadow.needsUpdate = true; }
+    if (lent) { for (const m of lent.whole) m.visible = true; for (const m of lent.parts) m.visible = false; }
+    const rect = (kit ?? lent).rect; lent = null;
+    if (now) { lent = { ...kit.shades, rect: zoom.rect }; for (const m of lent.whole) m.visible = false; for (const m of lent.parts) m.visible = !m.userData.sides.some(i => zoom.near[i]); }
+    const p = new THREE.Vector3(), [x0, y0, x1, y1] = lent?.rect ?? rect;
+    for (const l of casters) { root.worldToLocal(l.getWorldPosition(p)); if (p.x > x0 && p.x < x1 && p.z > y0 && p.z < y1 && p.y < wallHeight + 5) l.shadow.needsUpdate = true; }
   };
   const pickNear = () => {
     if (nearRoom === zoom.id) return; nearRoom = zoom.id;
@@ -945,11 +958,13 @@ export function createScene(container, opts) {
   };
   const WHOLE = 1 << LAYER.MAIN | 1 << LAYER.BATCH, CLOSE = 1 << LAYER.MAIN | 1 << LAYER.NEAR;
   const drawGhosts = list => {
-    const saved = [...new Set([...list].flatMap(o => o.material))].map(m => [m, { blending: m.blending, blendSrc: m.blendSrc, blendDst: m.blendDst, blendSrcAlpha: m.blendSrcAlpha, blendDstAlpha: m.blendDstAlpha, blendAlpha: m.blendAlpha, colorWrite: m.colorWrite, depthWrite: m.depthWrite }]);
+    const saved = [...new Set([...list].flatMap(o => o.material))].map(m => [m, { blending: m.blending, blendSrc: m.blendSrc, blendDst: m.blendDst, blendSrcAlpha: m.blendSrcAlpha, blendDstAlpha: m.blendDstAlpha, blendAlpha: m.blendAlpha, colorWrite: m.colorWrite, depthWrite: m.depthWrite, stencilWrite: m.stencilWrite, stencilFunc: m.stencilFunc, stencilRef: m.stencilRef, stencilZPass: m.stencilZPass }]);
     camera.layers.set(LAYER.GHOST);
     for (const [m] of saved) Object.assign(m, { colorWrite: false, depthWrite: true });
     renderer.render(scene, camera);           // sama głębia, żeby przez mebel nie było widać jego własnego wnętrza
-    for (const [m, s] of saved) Object.assign(m, { colorWrite: s.colorWrite, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.ConstantAlphaFactor, blendDst: THREE.OneMinusConstantAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, blendAlpha: 0.3 });
+    for (const [m, s] of saved) Object.assign(m, { colorWrite: s.colorWrite, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.ConstantAlphaFactor, blendDst: THREE.OneMinusConstantAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, blendAlpha: 0.3,
+      stencilWrite: true, stencilFunc: THREE.EqualStencilFunc, stencilRef: 0, stencilZPass: THREE.IncrementStencilOp });      // każdy punkt raz: na stykach ścianek dwie na tej samej głębi dawały kropkowane linie
+    renderer.clearStencil();
     renderer.render(scene, camera);
     for (const [m, s] of saved) Object.assign(m, s);
     camera.layers.mask = CLOSE;
@@ -960,7 +975,8 @@ export function createScene(container, opts) {
   const paint = (coarse = false) => {
     if (!shown) return;
     if (dirty) { dirty = false; scene.updateMatrixWorld(); tint(); }
-    castShadows();
+    if (zoom && blend) aimCuts();
+    fitShades(); castShadows();
     camera.layers.mask = WHOLE;
     if (!zoom || !blend) { drawing?.begin(1, tiny); renderer.clippingPlanes = plain; renderer.render(scene, camera); renderer.clippingPlanes = []; drawing?.flush(camera); return; }
     // tyle samo płaszczyzn co przy wycinaniu pokoju, tylko nic nie tną: inaczej three.js dobiera programy wszystkim materiałom dwa razy na klatkę
@@ -1268,9 +1284,20 @@ export function createScene(container, opts) {
   const ray = new THREE.Raycaster(); ray.layers.enableAll();
   let down = null, since = 0;
   const twice = createDoubleTap();
-  renderer.domElement.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; since = e.timeStamp; });
+  // dwa dotknięcia poza przybliżonym pomieszczeniem: powrót do całego domu
+  const beyond = e => {
+    const r = renderer.domElement.getBoundingClientRect(); aimCuts();
+    ray.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2), camera);
+    const o = root.worldToLocal(ray.ray.origin.clone()), d = root.worldToLocal(ray.ray.at(1, new THREE.Vector3())).sub(o);
+    return !looksInto([o.x, o.z, o.y], [d.x, d.z, d.y], zoom.at, zoom.walls.map(w => !w && OPEN_ZONES.includes(zoom.id)), wallHeight);
+  };
+  const back = e => { if (twice(e.clientX, e.clientY, e.timeStamp)) hand.onZoom?.(null); };
+  let crowd = false;                          // w tym dotknięciu brał udział drugi palec (szczypanie to nie dotknięcia)
+  renderer.domElement.addEventListener('pointerdown', e => { crowd = controls._pointers.length > 1; down = [e.clientX, e.clientY]; since = e.timeStamp; });
   renderer.domElement.addEventListener('pointerup', e => {
-    if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return;
+    const slip = down ? Math.hypot(e.clientX - down[0], e.clientY - down[1]) : Infinity;
+    if (slip > 6 && slip <= 16 && zoom && !tween && !crowd && e.pointerType !== 'mouse' && e.timeStamp - since < 300 && beyond(e)) { swallowGhost(renderer.domElement); back(e); return; }      // szybkie puknięcie kciukiem lekko się ślizga
+    if (slip > 6 || crowd) return;
     if (e.pointerType !== 'mouse') swallowGhost(renderer.domElement);
     if (tween) return;
     const r = renderer.domElement.getBoundingClientRect();
@@ -1313,12 +1340,7 @@ export function createScene(container, opts) {
         if (near && tapOf(firstHit(root.children)?.object) === tapOf(near.object)) { tap = tapOf(near.object); break; }
       }
     }
-    // dwa dotknięcia poza przybliżonym pomieszczeniem: powrót do całego domu
-    if (zoom && e.isPrimary && !hit && !tap) {
-      aim([0, 0]);
-      const o = root.worldToLocal(ray.ray.origin.clone()), d = root.worldToLocal(ray.ray.at(1, new THREE.Vector3())).sub(o);
-      if (!looksInto([o.x, o.z, o.y], [d.x, d.z, d.y], zoom.at, zoom.walls.map(w => !w && OPEN_ZONES.includes(zoom.id)), wallHeight)) { if (twice(e.clientX, e.clientY, e.timeStamp)) hand.onZoom?.(null); return; }
-    }
+    if (zoom && !hit && !tap && beyond(e)) { back(e); return; }
     twice();
     if (tap) hand.onTap?.(...tap);
   });
@@ -1351,7 +1373,7 @@ export function createScene(container, opts) {
     let step = work.next(), t = performance.now();
     for (; !step.done; step = work.next()) if (performance.now() - t > 12) { hide(); await breathe(); if (dead) return; show(); t = performance.now(); }
     function hide() { for (const o of held) root.remove(o); }
-    ({ merged, sync: tint, near: gather } = step.value); nearRoom = null; castAgain();
+    ({ merged, sync: tint, near: gather, shadesOf } = step.value); nearRoom = null; castAgain();
     const pictures = new Set(); scene.traverse(o => { for (const m of [o.material].flat()) for (const k of ['map', 'emissiveMap']) if (m?.[k]?.image) pictures.add(m[k]); });
     mark('meble');
     // wspólne programy: pokazany już dom dostaje je dopiero gotowe, do tego czasu szykujemy je na kopiach jego materiałów
