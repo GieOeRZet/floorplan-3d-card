@@ -7,12 +7,13 @@ import { createBulb } from './bulb.js';
 
 export function furnishVestibule({ root, mat: shared, wallHeight, ambient, floor }) {
   let seed = 87; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const { mat, textured, add, box, cyl, rod, paintWalls, respond, isLamp } = createKit({ root, mat: shared, wallHeight, room: 'wiatrolap' });
+  const { group, mat, textured, add, box, cyl, rod, paintWalls, respond, isLamp } = createKit({ root, mat: shared, wallHeight, room: 'wiatrolap' });
   const [X0, , X1, Y1] = R.room;
   const graphite = mat(0x34363b, { roughness: 0.6 }), cream = mat(0xe3d6c8, { roughness: 0.85 }), oak = mat(0xd3a566, { roughness: 0.6 }), black = mat(0x1a1a1c, { roughness: 0.6 });
   paintWalls(R.walls);
 
   // --- szafa z lustrem, ławka, panele ---
+  const before = group.children.length;
   {
     const { rect: [x0, y0, x1, y1], h, split } = R.cabinet, { y1: end, h: seat, panel, rail: [r0, r1] } = R.bench;
     box([x0, y0, x1 - 2, y1 - 3], 0.3, h - 2, graphite);
@@ -33,6 +34,9 @@ export function furnishVestibule({ root, mat: shared, wallHeight, ambient, floor
       add(new THREE.SphereGeometry(0.9, 10, 8), black, x + 4.5, r1 - 1, y);
     }
   }
+
+  // plecami do ściany zachodniej: blaknie tylko od jej strony, nie od boku szafy
+  for (const o of group.children.slice(before)) o.traverse(m => { m.userData.stands = 0; });
 
   // --- biały wazon z trawą pampasową ---
   {

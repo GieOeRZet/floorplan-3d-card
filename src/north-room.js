@@ -77,6 +77,7 @@ export function furnishNorthRoom({ root, mat: shared, wallHeight, ambient, floor
   }
 
   // --- białe meble przy ścianie wschodniej: fronty na zachód, różowe blaty i listwy ---
+  const before = group.children.length;
   const knob = (x, z, y) => { rod([x, z, y], [x - 3, z, y], 0.8, pink); add(new THREE.SphereGeometry(2, 14, 10).scale(0.6, 1, 1), white, x - 3.4, z, y); };
   const carcass = ([x0, y0, x1, y1], h) => {
     box([x0 - 1.5, y0 - 1, x1, y1 + 1], h - 2.5, h, pink);
@@ -133,6 +134,9 @@ export function furnishNorthRoom({ root, mat: shared, wallHeight, ambient, floor
     box([x0 + 6, y0 + 5, x1 - 6, y1 - 6], 11.5, 26, mat(0xd8a3c9), 1); box([x0 + 6, y0 + 5, x1 - 6, y1 - 6], 39.5, 52, mat(0xd9d8da), 1);
     [[0xe9a3bf, 9, 9], [0x9a6fb8, 20, 12], [0xe9dccb, 13, 22]].forEach(([c0, dx, dy]) => add(new THREE.SphereGeometry(6, 18, 14), mat(c0, { roughness: 1 }), x0 + dx, 74, y0 + dy));
   }
+
+  // plecami do ściany wschodniej: blakną tylko od jej strony, nie od boku szafy i regału
+  for (const o of group.children.slice(before)) o.traverse(m => { m.userData.stands = 2; });
 
   // --- dywan i dwa stoliki-kostki ---
   {
