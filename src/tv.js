@@ -15,12 +15,14 @@ const APPS = [
   [/tvp/i, 'TVP VOD', ['#d3203a', '#2a0610'], '#ffffff'],
   [/apple/i, 'Apple TV+', ['#4b4b52', '#0a0a0c'], '#ffffff'],
   [/playtv|^tv$|watch tv/i, 'TV', ['#2f8fd8', '#0a2f1c'], '#ffffff'],
+  [/launcher|dreamx|^android tv$|^google tv$/i, 'Google TV', ['#3c4c66', '#0c1018'], '#ffffff'],
   [/hdmi/i, '', ['#3c4c66', '#0c1018'], '#ffffff'],
 ];
 
 export function screenOf(app) {
   const name = String(app || '').trim(), [, text, colors, ink] = APPS.find(([re]) => re.test(name)) ?? [0, '', ['#3b5f8a', '#0c1424'], '#ffffff'];
-  return { text: text || name.slice(0, 18) || 'TV', colors, ink };
+  const shown = /^\w+(\.\w+){2,}$/.test(name) ? 'TV' : name.slice(0, 18);      // nieznana aplikacja podana samym identyfikatorem (com.firma.program): bez uciętego napisu
+  return { text: text || shown || 'TV', colors, ink };
 }
 
 /** Co pokazuje telewizor: null = wyłączony, inaczej nazwa aplikacji lub źródła. */

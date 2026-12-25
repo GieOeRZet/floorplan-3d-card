@@ -20,6 +20,10 @@ test('plansza aplikacji: znane i nieznane nazwy', () => {
   assert.equal(screenOf('TV').text, 'TV');
   assert.equal(screenOf('HDMI 2').text, 'HDMI 2');
   assert.equal(screenOf('Nowa aplikacja').text, 'Nowa aplikacja');
+  assert.equal(screenOf('com.google.android.apps.tv.launcherx').text, 'Google TV');
+  assert.equal(screenOf('org.droidtv.playtv').text, 'TV');
+  assert.equal(screenOf('pl.tvn.player.tv').text, 'Player');
+  assert.equal(screenOf('com.firma.nieznany').text, 'TV');      // sam identyfikator: bez uciętego napisu
 });
 
 test('poświata: pierwsza dioda świeci na początku paska, równy pasek daje równe światło', () => {
