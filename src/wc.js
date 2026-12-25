@@ -175,7 +175,8 @@ export function furnishWc({ root, mat: shared, wallHeight, ambient, surfaces = [
     map.needsUpdate = true;
   };
   setLamp(false);
-  decorateWc({ add, box, rod, mat });
+  const season = new THREE.Group(); season.visible = false; season.userData.live = true; group.add(season);      // rzeczy tylko na święta
+  decorateWc({ add, box, rod, mat, season });
 
   // --- plafon na wysokości sufitu; półprzezroczysty, żeby nie zasłaniał wnętrza z góry ---
   const { x: px, y: py, r: pr } = WC.plafon;
@@ -192,5 +193,6 @@ export function furnishWc({ root, mat: shared, wallHeight, ambient, surfaces = [
     opal.emissiveIntensity = on ? 0.6 + 0.6 * brightness : 0;
     opal.opacity = on ? 0.8 : 0.45;
   };
-  return { setLamp, setPlafon, refreshShadows: bulb.refresh };
+  const setSeason = on => { if (season.visible === on) return; season.visible = on; bulb.refresh(); };
+  return { setLamp, setPlafon, setSeason, refreshShadows: bulb.refresh };
 }

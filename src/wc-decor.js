@@ -1,4 +1,4 @@
-// Ozdoby i drobiazgi w WC wg zdjęć. Każdy blok to jeden przedmiot - sezonowe można usunąć w całości.
+// Ozdoby i drobiazgi w WC wg zdjęć. Każdy blok to jeden przedmiot; świąteczne trafiają do grupy season.
 import * as THREE from 'three';
 import { WC, CISTERN } from './plan.js';
 
@@ -9,7 +9,7 @@ const canvasMap = (w, h, draw) => {
   return t;
 };
 
-export function decorateWc({ add, box, rod, mat }) {
+export function decorateWc({ add, box, rod, mat, season }) {
   let seed = 17; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const black = mat(0x1b1b1d, { roughness: 0.5 }), gold = mat(0xc9a352, { roughness: 0.3, metalness: 0.4 });
   const cyl = (r0, r1, h, m, x, z, y) => add(new THREE.CylinderGeometry(r0, r1, h, 28), m, x, z + h / 2, y);
@@ -102,25 +102,25 @@ export function decorateWc({ add, box, rod, mat }) {
     for (const [dx, dy] of [[-3, -6], [2, -4], [3, 1], [-2, 4], [1, 7]])
       rod([cx, z + 3, y], [cx + dx, z + 22, y + dy], 0.22, mat(0xc08a4e));
   }
-  {                                                   // świąteczna tabliczka "Santa Stop here!" (sezonowa)
+  {                                                   // świąteczna tabliczka "Santa Stop here!", tylko w okresie świątecznym
     const y0 = cy0 + 26, w = 42, h = 20, x = cx1 - 7;
     // obrys strzałki w prawo; jednostki: cm
     const arrow = [[0, 6], [3, 9.5], [0, 13], [31, 13], [31, 17], [w, 9.5], [31, 2], [31, 6]];
     const shape = new THREE.Shape(arrow.map(p => new THREE.Vector2(...p)));
     const west = g => g.rotateY(-Math.PI / 2);       // przód na zachód, prawa strona napisu na południe
     const red = mat(0xc4201f, { roughness: 0.5 });
-    add(west(new THREE.ExtrudeGeometry(shape, { depth: 2, bevelEnabled: false })), red, x, shelfZ, y0);
-    box([x - 2, y0 + 3, x, y0 + 7], shelfZ, shelfZ + 7, red);
-    box([x - 2, y0 + 26, x, y0 + 30], shelfZ, shelfZ + 7, red);
+    add(west(new THREE.ExtrudeGeometry(shape, { depth: 2, bevelEnabled: false })), red, x, shelfZ, y0, season);
+    box([x - 2, y0 + 3, x, y0 + 7], shelfZ, shelfZ + 7, red, season);
+    box([x - 2, y0 + 26, x, y0 + 30], shelfZ, shelfZ + 7, red, season);
     const text = new THREE.MeshStandardMaterial({ transparent: true, roughness: 0.6, depthWrite: false, map: canvasMap(840, 400, g => {
       g.textAlign = 'center'; g.lineJoin = 'round'; g.strokeStyle = '#c4201f'; g.fillStyle = '#f4efe8';
       g.font = 'italic bold 170px Georgia, serif'; g.lineWidth = 34; g.strokeText('Santa', 330, 142); g.fillText('Santa', 330, 142);
       g.font = 'bold 84px Arial, sans-serif'; g.fillText('Stop here!', 350, 228);
     }) });
-    add(west(new THREE.PlaneGeometry(w, h)), text, x - 2.15, shelfZ + h / 2, y0 + w / 2).castShadow = false;
+    add(west(new THREE.PlaneGeometry(w, h)), text, x - 2.15, shelfZ + h / 2, y0 + w / 2, season).castShadow = false;
     const bulb = mat(0xfaf6ec, { roughness: 0.3 });
     for (const [u, v] of [[5, 6.7], [11, 6.7], [17, 6.7], [23, 6.7], [29, 6.7], [32.4, 4.6], [35.6, 7], [38.8, 9.5], [35.6, 12], [32.4, 14.4]])
-      ball(0.7, bulb, x - 2.3, shelfZ + v, y0 + u);
+      add(new THREE.SphereGeometry(0.7, 24, 16), bulb, x - 2.3, shelfZ + v, y0 + u, season);
   }
 
   // --- ściana zachodnia obok lustra: ażurowa ozdoba "Tunisia" z otwieranymi drzwiczkami ---
