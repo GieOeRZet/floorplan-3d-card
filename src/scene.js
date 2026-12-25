@@ -12,6 +12,7 @@ import { furnishWardrobe } from './wardrobe.js';
 import { furnishPantry } from './pantry.js';
 import { furnishBoilerRoom } from './boiler-room.js';
 import { furnishLivingRoom } from './living-room.js';
+import { safeCapture } from './touch-bridge.js';
 import { AROUND, isLight, tapOf, createDoubleTap, swallowGhost } from './touch.js';
 import { createDoorLight } from './door-light.js';
 import { hangSconces } from './sconces.js';
@@ -59,7 +60,7 @@ export function createScene(container, opts) {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   container.appendChild(renderer.domElement);
-  renderer.domElement.style.display = 'block';
+  renderer.domElement.style.display = 'block'; safeCapture(renderer.domElement);
 
   const scene = new THREE.Scene();
   const root = new THREE.Group();           // układ planu: (x, z, y)
@@ -1025,7 +1026,13 @@ export function createScene(container, opts) {
     grip = false; controls.enabled = interactive; limits(); controls.update(); render();
   };
   renderer.domElement.addEventListener('pointerdown', () => { if ((tween && performance.now() - flightAt > 3000) || (!tween && controls.enabled !== interactive)) revive(); }, { capture: true });
-  renderer.domElement.addEventListener('pointerdown', e => { if (e.isPrimary && controls._pointers?.length) for (const id of [...controls._pointers]) renderer.domElement.dispatchEvent(new PointerEvent('pointercancel', { pointerId: id, pointerType: e.pointerType })); }, { capture: true });
+  // Palec, którego puszczenia nikt nie zgłosił, sterownik liczyłby dalej. Czyścimy go przy nowym pierwszym palcu, a przy kolejnym wtedy, gdy milczy od 4 s.
+  const alive = new Map();
+  for (const t of ['pointerdown', 'pointermove']) renderer.domElement.addEventListener(t, e => {
+    if (t === 'pointerdown') for (const id of [...controls._pointers]) if (e.isPrimary || e.timeStamp - (alive.get(id) ?? -1e9) > 4000) renderer.domElement.dispatchEvent(new PointerEvent('pointercancel', { pointerId: id, pointerType: e.pointerType }));
+    if (t === 'pointerdown' && !controls._pointers.length) alive.clear();
+    alive.set(e.pointerId, e.timeStamp);
+  }, { capture: true });
   renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); if (!dead) hand.onLost?.(); });
   controls.addEventListener('start', () => { grip = true; });
   controls.addEventListener('end', () => { grip = false; if (renderer.getPixelRatio() !== SHARP || soft) { clearTimeout(settle); settle = setTimeout(sharpen, 180); } });

@@ -3,7 +3,7 @@ const SHORT = { pointerdown: 'v', pointerup: '^', pointercancel: 'x' };
 /** Czy ten ruch palca powinien był obrócić dom: jeden palec, wyraźne przeciągnięcie po płótnie. */
 export const wasDrag = (from, to) => !!from?.canvas && from.id === to.id && !from.multi && Math.hypot(to.x - from.x, to.y - from.y) > 40;
 
-export function createTouchWatch(host, { canvas, state, revive, scope = window }) {
+export function createTouchWatch(host, { canvas, state, revive, bridged = () => 0, scope = window }) {
   const log = []; let from = null, saves = 0;
   const name = n => n === canvas() ? 'dom' : n?.className?.baseVal ?? n?.className ?? n?.tagName ?? '?';
   const note = e => {
@@ -16,5 +16,5 @@ export function createTouchWatch(host, { canvas, state, revive, scope = window }
     if (Math.abs(was.angle - before) < 1e-4 && !was.flying) { saves++; log.push(`! ${was.text}`); revive(); }
   };
   for (const t of Object.keys(SHORT)) scope.addEventListener(t, note, true);
-  return { mark(label) { log.push(`${label}: ${state().text}`); }, text: () => `sterowanie: ${state().text} · odblokowania ${saves} · ${log.join(' · ') || 'brak dotknięć'}`, dispose() { for (const t of Object.keys(SHORT)) scope.removeEventListener(t, note, true); } };
+  return { mark(label) { log.push(`${label}: ${state().text}`); }, text: () => `sterowanie: ${state().text} · odblokowania ${saves}, odtworzone palce ${bridged()} · ${log.join(' · ') || 'brak dotknięć'}`, dispose() { for (const t of Object.keys(SHORT)) scope.removeEventListener(t, note, true); } };
 }
