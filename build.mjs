@@ -46,7 +46,7 @@ const windows = ['sypialnia_l','sypialnia_p','pokoj_pn_l','pokoj_pn_p','salon','
 const shutters = ['sypialnia','pokoj_pn','salon','jadalnia','lazienka','pokoj_pd','kotlownia','kuchnia'];
 const ids = { light: [...rooms, 'lustro_wc', 'sypialnia_2', 'sypialnia_1', 'panele_pn', 'pasek_pd', 'pasek_salon', 'pasek_rtv', 'choinka', 'domki', 'jadalnia_2', 'jadalnia_1', 'kuchnia_sufit', 'kuchnia_blat', 'gwiazdy_kuchnia', 'akwarium', 'ambilight'].map(i => 'light.' + i), door: doors.map(i => 'binary_sensor.drzwi_' + i),
   window: windows.map(i => 'binary_sensor.okno_' + i), shutter: shutters.map(i => 'cover.' + i),
-  outdoor: ['light.halogen_rogi', 'light.halogen_srodki', 'light.led_front', 'light.sople', 'light.taras', 'light.podjazd', 'light.garaz'], season: ['input_boolean.swieta'] };
+  outdoor: ['light.halogen_rogi', 'light.halogen_srodki', 'light.led_front', 'light.sople', 'light.girlanda', 'light.taras', 'light.podjazd', 'light.garaz'], season: ['input_boolean.swieta'] };
 const pictures = ${process.env.FLOORPLAN_PICTURES ? readFileSync(process.env.FLOORPLAN_PICTURES, 'utf8') : 'undefined'};   // prywatne obrazy, tylko w lokalnym buildzie
 const names = ${process.env.FLOORPLAN_NAMES || '{}'};   // prywatne nazwy pokoi, tylko w lokalnym buildzie
 const q = new URLSearchParams(location.search);
@@ -199,7 +199,7 @@ card.setConfig({ aspect_ratio: 'auto', style: q.has('rysunek') ? 'rysunek' : und
       salon: [{ entity: 'cover.salon', name: 'Roleta' }, { entity: 'climate.salon', name: 'Ciepło' }, { entity: 'light.salon', name: 'Światło' }, { entity: 'climate.klima', name: 'Klima' }, { entity: 'light.pasek_salon', name: 'LED w rogu', icon: 'mdi:led-strip-variant' }, { entity: 'light.pasek_rtv', name: 'LED pod RTV', icon: 'mdi:led-strip-variant' }, { entity: 'media_player.tv', name: 'Telewizor' }] } },
   pictures, view: q.has('dzialka') ? 'plot' : q.has('zewnatrz') ? 'outside' : 'inside', night: { entity: 'sun.sun' }, daylight: q.has('bez-dnia') ? undefined : { orientation: ${+(process.env.FLOORPLAN_ORIENTATION || 180)}, sun: 'sun.sun', weather: 'weather.dom' },
   outdoor: { halogen_rogi: { entity: 'light.halogen_rogi' }, halogen_srodki: { entity: 'light.halogen_srodki' }, led_front: { entity: 'light.led_front', live: 'sensor.wlvp' },
-    sople: { entity: 'light.sople', season: 'input_boolean.swieta' }, taras: { entity: 'light.taras' }, podjazd: { entity: 'light.podjazd' }, garaz: { entity: 'light.garaz' } },
+    sople: { entity: 'light.sople', season: 'input_boolean.swieta' }, girlanda: { entity: 'light.girlanda' }, taras: { entity: 'light.taras' }, podjazd: { entity: 'light.podjazd' }, garaz: { entity: 'light.garaz' } },
   plot: { overview: q.has('dzialka'), gate: { entity: gates[0] }, wicket: { entity: 'script.furtka' }, garage_left: { entity: gates[1] }, garage_right: { entity: gates[2] } } });
 card.addEventListener('hass-more-info', e => {
   const id = e.detail.entityId, p = states[id].attributes.current_position;

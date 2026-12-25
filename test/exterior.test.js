@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { EDGING, GROUND_Z, PORCH, HALOGENS, FRONT_LEDS, ICICLES, PERGOLA, ROOF, SIZE, TERRACE } from '../src/plan.js';
+import { EDGING, GROUND_Z, PORCH, HALOGENS, FRONT_LEDS, ICICLES, PERGOLA, ROOF, SIZE, TERRACE, GARLAND, OUTDOOR } from '../src/plan.js';
 import { seasonOn, outdoorLit, isNight } from '../src/states.js';
 import { parseLeds } from '../src/live.js';
 
@@ -61,6 +61,14 @@ test('pergola: 3 x 3 m, na tarasie, 20 cm od ściany i pod podbitką', () => {
   assert.equal(x[1] - x[0], 300); assert.equal(y[1] - y[0], 300); assert.equal(y[1], -20);
   assert.ok(base + h < ROOF.soffit && -y[1] < ROOF.over);
   assert.ok(x[0] > TERRACE.x[0] && x[1] < TERRACE.x[1] && -y[0] < TERRACE.depth);
+});
+
+test('girlanda: 17 + 16 + 17 żaróweczek, bez strony domu, kolory po kolei', () => {
+  const { bulbs, r } = GARLAND, { x, y, base, h } = PERGOLA;
+  assert.equal(bulbs.length, 50); assert.ok(OUTDOOR.includes('girlanda'));
+  assert.equal(bulbs.filter(b => b.x < x[0]).length, 17); assert.equal(bulbs.filter(b => b.x > x[1]).length, 17); assert.equal(bulbs.filter(b => b.y < y[0]).length, 16);
+  bulbs.forEach((b, i) => { assert.equal(b.color, i % 4); assert.ok(b.y < y[1] && b.z + r < base + h - 6.5); });
+  assert.ok(2 * r >= 5 && 2 * r <= 6);
 });
 
 test('opaska: obrzeże 6 cm, 5 cm nad gruntem, 40 cm od domu, na froncie równo ze schodami', () => {

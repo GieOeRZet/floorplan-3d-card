@@ -130,6 +130,7 @@ outdoor:               # oświetlenie podbitki (widok z zewnątrz)
     master: light.led_front_main       # włącznik główny WLED, jeśli jest osobną encją
     live: sensor.wlvp_led_front        # integracja WLED Live View Proxy: prawdziwe kolory każdej diody
   sople: { entity: switch.sople, season: input_boolean.swieta }   # season: czy w ogóle są, entity: czy świecą
+  girlanda: { entity: switch.gniazdo }   # 50 kolorowych żaróweczek na pergoli; dotknięcie przełącza tę encję
   taras: { entity: light.taras }         # kinkiety przy oknie tarasu; tak samo kinkiet_sypialnia i kinkiety_wejscie
   podjazd: { entity: light.podjazd }     # lampy przy podjeździe i światło w garażu: widok z zewnątrz i rzut działki
   garaz: { entity: light.garaz }

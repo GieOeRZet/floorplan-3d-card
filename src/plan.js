@@ -391,6 +391,16 @@ export const TERRACE_ROWS = Array.from({ length: Math.floor(TERRACE.depth / (TER
 // Pergola 3 x 3 m na środku tarasu, 20 cm od ściany; niższa niż podbitka, więc częściowo wchodzi pod okap
 export const PERGOLA = { x: [TERRACE_MID - 150, TERRACE_MID + 150], y: [-320, -20], base: TERRACE.top, h: 230, post: 9, slats: 9, tilt: 52 };
 
+// Girlanda na trzech bokach pergoli (bez strony domu): 17 żaróweczek na boku i 16 z przodu, średnica 5,5 cm; kolory po kolei: 0 żółta, 1 niebieska, 2 czerwona, 3 zielona
+export const GARLAND = (() => {
+  const { x: [x0, x1], y: [y0, y1] } = PERGOLA, out = 3, drop = 6, r = 2.75, z = PERGOLA.base + PERGOLA.h - 5;
+  const run = (n, a, b) => Array.from({ length: n }, (_, i) => a.map((v, k) => v + (b[k] - v) * (i + 0.5) / n));
+  const l = x0 - out, p = x1 + out, f = y0 - out;
+  const sides = [run(17, [l, y1], [l, y0]), run(16, [x0, f], [x1, f]), run(17, [p, y0], [p, y1])];
+  return { r, drop, bulbs: sides.flat().map(([x, y], i) => ({ x, y, z: z - drop, color: i % 4 })),
+    path: [[l, y1], ...sides[0], [l, f], ...sides[1], [p, f], ...sides[2], [p, y1]].map(q => [...q, z]) };
+})();
+
 // Ganek wejściowy wg zdjęć: podest z 4 desek i stopień z 2, każdy wysoki na jedną deskę; [y0, y1, z góry, spód czoła, liczba desek]
 export const PORCH = { x: [383.5, 932.5], levels: [[894, 952, 0, -14, 4], [952, 981, -14, GROUND_Z, 2]], skirting: 8 };
 // Opaska: obrzeże chodnikowe 6 cm, 5 cm nad gruntem, 40 cm od domu i od boków tarasu; na froncie zlicowane z czołem schodów.
@@ -455,7 +465,7 @@ export const SCONCES = [
 ];
 
 // podjazd i garaz widać tylko na rzucie działki
-export const OUTDOOR = ['halogen_rogi', 'halogen_srodki', 'led_front', 'sople', 'taras', 'kinkiet_sypialnia', 'kinkiety_wejscie', 'podjazd', 'garaz'];
+export const OUTDOOR = ['halogen_rogi', 'halogen_srodki', 'led_front', 'sople', 'girlanda', 'taras', 'kinkiet_sypialnia', 'kinkiety_wejscie', 'podjazd', 'garaz'];
 // Pomieszczenia z narysowaną lampą sufitową; w pozostałych światło włącza dotknięcie podłogi
 export const LAMP_ROOMS = ['wc', 'garderoba', 'salon', 'jadalnia', 'kuchnia', 'sypialnia', 'pokoj_pn', 'pokoj_pd', 'lazienka', 'wiatrolap', 'spizarnia', 'kotlownia', 'przedpokoj'];
 

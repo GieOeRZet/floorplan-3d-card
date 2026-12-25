@@ -28,7 +28,7 @@ import { dropUnknown, usedEntities, missingEntities, createProblems, PROBLEMS_CS
 const NEUTRAL = [255, 253, 250];
 // żyrandol w sypialni bez własnych encji świeci razem ze światłem pokoju
 const lampEntity = (c, id) => c.lamps?.[id]?.entity ?? (id.startsWith('sypialnia_') ? c.rooms?.sypialnia?.light : undefined);
-const CHIPS = { halogen_rogi: 'Rogi', halogen_srodki: 'Środki', led_front: 'LED front', sople: 'Sople', taras: 'Taras', kinkiet_sypialnia: 'Kinkiet', kinkiety_wejscie: 'Wejście', podjazd: 'Podjazd', garaz: 'Garaż' };
+const CHIPS = { halogen_rogi: 'Rogi', halogen_srodki: 'Środki', led_front: 'LED front', sople: 'Sople', girlanda: 'Girlanda', taras: 'Taras', kinkiet_sypialnia: 'Kinkiet', kinkiety_wejscie: 'Wejście', podjazd: 'Podjazd', garaz: 'Garaż' };
 const STRIPS = ['pasek_pd', 'pasek_salon', 'pasek_rtv', 'lustro_wc'];      // paski we wnętrzu z podglądem kolorów na żywo
 
 // Dom po wyjściu na inny pulpit czeka 15 minut gotowy: powrót nie buduje go od nowa.

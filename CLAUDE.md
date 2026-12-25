@@ -79,6 +79,7 @@ Własna karta Home Assistanta `custom:floorplan-3d-card`: dom 1:1 w centymetrach
 - Płynność na telefonie (Adreno 710) w pełnej ostrości: dom 35 kl./s, z zewnątrz bez działki 52, pokoje 18–22, CPU 23–38 ms na klatkę. WC ma najmniej brył i jest równie wolne, więc pokoi nie przyspieszy samo łączenie brył. Czekamy na pomiar z kolumną "w ruchu".
 - Brakuje: zdjęć przedpokoju i kwiatów przy tarasie, encji światła garderoby i lampek nocnych, czujników kotła.
 - Założenia do potwierdzenia: wysokość ogrodzenia i garażu, wnętrze garażu.
+- Girlanda (`src/garland.js`): wisi cały rok, świecą tylko bańki, bez światła na otoczenie i bez poświaty.
 - Potwierdzone: pergola 230 cm. Rolety Gen1 właściciel wymienia stopniowo (parę miesięcy). Kamery: później. Garderoba: światło jeszcze niezaplanowane, nic nie podpinać.
 - Podgląd w SwiftShaderze (domyślny Chromium bez karty graficznej) sam rysuje pojedyncze kropki na krawędziach zasłoniętych brył. Zanim poprawisz taką kropkę w modelu, sprawdź ten sam kadr na Mesie: `xvfb-run` + `chromium.launch({ headless: false, args: ['--use-gl=angle', '--use-angle=gl', '--ignore-gpu-blocklist'] })`.
 - Lampa oświetla tylko swój pokój i skrzydła drzwi w otworach (`litRoom` w `door-light.js`). Mebel tuż przy ścianie lub podłodze (ok. 2 cm i mniej) może mieć na plecach albo pod sobą siatkę cienia: odsunąć go, nie zmieniać odsunięcia cienia. Rzecz niska, która ma blaknąć razem z meblem przy ścianie: `userData.hugs`.

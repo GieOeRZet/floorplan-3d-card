@@ -23,6 +23,7 @@ import { averageLevel, skyOf, spreadDaylight, sunDirection, smooth } from './day
 import { layPorch } from './porch.js';
 import { layDoormat } from './doormat.js';
 import { buildPergola } from './pergola.js';
+import { hangGarland } from './garland.js';
 import { batchScene, LAYER } from './batch.js';
 import { layTerrace } from './terrace.js';
 import { layEdging } from './edging.js';
@@ -328,7 +329,7 @@ export function createScene(container, opts) {
   layDoormat(mesh, wash);
   layTerrace(mesh, wash);
   layEdging(mesh, wash);
-  buildPergola(mesh, wash);
+  buildPergola(mesh, wash); const garland = hangGarland(mesh, wash);
   const sconces = hangSconces(root, wash);
   /** Coś się ruszyło: cienie słońca i zapalonych lamp policzymy raz, przy najbliższym rysowaniu. */
   const refreshShadows = () => { sun.shadow.needsUpdate = true; if (furnished) for (const r of [wc, bedroom, northRoom, southRoom, bathroom, vestibule, wardrobe, livingRoom]) r.refreshShadows(); };
@@ -1363,7 +1364,7 @@ export function createScene(container, opts) {
     setPlotPart(id, value) { const f = y => y.open(id, value); if (yardSet.get(id)?.value === value) return; f.value = value; yardSet.set(id, f); toYard(f); if (yard?.group.parent) { refreshShadows(); render(); } },
     setOutdoor(id, on, rgb, brightness) {
       if (id === 'podjazd' || id === 'garaz') { const f = y => y.light(id, on, rgb, brightness); yardSet.set('light:' + id, f); toYard(f); if (yard?.group.parent) render(); return; }
-       (SCONCES.some(s => s.id === id) ? sconces : exterior).set(id, on, rgb, brightness); render(); },
+       (id === 'girlanda' ? garland : SCONCES.some(s => s.id === id) ? sconces : exterior).set(id, on, rgb, brightness); render(); },
     // rzeczywiste kolory kolejnych diod paska: 'led_front' (podbitka), 'pasek_pd', 'pasek_salon', 'pasek_rtv'
     setLeds: later((id, colors) => {
       if (LIVING.includes(id)) livingRoom.setLeds(id, colors); else ({ pasek_pd: southRoom, lustro_wc: wc }[id] ?? exterior).setLeds(colors);
