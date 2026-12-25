@@ -12,6 +12,7 @@ Własna karta Home Assistanta `custom:floorplan-3d-card`: dom 1:1 w centymetrach
 - Tylko to, co wynika z planu, zdjęć albo opisu. Niczego nie dorysowuj; założenia wypisz.
 - Perspektywa i kadr wnętrza się nie zmieniają. Po każdej zmianie porównaj obraz ze starą wersją.
 - Karta ma być lekka na telefonie. Bez fotorealizmu, stylu komiksowego i blueprintu: było, zostało wycofane.
+- Wyjątek, zatwierdzony: osobna karta pokoju w stylu „rysunek” z gotowych obrazów (`floorplan-room-card`). Wygląd i przepis: `tools/rysunek/STYL.md`, wzór `tools/rysunek/wzor.webp`. Próba: sam salon, na osobnym pulpicie.
 - Drzwi wewnętrzne uchylone ok. 15°, gdy nie mają czujnika. Okna otwierają się do środka, rolety są na zewnątrz i pokazują prawdziwą pozycję.
 - Żarówki neutralne białe; ciepłe tylko lampki nocne, LED-y i lampy podjazdu.
 - Ozdoby świąteczne i ich światło tylko w sezonie (przełącznik `season`).
