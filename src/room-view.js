@@ -86,10 +86,10 @@ export function createRoomView(canvas) {
       // światło dodawane na wierzchu
       const v = [], add = (q, t, c) => { if (c[0] + c[1] + c[2] > 0.01) v.push(...quad(q, t, c)); };
       const mix = (a, b, t) => a.map((x, i) => x + (b[i] - x) * t), flat = [[0, 0], [0, 0], [0, 0], [0, 0]];
+      // szczelina w szafce: blask z głębi, najjaśniejszy w środku i gasnący ku brzegom; na zewnątrz prawie nic nie ucieka
       if (slots) for (const [a, b, c, d] of data.slots) {
-        const wide = 14, l = mix(a, d, 0), r = b, top = [d[0], d[1]], end = c;
-        add([[l[0] - wide, l[1] + wide / 2], [r[0] + wide, r[1] - wide / 2], [end[0] + wide, end[1] - wide / 2], [top[0] - wide, top[1] + wide / 2]], [[-1, 0], [1, 0], [1, 0], [-1, 0]], slots.map(x => x * 0.75));
-        add([a, b, c, d], flat, slots.map(x => 0.12 + x * 1.3));
+        const e = 2.2, wide = [[a[0] - e, a[1] + e / 2], [b[0] + e, b[1] - e / 2], [c[0] + e, c[1] - e / 2], [d[0] - e, d[1] + e / 2]];
+        add(wide, [[-0.62, 0.42], [0.62, 0.42], [0.62, -0.5], [-0.62, -0.5]], slots.map(x => x * 1.05));
       }
       if (tape) { const [a, b] = data.corner, n = tape.length;
         tape.forEach((c, i) => { const p = mix(a, b, i / n), q = mix(a, b, (i + 1) / n);

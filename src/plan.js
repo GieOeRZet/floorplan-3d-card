@@ -332,7 +332,6 @@ export const LIVING_ROOM = {
   plant: { x: 1010, y: 92, r: 42, h: 82, leaves: 34, blooms: 4 },   // duży kwiat w miejscu choinki, poza świętami
   moose: [[932, 61], [949, 73]],                        // dwa łosie na wysokich nogach, między szafką a choinką
   gift: { x: 938, y: 104, w: 21, h: 21 },
-  bauble: { x: 1000, y: 176, r: 27 },                   // wielka przezroczysta bombka z reniferem przed choinką
   lamp: { x: 1080, y: 205, z: 230, power: 36, adapt: 0.008 },
 };
 // Jadalnia wg zdjęć: stół 80 x 160 krótszym bokiem do okna, na jego osi; po dwa krzesła na dłuższych bokach

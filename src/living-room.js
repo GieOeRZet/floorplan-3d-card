@@ -348,19 +348,6 @@ export function furnishLivingRoom({ root, mat: shared, wallHeight, ambient, floo
       box([gx - 1.4, gy - k - 0.2, gx + 1.4, gy + k + 0.2], 0.5, h + 0.25, red, 0, season); box([gx - k - 0.2, gy - 1.4, gx + k + 0.2, gy + 1.4], 0.5, h + 0.25, red, 0, season);
       for (const d of [-1, 1]) add(new THREE.TorusGeometry(3, 1, 8, 20).scale(1.3, 0.8, 1.4), red, gx + d * 4, h + 2.4, gy, season).rotation.z = d * 0.35;
     }
-    // wielka przezroczysta bombka ze złotym kapslem, w środku renifer w czerwonym swetrze
-    {
-      const { x: bx, y: by, r } = R.bauble, foil = mat(0xc29a3a, { roughness: 0.3, metalness: 0.5 }), wool = mat(0xc23a26, { roughness: 0.8 }), fur = mat(0x9c5a34, { roughness: 0.8 }), muzzle = mat(0xe6c9a4, { roughness: 0.8 });
-      const shell = ball(r, new THREE.MeshStandardMaterial({ color: 0xe8f2f8, transparent: true, opacity: 0.17, roughness: 0.04, depthWrite: false }), bx, r + 0.6, by); shell.castShadow = false;
-      const edge = add(new THREE.SphereGeometry(r, 40, 28), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, clipping: true,       // jaśniejszy brzeg folii
-        vertexShader: '#include <clipping_planes_pars_vertex>\nvarying vec3 n, v; void main(){ vec4 mvPosition = modelViewMatrix * vec4(position, 1.); n = normalize(normalMatrix * normal); v = normalize(-mvPosition.xyz); gl_Position = projectionMatrix * mvPosition;\n#include <clipping_planes_vertex>\n}',
-        fragmentShader: '#include <clipping_planes_pars_fragment>\nvarying vec3 n, v; void main(){\n#include <clipping_planes_fragment>\nfloat k = pow(1. - abs(dot(normalize(n), normalize(v))), 3.); gl_FragColor = vec4(.82, .9, .96, k * .55); }' }), bx, r + 0.6, by, season); edge.castShadow = false;
-      cyl(5.4, 5.8, 7, foil, bx, r * 2 - 0.6, by, season); add(new THREE.TorusGeometry(2.4, 0.5, 8, 20), foil, bx, r * 2 + 8, by, season);
-      cyl(12, 13, 1.6, snow, bx, 2.6, by, season);
-      ball(8.6, wool, bx, 14, by, [1, 1.25, 0.9]); ball(7.2, fur, bx, 29, by, [1, 1.2, 0.95]); ball(4.6, muzzle, bx, 26.4, by + 4.4, [1.1, 0.9, 0.8]); ball(2, wool, bx, 28.6, by + 8);
-      ball(2.6, muzzle, bx, 33.6, by + 5, [0.8, 1.5, 0.7]); for (const d of [-1, 1]) { ball(0.9, dark, bx + d * 2.8, 31.6, by + 6.1); ball(2.4, fur, bx + d * 7.4, 34.5, by, [1.3, 0.7, 0.5]); rod([bx + d * 3, 36, by], [bx + d * 6, 43, by], 0.8, antler, season); rod([bx + d * 4.6, 39.6, by], [bx + d * 8, 41, by], 0.7, antler, season); }
-      ball(3, mat(0x4c7a3a, { roughness: 0.9 }), bx, 13, by + 7, [1.3, 0.6, 0.5]);
-    }
     // papierowe gwiazdy przed szybami
     const hang = onWall(1, Y0); season.add(hang);
     for (const [sx, sz, color] of [[1022, 178, 0xf2f1ee], [1150, 182, 0xb3202c]]) {

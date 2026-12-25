@@ -31,8 +31,7 @@ test('okienko: wykres pomija braki i ma zakres danych', () => {
 });
 
 test('ozdoby przy choince nie wchodzą w choinkę, szafkę ani sofę', () => {
-  const { x, y, r } = R.bauble, t = R.tree, g = R.gift;
-  assert.ok(Math.hypot(x - t.x, y - t.y) > r + t.r && x + r < R.sofa.x0);
+  const t = R.tree, g = R.gift;
   for (const [mx, my] of R.moose) assert.ok(mx - 6 > 877 + R.cabinet.d && Math.hypot(mx - t.x, my - t.y) > t.r);
   assert.ok(g.x - g.w / 2 > 877 + R.cabinet.d && Math.hypot(g.x + g.w / 2 - t.x, g.y - t.y) > t.r);
 });

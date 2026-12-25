@@ -9,7 +9,7 @@ import { createPopup, POPUP_CSS } from './popup.js';
 
 const HERE = new URL('.', import.meta.url).href, VERSION = new URL(import.meta.url).search;
 const STRIPS = { pasek_rtv: 'rtv', pasek_salon: 'rog' };           // pasek -> przedrostek jego map światła
-const POWER = { sufit: 1.5, jadalnia: 0.8, szafka: 2.1, akwarium: 1.4, choinka: 1.2, domki: 1.1, rtv: 2, rog: 0.8, amb: 2, ekran: 1.1 };
+const POWER = { sufit: 1.5, jadalnia: 0.8, szafka: 0.07, akwarium: 1.4, choinka: 1.2, domki: 1.1, rtv: 2, rog: 0.8, amb: 2, ekran: 1.1 };
 const TREE = [[0.34, 0.48, 1.25], [0.85, 0.95, 1.2]], WARM = [255, 190, 110];
 const HOLD = 500;
 
@@ -136,8 +136,8 @@ class FloorplanRoomCard extends HTMLElement {
     const ease = (from, to) => to.map((v, i) => { const d = v - (from?.[i] ?? 0); if (first || Math.abs(d) < 0.006) return v; moving = true; return v - d * 0.82; });
     now.shade = ease(now.shade || goal.shade, goal.shade);
     for (const k in goal.lights) now.lights[k] = goal.quick.has(k) ? goal.lights[k] : ease(now.lights[k], goal.lights[k]);
-    const [day, closed, r, g, b, screenOn] = now.shade, slot = now.lights.szafka, lit = v => v && Math.max(...v) > 0.01;
-    this._view.render({ lights: now.lights, ambient: [r, g, b], day, closed, screenOn, tape: this._tape, dots: this._dots, slots: lit(slot) ? slot : null });
+    const [day, closed, r, g, b, screenOn] = now.shade, slot = now.lights.szafka, lit = v => v && Math.max(...v) > 0.004;
+    this._view.render({ lights: now.lights, ambient: [r, g, b], day, closed, screenOn, tape: this._tape, dots: this._dots, slots: lit(slot) ? slot.map(v => v / POWER.szafka) : null });
     if (moving) this._draw();
   }
 
