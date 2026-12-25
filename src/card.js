@@ -74,6 +74,7 @@ class Floorplan3dCard extends HTMLElement {
       :host{display:block;height:100%}
       ha-card,.wrap{display:block;width:100%;height:100%;overflow:hidden}
       .view{width:100%;height:100%;min-height:280px;aspect-ratio:${c.aspect_ratio || '4 / 3'};touch-action:none}
+      .view{position:relative}.view .again{position:absolute;inset:auto 24px 40%;padding:16px;border-radius:14px;border:1px solid #37507a;background:#121c2b;color:#e8eef7;font:inherit;cursor:pointer;z-index:2}
       ha-card{position:relative;container-type:inline-size}
       .bar{position:absolute;left:10px;bottom:10px;display:flex;flex-wrap:wrap;gap:6px;max-width:calc(100% - ${c.menu ? 112 : 20}px)}
       .bar button{font:500 13px system-ui,sans-serif;color:#e6ebf2;background:rgba(38,45,56,.86);border:1px solid #4a5569;border-radius:16px;padding:7px 13px;cursor:pointer}
@@ -145,7 +146,14 @@ class Floorplan3dCard extends HTMLElement {
         ...(c.style === 'rysunek' && { drawn: true }), ...(this._withRooms && { header: ROOMS_BAR }),
       }, hand = {
         // system zabrał kartę graficzną (np. aplikacja długo w tle): budujemy dom od nowa, ale nie w kółko
-        onLost: () => { if ((this._lost = (this._lost || 0) + 1) > 3) return; setTimeout(() => { if (!this._scene?.lost) return; this._destroy(); if (this.isConnected) this._build(); }, 300); },
+        // po kilku próbach w ciągu minuty mówimy, co się stało, zamiast zostawić obraz, który na nic nie reaguje
+        onLost: () => {
+          const now = performance.now(), again = () => { if (!this._scene?.lost || !this.isConnected) return; this._destroy(); this._build(); };
+          this._lost = [...(this._lost || []).filter(t => now - t < 60000), now];
+          if (this._lost.length <= 3) { setTimeout(again, 300 * this._lost.length); return; }
+          const b = root.querySelector('.view').appendChild(Object.assign(document.createElement('button'), { className: 'again', type: 'button', textContent: 'Urządzenie wstrzymało obraz 3D. Dotknij, aby wczytać dom ponownie' }));
+          b.addEventListener('click', () => { this._lost = []; again(); });
+        },
         onDraw: () => { if (this._alarms.any()) this._alarms.place(id => this._scene?.outline(id)); },
         onZoom: c.room_zoom === false ? undefined : id => this._zoomTo(id),
         // lampa: przełącz światło; drzwi/okno/roleta: okno "więcej informacji" encji

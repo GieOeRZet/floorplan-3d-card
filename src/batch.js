@@ -4,8 +4,8 @@ import * as THREE from 'three';
 import { paletteKey, createPalette } from './palette.js';
 import { BLANK } from './hooks.js';
 
-/** Warstwy: MAIN = wszystko niepołączone, SOLO = oryginały połączonych, BATCH = połączone, CAST = tylko do liczenia cieni, NEAR = oryginały w przybliżonym pokoju, GHOST = półprzejrzyste meble. */
-export const LAYER = { MAIN: 0, GHOST: 1, SOLO: 2, BATCH: 3, NEAR: 4, CAST: 5 };
+/** Warstwy: MAIN = wszystko niepołączone, SOLO = oryginały połączonych, BATCH = połączone, CAST = tylko do liczenia cieni, NEAR = oryginały w przybliżonym pokoju, GHOST = półprzejrzyste meble, TRIAL = próbki przed pierwszym zbliżeniem. */
+export const LAYER = { MAIN: 0, GHOST: 1, SOLO: 2, BATCH: 3, NEAR: 4, CAST: 5, TRIAL: 6 };
 
 const MAPS = ['map', 'emissiveMap', 'normalMap', 'bumpMap', 'roughnessMap', 'metalnessMap', 'alphaMap', 'aoMap', 'lightMap'];
 

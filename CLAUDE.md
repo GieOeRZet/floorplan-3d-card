@@ -47,7 +47,9 @@ Własna karta Home Assistanta `custom:floorplan-3d-card`: dom 1:1 w centymetrach
 
 - Czas do użycia jest ważniejszy niż klatki na sekundę. Każda zmiana shadera unieważnia je w pamięci telefonu, więc pierwsze wejście po aktualizacji jest najwolniejsze. Cały dom i zbliżenie muszą używać tych samych programów (`plain` w `scene.js`: płaszczyzny cięcia są zawsze, poza pokojem nic nie tną).
 - Dodatki materiałów (`src/hooks.js`): każdy to `createFeature` + `addFeature`, a `unify` składa z nich dwa wspólne programy (elewacja, wnętrze) razy cechy three (dwustronny, przezroczysty itd.): 18 dużych zamiast 85. Nowe światło w materiale dopisywać tylko tak, nigdy własnym `onBeforeCompile`. Dom pokazany na czas wczytywania trzyma swoje programy (freeze), nowe szykują się na kopiach.
-- `warm` w `scene.js`: po wczytaniu rysuje jedno zbliżenie w jednym punkcie ekranu, bo pierwsze zbliżenie trwało na telefonie 3 s. Test: `tools/podglad/pierw.cjs`.
+- `warm` w `scene.js`: po wczytaniu szykuje pierwsze zbliżenie porcjami: po jednej bryle na rodzaj rysowania w bufor 1 x 1 (`rehearse`, warstwa TRIAL), z oczekiwaniem na kartę graficzną i przerwą na dotyk, dopiero potem całe zbliżenie w jednym punkcie ekranu. Całość naraz zamrażała telefon na 5,8 s. Test: `tools/podglad/pierw.cjs`.
+- Pierwszy obraz dopiero po `compileAsync` ścian (`shown`): malowany od razu szykował 8 dużych programów po kolei. Meble powstają w tym czasie.
+- Blokady dotyku (test: `tools/podglad/blokada.cjs plik park|przerwij|parkpomiar|utrata`): przerwany przelot musi oddać `controls.enabled`, każdy przelot i zmiana widoku przerywa pomiar (`probe`), a po 4. utracie karty graficznej w ciągu minuty pokazujemy przycisk zamiast martwego obrazu.
 - Dotknięcie pokoju działa od razu, jeszcze przed meblami (`zoomTo` nie czeka). Po wyjściu na inny pulpit dom czeka 15 min gotowy (`park` w `card.js`).
 - `OrbitControls` po niezgłoszonym puszczeniu palca liczy go dalej i blokuje obrót wnętrza; czyści to `pointerdown` w `scene.js`. Test: `tools/podglad/palec.cjs`.
 
@@ -80,7 +82,7 @@ Własna karta Home Assistanta `custom:floorplan-3d-card`: dom 1:1 w centymetrach
 
 ## Otwarte sprawy
 
-- Płynność na telefonie (Adreno 710) w pełnej ostrości: dom 35 kl./s, z zewnątrz bez działki 52, pokoje 18–22, CPU 23–38 ms na klatkę. WC ma najmniej brył i jest równie wolne, więc pokoi nie przyspieszy samo łączenie brył. Czekamy na pomiar z kolumną "w ruchu".
+- Płynność na telefonie (Adreno 710), pomiar 25.12 wieczorem, w ruchu / ostro: dom 38/20, z zewnątrz 41/35, pokoje 22–29 / 9–13. Dwa dni wcześniej ostro było 35, 52 i 18–22, a na tym samym komputerze kod z obu dni maluje klatkę tak samo długo, więc przyczyny szukać w telefonie (nagrzanie, oszczędzanie energii). Czekamy na pomiar na chłodnym telefonie.
 - Brakuje: zdjęć przedpokoju i kwiatów przy tarasie, encji światła garderoby i lampek nocnych, czujników kotła.
 - Założenia do potwierdzenia: wysokość ogrodzenia i garażu, wnętrze garażu.
 - Girlanda (`src/garland.js`): wisi tylko w święta (razem z soplami); poza nimi jej gniazda nie wolno przełączać ani wypisywać (`outdoorNow`), bo zasila co innego. Właściciel zapowiedział później inną logikę. Świecą tylko bańki, bez światła na otoczenie i bez poświaty.

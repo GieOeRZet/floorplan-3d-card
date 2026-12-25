@@ -50,6 +50,7 @@ export async function loadPicture(url) {
 }
 
 export function createScene(container, opts) {
+  const born = performance.now();
   const { wallHeight, elevation, azimuth, mirror, interactive, orientation, drawn, header = 0 } = opts;      // drawn: styl rysunkowy, header: wysokość paska nad zbliżeniem
   const { onTap, onZoom, onDraw, onLost } = opts; let hand = { onTap, onZoom, onDraw, onLost };       // po przeniesieniu do nowej karty słucha już jej
   const renderer = new THREE.WebGLRenderer({ antialias: !drawn, alpha: true }), drawing = drawn ? createDrawing(renderer) : null;
@@ -929,7 +930,9 @@ export function createScene(container, opts) {
   };
   let tiny = false;                          // rozgrzewka maluje tylko jeden punkt
   let soft = false;                          // ostatnia klatka miała tło w połowie rozdzielczości
+  let shown = false;                         // pierwszy obraz dopiero, gdy programy ścian są gotowe: malowany wcześniej szykowałby je po kolei i zamroził stronę
   const paint = (coarse = false) => {
+    if (!shown) return;
     if (dirty) { dirty = false; scene.updateMatrixWorld(); tint(); }
     castShadows();
     camera.layers.mask = WHOLE;
@@ -1029,8 +1032,9 @@ export function createScene(container, opts) {
     return { t: controls.target.clone(), r: s.radius, el: 90 - s.phi * THREE.MathUtils.RAD2DEG, az: s.theta * THREE.MathUtils.RAD2DEG };
   };
   // płynny przelot kamery z bieżącego ujęcia do nowego kadru
+  let probe = 0, probing = 0, warmed = false;                              // numer pomiaru płynności; każdy nowy przelot przerywa trwający, bo inaczej pomiar odstawiałby kamerę na swoje stare miejsce
   const flyTo = (id, animate = true) => {
-    cancelAnimationFrame(tween); tween = 0;
+    cancelAnimationFrame(tween); tween = 0; probe++;
     const from = pose(), b0 = blend, b1 = id ? 1 : 0, last = zoom;
     zoom = id ? { id, ...roomBox(id) } : null;
     moved = false;
@@ -1055,14 +1059,41 @@ export function createScene(container, opts) {
 
   // Pierwsze zbliżenie każe sterownikowi przygotować rysowanie z wycinaniem pokoju (na telefonie to parę sekund). Robimy to zaraz po wczytaniu,
   // gdy nikt nie dotyka domu: jedno zbliżenie narysowane w jednym punkcie ekranu, a na nim od razu zwykły widok.
-  const warm = () => {
-    if (dead || zoom || outside || !hand.onZoom) return;
-    if (grip || tween || document.hidden) { setTimeout(warm, 700); return; }
+  // Najpierw po jednej bryle na każdy rodzaj rysowania, z przerwami na dotyk: całość naraz zamrażała dom na telefonie na kilka sekund.
+  const over = () => dead || zoom || outside || !hand.onZoom;
+  const calm = async () => { while (!over() && (grip || tween || probing || document.hidden)) await new Promise(r => setTimeout(r, 400)); return !over(); };
+  const finished = async () => {              // karta graficzna skończyła to, co dostała
+    const gl = renderer.getContext(), f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush();
+    for (const t = performance.now(); f && !gl.isContextLost() && performance.now() - t < 4000;) { await new Promise(r => setTimeout(r, 6)); if (gl.clientWaitSync(f, 0, 0) !== gl.TIMEOUT_EXPIRED) break; }
+    gl.deleteSync(f);
+  };
+  const rehearse = (list, spot) => {
+    const masks = list.map(o => o.layers.mask), auto = renderer.shadowMap.autoUpdate, eye = camera.layers.mask;
+    zoom = { id: 'salon', ...roomBox('salon') }; aimCuts(); renderer.shadowMap.autoUpdate = false; renderer.clippingPlanes = cuts; clip(true);
+    list.forEach(o => o.layers.set(LAYER.TRIAL)); camera.layers.set(LAYER.TRIAL);
+    try { renderer.setRenderTarget(spot); renderer.render(scene, camera); } finally {
+      renderer.setRenderTarget(null); list.forEach((o, i) => { o.layers.mask = masks[i]; }); camera.layers.mask = eye;
+      renderer.shadowMap.autoUpdate = auto; renderer.clippingPlanes = []; clip(false); zoom = null;
+    }
+  };
+  const warm = async () => {
+    if (warmed || !await calm()) return;
+    const start = performance.now();
+    if (!clip.has) { renderer.clippingPlanes = cuts; if (drawing) renderer.setRenderTarget(drawing.target); const all = renderer.compileAsync(scene, camera); renderer.setRenderTarget(null); renderer.clippingPlanes = []; await all; }
+    const kinds = new Map();
+    scene.traverseVisible(o => {
+      if (!o.isMesh || !(o.layers.mask & (1 << LAYER.MAIN | 1 << LAYER.SOLO | 1 << LAYER.BATCH))) return;
+      for (const m of [o.material].flat()) { const key = [renderer.properties.get(m).currentProgram?.id, m.side, m.transparent, m.depthWrite, Object.keys(o.geometry.attributes)].join(); if (!kinds.has(key)) kinds.set(key, o); }
+    });
+    const spot = drawing ? null : Object.assign(new THREE.WebGLRenderTarget(1, 1, { colorSpace: THREE.SRGBColorSpace }), { isXRRenderTarget: true });
+    for (const o of new Set(kinds.values())) { if (!await calm()) { spot?.dispose(); return; } rehearse([o], spot ?? drawing.target); await finished(); }
+    spot?.dispose(); marks.push(['próbki', Math.round(performance.now() - start)]);
+    if (!await calm()) return;
     const t = performance.now();
     zoom = { id: 'salon', ...roomBox('salon') }; blend = 1;
     renderer.setScissor(0, 0, 1, 1); renderer.setScissorTest(true); tiny = true;
     try { paint(true); paint(); } finally { tiny = false; renderer.setScissorTest(false); zoom = null; blend = 0; soft = false; }
-    paint(); marks.push(['zbliżenie', Math.round(performance.now() - t)]);
+    warmed = true; paint(); marks.push(['zbliżenie', Math.round(performance.now() - t)]);
   };
 
   let pendingLight = 0;
@@ -1176,8 +1207,8 @@ export function createScene(container, opts) {
   };
   const setOutside = (on, whole = false, grounds = whole) => {
     if (on === outside && whole === plot && (on && grounds) === !!yard?.group.parent) return;
-    if (zoom) flyTo(null, false);
-    outside = on;
+    if (zoom || tween) flyTo(null, false);
+    probe++; outside = on;
     if (on) root.add(exterior.group); else root.remove(exterior.group);
     fenced = on && grounds && !whole; setYard(on && grounds); setPlot(on && whole);
     sink(on); showLabels();
@@ -1261,9 +1292,13 @@ export function createScene(container, opts) {
   cover(); { const early = paints(scene), join = unify(early); for (const m of early) join(m, true); }
   castAgain();
   const breathe = () => new Promise(r => { const c = new MessageChannel(), go = () => { c.port1.close(); r(); }; c.port1.onmessage = go; if (document.hidden) c.port2.postMessage(0); else requestAnimationFrame(() => c.port2.postMessage(0)); });
-  const born = performance.now(), marks = [], mark = name => marks.push([name, Math.round(performance.now() - born)]);      // co ile trwało, do panelu "To urządzenie"
+  const marks = [], mark = name => marks.push([name, Math.round(performance.now() - born)]);      // co ile trwało, do panelu "To urządzenie"
   const ready = (async () => {
-    await breathe(); await breathe(); mark('ściany');
+    mark('budowa');
+    renderer.clippingPlanes = plain; if (drawing) renderer.setRenderTarget(drawing.target); const walls = renderer.compileAsync(scene, camera); renderer.setRenderTarget(null); renderer.clippingPlanes = [];
+    // karta graficzna szykuje programy ścian równolegle, a w tym czasie powstają meble
+    Promise.race([walls, new Promise(r => setTimeout(r, 15000))]).then(() => { if (dead || shown) return; shown = true; render(); requestAnimationFrame(() => requestAnimationFrame(() => mark('ściany'))); });
+    await breathe();
     const shell = new Set(root.children), held = [], early = paints(scene);
     const hold = () => { for (const o of [...root.children]) if (!shell.has(o) && o !== exterior.group && ![...heat.values()].includes(o)) { root.remove(o); held.push(o); } };
     for (const stage of stages) { if (dead) return; stage(); hold(); await breathe(); }
@@ -1290,15 +1325,10 @@ export function createScene(container, opts) {
     await wait; if (dead) return;
     mark('programy');
     for (const m of early) join(m);
-    show(); furnished = true; blockers.clear(); nearRoom = null;       // zbliżenie mogło zacząć się jeszcze w pustym domu
+    show(); shown = furnished = true; blockers.clear(); nearRoom = null;       // zbliżenie mogło zacząć się jeszcze w pustym domu
     for (const f of waiting.values()) f(); waiting.clear();
     sink(outside); refreshShadows(); daylight(); render();
     requestAnimationFrame(() => requestAnimationFrame(() => { for (const c of copies.values()) c.dispose(); setTimeout(warm, 250); }));
-    // programy do zbliżenia (z płaszczyznami cięcia) szykujemy w tle, żeby pierwsze dotknięcie pokoju nie czekało
-    if (!clip.has && hand.onZoom && renderer.extensions.has('KHR_parallel_shader_compile')) setTimeout(() => {
-      if (dead || zoom) return;
-      const planes = renderer.clippingPlanes; renderer.clippingPlanes = cuts; if (drawing) renderer.setRenderTarget(drawing.target); renderer.compile(scene, camera); renderer.setRenderTarget(null); renderer.clippingPlanes = planes;
-    }, 600);
   })();
   ready.catch(e => { console.error('floorplan-3d-card', e); });
 
@@ -1359,9 +1389,9 @@ export function createScene(container, opts) {
       return true;
     },
     /** Karta zniknęła z ekranu: dom czeka gotowy, bez rysowania i bez jej funkcji. */
-    park() { hand = {}; cancelAnimationFrame(tween); tween = 0; if (zoom) flyTo(null, false); moved = false; observer.disconnect(); renderer.domElement.remove(); },
+    park() { hand = {}; probe++; if (zoom || tween) flyTo(null, false); grip = moved = false; observer.disconnect(); renderer.domElement.remove(); },
     /** Ten sam dom w nowej karcie. */
-    move(place, handlers) { hand = handlers; container = place; place.appendChild(renderer.domElement); observer.observe(place); resize(); },
+    move(place, handlers) { hand = handlers; container = place; place.appendChild(renderer.domElement); observer.observe(place); controls.enabled = interactive; resize(); if (furnished && !warmed) setTimeout(warm, 1000); },
     get lost() { return renderer.getContext().isContextLost(); },
     marks,
     setNight(on) { if (on !== night) { night = on; daylight(); render(); } },
@@ -1400,13 +1430,13 @@ export function createScene(container, opts) {
     },
     /** Pomiar płynności bieżącego widoku: kamera krąży, obraz w pełnej ostrości albo (light) w takiej, jaką karta daje w ruchu na wolnym urządzeniu. gaps = odstępy między klatkami w ms. */
     measure: (ms, light = false) => new Promise(done => {
-      const from = pose(), gaps = [], info = renderer.info, start = performance.now(); let last = 0, cpu = 0, calls = 0, triangles = 0;
+      probing++; const mine = ++probe, from = pose(), gaps = [], info = renderer.info, start = performance.now(); let last = 0, cpu = 0, calls = 0, triangles = 0;
       renderer.setPixelRatio(light ? LIGHT : SHARP); info.autoReset = false;
       const aim = az => { target.copy(from.t); dist = from.r; place(from.el, az); };
       const step = now => {
         if (last) gaps.push(now - last); last = now;
         const spent = performance.now() - start;
-        if (dead || (spent > ms && gaps.length > 6) || spent > ms * 4) { info.autoReset = true; if (!dead) { renderer.setPixelRatio(SHARP); aim(from.az); render(); } done({ gaps: gaps.length > 2 ? gaps.slice(1) : gaps, cpu: cpu / Math.max(1, gaps.length), calls, triangles }); return; }
+        if (dead || mine !== probe || (spent > ms && gaps.length > 6) || spent > ms * 4) { probing--; info.autoReset = true; if (!dead) { renderer.setPixelRatio(SHARP); if (mine === probe) aim(from.az); render(); } done({ gaps: gaps.length > 2 ? gaps.slice(1) : gaps, cpu: cpu / Math.max(1, gaps.length), calls, triangles }); return; }
         aim(from.az + (now - start) * 0.03); info.reset(); const t = performance.now(); paint(true); cpu += performance.now() - t; ({ calls, triangles } = info.render);
         requestAnimationFrame(step);
       };
