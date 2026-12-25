@@ -27,6 +27,7 @@ Własna karta Home Assistanta `custom:floorplan-3d-card`: dom 1:1 w centymetrach
 - `src/batch.js`: nieruchome bryły są scalone. To, co się rusza, musi mieć `userData.live`.
 - Światło: łatki shaderów przez `onBeforeCompile` + `markHook` + `customProgramCacheKey`; kolejność `wash.apply`, własna łatka, `daymap.cover`. Nie dodawaj `PointLight` z cieniem.
 - `src/aquarium-light.js`: lampa akwarium (profil 16 x 35 cm) świeci tylko w dół, 170°. Nad nią nie ma poświaty na ścianie.
+- `swallowGhost` w `src/touch.js`: po dotknięciu modelu telefon dosyła kliknięcie w to, co właśnie się otworzyło. Połykamy je u źródła, więc nowe okna nie wymagają własnej ochrony.
 - `src/door-light.js`: światło pokoju wychodzi przez uchylone drzwi, ale nie przez podłogę ani mur.
 
 ## Pułapki, na których już straciliśmy czas
@@ -73,4 +74,5 @@ Własna karta Home Assistanta `custom:floorplan-3d-card`: dom 1:1 w centymetrach
 
 - Płynność na telefonie (Adreno 710) w pełnej ostrości: dom 35 kl./s, z zewnątrz bez działki 52, pokoje 18–22, CPU 23–38 ms na klatkę. WC ma najmniej brył i jest równie wolne, więc pokoi nie przyspieszy samo łączenie brył. Czekamy na pomiar z kolumną "w ruchu".
 - Brakuje: zdjęć przedpokoju i kwiatów przy tarasie, encji światła garderoby i lampek nocnych, czujników kotła.
-- Założenia do potwierdzenia: wysokość pergoli 230 cm, wysokość ogrodzenia i garażu, wnętrze garażu.
+- Założenia do potwierdzenia: wysokość ogrodzenia i garażu, wnętrze garażu.
+- Potwierdzone: pergola 230 cm. Rolety Gen1 właściciel wymienia stopniowo (parę miesięcy). Kamery: później. Garderoba: światło jeszcze niezaplanowane, nic nie podpinać.

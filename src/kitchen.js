@@ -172,7 +172,7 @@ export function furnishKitchen({ root, kit, season, wallHeight }) {
       for (let i = 0; i < 10; i++) if (big || i % 2 === 0) { const t = Math.PI / 2 + i * Math.PI / 5, q = (i % 2 ? r : R * (big ? 0.8 : 0.6)) * (big ? 0.88 : 1), c = Math.cos(t) * q; dots.push([x + c * Math.cos(star.rotation.y), z + Math.sin(t) * q, y - c * Math.sin(star.rotation.y)]); }
       rod([x, z + R, y], [x, Z.z - 2, y], 0.15, linen, stars).castShadow = false;
       for (let h = z + R + 8, i = n; h < Z.z - 4; h += 10, i++) dots.push([x + (i % 2 ? 1.6 : -1.6), h, y]);
-      hang(new THREE.Mesh(new THREE.SphereGeometry(big ? 11 : 7, 8, 6), TOUCH)).position.set(x, z, y);
+      hang(new THREE.Mesh(new THREE.SphereGeometry(big ? 6 : 4, 8, 6), TOUCH)).position.set(x, z, y);
     });
     const at = new THREE.Matrix4(), bulbs = hang(new THREE.InstancedMesh(new THREE.SphereGeometry(0.75, 8, 6), led, dots.length));
     dots.forEach(([a, b, c], i) => bulbs.setMatrixAt(i, at.makeTranslation(a, b, c)));

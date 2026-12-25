@@ -12,7 +12,7 @@ import { furnishWardrobe } from './wardrobe.js';
 import { furnishPantry } from './pantry.js';
 import { furnishBoilerRoom } from './boiler-room.js';
 import { furnishLivingRoom } from './living-room.js';
-import { AROUND, isLight, tapOf, createDoubleTap } from './touch.js';
+import { AROUND, isLight, tapOf, createDoubleTap, swallowGhost } from './touch.js';
 import { createDoorLight } from './door-light.js';
 import { hangSconces } from './sconces.js';
 import { innerSill, outerSill, OUTER_SILL } from './sills.js';
@@ -1179,6 +1179,7 @@ export function createScene(container, opts) {
   renderer.domElement.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; since = e.timeStamp; });
   renderer.domElement.addEventListener('pointerup', e => {
     if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return;
+    if (e.pointerType !== 'mouse') swallowGhost(renderer.domElement);
     if (tween) return;
     const r = renderer.domElement.getBoundingClientRect();
     const aim = ([dx, dy]) => ray.setFromCamera(new THREE.Vector2((e.clientX + dx - r.left) / r.width * 2 - 1, 1 - (e.clientY + dy - r.top) / r.height * 2), camera);

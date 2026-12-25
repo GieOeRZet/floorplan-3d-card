@@ -13,3 +13,14 @@ export const createDoubleTap = (ms = 400, reach = 40) => {
     return second;
   };
 };
+/** Po puszczeniu palca przeglądarka dosyła jeszcze kliknięcie w to, co jest wtedy pod palcem, choćby okno otwarte przed chwilą.
+ *  Wszystko, co nie trafia w widok 3D (own), połykamy do następnego dotknięcia, najdłużej 1,5 s. */
+export function swallowGhost(own, scope = window, ms = 1500) {
+  const kinds = ['mousedown', 'mouseup', 'click'], first = { capture: true };
+  const eat = e => { if (e.detail && !e.composedPath().includes(own)) { e.preventDefault(); e.stopImmediatePropagation(); } };      // detail = 0: klawiatura
+  const stop = () => { clearTimeout(timer); for (const k of kinds) scope.removeEventListener(k, eat, first); scope.removeEventListener('pointerdown', stop, first); };
+  const timer = setTimeout(stop, ms);
+  for (const k of kinds) scope.addEventListener(k, eat, first);
+  scope.addEventListener('pointerdown', stop, first);
+  return stop;
+}
