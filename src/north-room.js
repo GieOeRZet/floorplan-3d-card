@@ -59,7 +59,7 @@ export function furnishNorthRoom({ root, mat: shared, wallHeight, ambient, floor
     [0xe7b8cb, 0xe6a9c4, 0x9fdcd2].forEach((c, i) => box([x1 - 25, y0 + 4, x1 - 4, y0 + 32], h + i * 9, h + i * 9 + 8.4, tint(c), 1));
 
     // parapet: latarenka, choinka z drewna, pudełko z książkami
-    const s = 93, y = Y0 - 1;
+    const s = 93, y = Y0 + 3.3;      // przed skrzydłem, także uchylonym
     box([691, y - 5, 701, y + 5], s, s + 14, mat(0xf4f4f2, { transparent: true, opacity: 0.8 })); add(new THREE.ConeGeometry(8, 7, 4).rotateY(Math.PI / 4), white, 696, s + 17.5, y);
     cyl(0.8, 0.8, 8, wood, 724, s, y); for (let i = 0; i < 4; i++) box([724 - 9 + i * 2, y - 0.8, 724 + 9 - i * 2, y + 0.8], s + 7 + i * 6, s + 13 + i * 6, white);
     box([752, y - 6, 772, y + 6], s, s + 16, mat(0xd98fb0)); [0x7fae4a, 0xd8c14a, 0xc9564c, 0xe9e4da].forEach((c, i) => box([754 + i * 4, y - 4, 757 + i * 4, y + 4], s + 1, s + 24 - i * 2, mat(c)));

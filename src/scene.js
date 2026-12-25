@@ -1491,7 +1491,8 @@ export function createScene(container, opts) {
     /** Narożniki pokoju na ekranie (px, na wysokości korony ścian); null, gdy widać coś innego niż cały dom. */
     outline(id) {
       if (outside || zoom) return null;
-      const r = ROOMS.find(q => q.id === id), [x0, y0, x1, y1] = r.rect, w = container.clientWidth, h = container.clientHeight;
+      const r = ROOMS.find(q => q.id === id); if (!r) return null;
+      const [x0, y0, x1, y1] = r.rect, w = container.clientWidth, h = container.clientHeight;
       return [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map(([x, y]) => { const p = root.localToWorld(new V(x, wallHeight, y)).project(camera); return [(p.x + 1) / 2 * w, (1 - p.y) / 2 * h]; });
     },
     /** Pomiar płynności bieżącego widoku: kamera krąży, obraz w pełnej ostrości albo (light) w takiej, jaką karta daje w ruchu na wolnym urządzeniu. gaps = odstępy między klatkami w ms. */

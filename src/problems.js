@@ -16,10 +16,18 @@ export function dropUnknown(config) {
   for (const [key, [kind, known]] of Object.entries(SECTIONS)) {
     if (!config[key]) continue;
     clean[key] = Object.fromEntries(Object.entries(config[key]).filter(([id, value]) => {
-      if (known.includes(id)) return true;
+      if (known.includes(id) && (value ?? null) !== null) return true;
+      if (known.includes(id) && key === 'rooms') return false;      // pokój bez ustawień działa tak, jakby go nie wpisano
       unknown.push({ kind, id, entity: value?.entity ?? value?.light });
       return false;
     }));
+  }
+  if (Array.isArray(config.alarms?.items)) {                          // alarm z literówką w pokoju zostaje, tylko bez pokoju
+    clean.alarms = { ...config.alarms, items: config.alarms.items.filter(Boolean).map(item => {
+      if (!item.room || ROOMS.some(r => r.id === item.room)) return item;
+      unknown.push({ kind: 'Pokój w alarmie', id: item.room, entity: item.entity });
+      const { room, ...rest } = item; return rest;
+    }) };
   }
   return { config: clean, unknown };
 }

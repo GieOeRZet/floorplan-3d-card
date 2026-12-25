@@ -24,3 +24,12 @@ test('brakujące encje: każda raz, z miejscem w konfiguracji, bez nazw i plikó
   const states = Object.fromEntries(ids.filter(i => i !== 'timer.k').map(i => [i, { state: 'unavailable' }]));
   assert.deepEqual(missingEntities(used, states), [{ entity: 'timer.k', where: 'aquarium › entities › timer' }]);
 });
+
+test('puste wpisy i literówka w pokoju alarmu nie zatrzymują karty', () => {
+  const alarms = { items: [{ entity: 'binary_sensor.zalanie', room: 'lazenka', name: 'Woda' }, null, { entity: 'binary_sensor.dym', room: 'kuchnia' }] };
+  const { config: clean, unknown } = dropUnknown({ rooms: { salon: null }, lamps: { choinka: null }, alarms });
+  assert.deepEqual([clean.rooms, clean.lamps], [{}, {}]);
+  assert.deepEqual(clean.alarms.items, [{ entity: 'binary_sensor.zalanie', name: 'Woda' }, { entity: 'binary_sensor.dym', room: 'kuchnia' }]);
+  assert.deepEqual(unknown.map(u => [u.kind, u.id]), [['Lampa', 'choinka'], ['Pokój w alarmie', 'lazenka']]);
+  assert.equal(alarms.items[0].room, 'lazenka');
+});

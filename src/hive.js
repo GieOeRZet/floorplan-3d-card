@@ -91,7 +91,7 @@ export function createHive(host, config, { onToggle, onOff, onMore, onPick, onUn
       const items = own.length ? own.map(entityCell) : groups.map(g => ({ view: () => groupCell(g, states), tap: g.popup ? () => { close(); onPopup(g.popup); } : go(g) }));
       return withNav(items, { nav: true, view: () => ({ label: 'Zamknij', icon: 'mdi:close' }), tap: go(null) });
     }
-    const items = level.items.map(normalize).map(i => ({ ...(level.hold && { hold: true }), ...i })), first = [];
+    const items = (level.items || []).map(normalize).map(i => ({ ...(level.hold && { hold: true }), ...i })), first = [];
     if (level.all) first.push(entityCell({ entity: level.all, name: 'Wszystkie', all: true }));
     if (level.off) first.push({ view: () => ({ label: 'Zgaś', sub: 'te światła', icon: 'mdi:lightbulb-off-outline' }), tap: () => { const on = items.filter(i => isOn(i, states)); if (on.length) onOff(on); } });
     return withNav([...first, ...items.map(entityCell)], { nav: true, view: () => ({ label: 'Wróć', icon: 'mdi:chevron-left' }), tap: go('home') });

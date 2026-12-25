@@ -16,7 +16,7 @@ export function skyText(config, states) {
   return { icon: glyph, text: [Number.isFinite(t) && `${Math.round(t) || 0}°`, words].filter(Boolean).join(', ') };
 }
 
-export function createWall(host, config, { onSleep, onWake }) {
+export function createWall(host, config, { onSleep, onWake, busy = () => false }) {
   const idle = Math.max(10, config.wall?.idle ?? 60) * 1000, el = make('div', 'wall', host), face = make('div', 'face', el), time = make('b', '', face), date = make('span', '', face), sky = make('span', 'sky', face);
   el.hidden = true;
   let on = wallOn(), asleep = false, timer = 0, hass = null, shown = '';
@@ -29,7 +29,8 @@ export function createWall(host, config, { onSleep, onWake }) {
     face.style.transform = `translate(${m % 5 * 2}px,${m % 7 * 3}px)`;       // napis wędruje o kilka pikseli, żeby nie wypalił ekranu
   };
   const arm = () => { clearTimeout(timer); if (on && !asleep) timer = setTimeout(sleep, idle); };
-  const sleep = () => { asleep = true; shown = ''; el.hidden = false; host.classList.add('asleep'); onSleep(); draw(); };
+  const sleep = () => { if (busy()) { arm(); return; } asleep = true;      // trwającego pomiaru płynności nie przerywamy
+    shown = ''; el.hidden = false; host.classList.add('asleep'); onSleep(); draw(); };
   const wake = () => { if (asleep) { asleep = false; el.hidden = true; host.classList.remove('asleep'); onWake?.(); } arm(); };
   el.onclick = e => { e.stopPropagation(); wake(); };
   const touch = () => { if (!asleep) arm(); };

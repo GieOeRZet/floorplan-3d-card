@@ -115,7 +115,7 @@ class Floorplan3dCard extends HTMLElement {
     if (c.energy) this._energy = createEnergy(box, c, { zone, onMore: actions.onMore, onHistory: (ids, from, to) => history(ids, from, to, { minimal_response: true, no_attributes: true }),
       onStats: (ids, from, period) => this._hass.callWS({ type: 'recorder/statistics_during_period', start_time: new Date(from).toISOString(), statistic_ids: ids, period, types: ['change', 'state'], units: { energy: 'kWh' } }) });
     if (c.people && this._badges) this._people = createPeople(this._badges.el, c, actions.onMore);
-    this._wall = createWall(box, c, { onSleep: () => {
+    this._wall = createWall(box, c, { busy: () => !!this._device?.busy, onSleep: () => {
       for (const part of [this._popup, this._problems, this._farewell, this._energy, this._timeline, this._device]) part?.hide();
       this._hive?.close(); this._outside = false; if (this._zoom) this._zoomTo(null); else this._showView();
     } });

@@ -269,6 +269,8 @@ W nawiasie commit, w którym jest rozwiązanie. Gdy nie wynika to z opisu commit
 | Drzwi `lazienka` i `kotlownia` otwarte na oścież | okna o tym samym id nadpisywały ich sterowanie | okna mają przedrostek `okno:` (`d1f9b38`) | w scenie używać `key`, nie `id` |
 | Płynny ruch rolet liczony z czasu przejazdu | dodany i wycofany **dwa razy** (`b21ada5` -> `86412b9`, `e14ad8c` -> `acfcd7a`) | rolety pokazują tylko pozycję z HA | nie wracać do tego bez prośby |
 | Nieznany wpis lub brak encji blokował kartę | konfiguracja bywa nowsza lub starsza od karty | wpis jest pomijany i wypisany na liście (`fa9b8d2`) | nowy identyfikator dopisać do list w `plan.js`, z których korzysta `SECTIONS` w `problems.js` |
+| Pusty wpis albo literówka w pokoju alarmu zatrzymywały odświeżanie | kod czytał pola z pustej wartości | `dropUnknown` pomija puste wpisy, a alarm z literówką pokazuje bez pokoju | konfigurację czyścić w `dropUnknown`, nie w każdym miejscu użycia |
+| Tryb na ścianę przerywał pomiar płynności | usypianie zamyka panel | podczas pomiaru (`busy`) karta nie zasypia | – |
 | Domownicy na elewacji i przed wejściem | kilka prób jednego dnia | zdjęcia tylko nad odznakami w menu (`812ad0b`) | nic nie wisi na modelu |
 | Gniazdo girlandy poza świętami | zasila wtedy co innego | poza sezonem znika z modelu, list i osi dnia (`f972462`) | nie wypisywać go i nie przełączać |
 | Rzut działki z góry | za dużo zasobów | domyślnie wyłączony (`4737ef2`) | tylko z `plot.overview: true` |
