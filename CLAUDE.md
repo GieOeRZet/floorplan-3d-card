@@ -80,6 +80,8 @@ Własna karta Home Assistanta `custom:floorplan-3d-card`: dom 1:1 w centymetrach
 - Brakuje: zdjęć przedpokoju i kwiatów przy tarasie, encji światła garderoby i lampek nocnych, czujników kotła.
 - Założenia do potwierdzenia: wysokość ogrodzenia i garażu, wnętrze garażu.
 - Girlanda (`src/garland.js`): wisi tylko w święta (razem z soplami); poza nimi jej gniazda nie wolno przełączać ani wypisywać (`outdoorNow`), bo zasila co innego. Właściciel zapowiedział później inną logikę. Świecą tylko bańki, bez światła na otoczenie i bez poświaty.
+- Rysunek: bufor `target` trzyma barwy zakodowane jak płótno (`isXRRenderTarget` + `RGBA8`), żeby poświaty i przezroczystości mieszały się tak samo jak w zwykłym widoku; shader sam je odkodowuje.
+- Każda nowa lampa trafia do obu stylów i do karty pokoju; `szafka` = taśma w szczelinach szafki RTV (dotyk: cały front).
 - Potwierdzone: pergola 230 cm. Rolety Gen1 właściciel wymienia stopniowo (parę miesięcy). Kamery: później. Garderoba: światło jeszcze niezaplanowane, nic nie podpinać.
 - Podgląd w SwiftShaderze (domyślny Chromium bez karty graficznej) sam rysuje pojedyncze kropki na krawędziach zasłoniętych brył. Zanim poprawisz taką kropkę w modelu, sprawdź ten sam kadr na Mesie: `xvfb-run` + `chromium.launch({ headless: false, args: ['--use-gl=angle', '--use-angle=gl', '--ignore-gpu-blocklist'] })`.
 - Lampa oświetla tylko swój pokój i skrzydła drzwi w otworach (`litRoom` w `door-light.js`). Mebel tuż przy ścianie lub podłodze (ok. 2 cm i mniej) może mieć na plecach albo pod sobą siatkę cienia: odsunąć go, nie zmieniać odsunięcia cienia. Rzecz niska, która ma blaknąć razem z meblem przy ścianie: `userData.hugs`.

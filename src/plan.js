@@ -374,7 +374,7 @@ export const KITCHEN = {
 // Obrazy wczytywane z prywatnego pliku użytkownika (opcja pictures); bez niego gładkie pola
 export const PICTURES = ['plakat_1', 'plakat_2', 'plakat_3', 'obraz', 'szalik', 'koszulka'];
 // Dodatkowe lampy (poza światłem pokoju)
-export const LAMPS = ['lustro_wc', 'sypialnia_2', 'sypialnia_1', 'panele_pn', 'pasek_pd', 'pasek_salon', 'pasek_rtv', 'choinka', 'domki', 'jadalnia_2', 'jadalnia_1', 'kuchnia_sufit', 'kuchnia_blat', 'gwiazdy_kuchnia'];
+export const LAMPS = ['lustro_wc', 'sypialnia_2', 'sypialnia_1', 'panele_pn', 'pasek_pd', 'pasek_salon', 'pasek_rtv', 'szafka', 'choinka', 'domki', 'jadalnia_2', 'jadalnia_1', 'kuchnia_sufit', 'kuchnia_blat', 'gwiazdy_kuchnia'];
 
 // Zewnętrze: rdzeń ganku wejściowego i stopnia [x0, y0, x1, y1, z_góry]; deski kompozytowe leżą na nim (PORCH)
 export const OUTSIDE = [[383.5, 894, 932.5, 951, -2.5], [383.5, 951, 932.5, 979, -16.5]];

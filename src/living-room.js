@@ -30,17 +30,24 @@ export function furnishLivingRoom({ root, mat: shared, wallHeight, ambient, floo
   paintWalls(HALLWAY.walls);
 
   // --- szafka RTV: trzy fronty ze skośnymi podziałami, na niej tylko listwa grająca; po bokach dwa jednakowe głośniki ---
-  const C = R.cabinet, cx1 = X0 + 0.8 + C.d;
+  const C = R.cabinet, cx1 = X0 + 0.8 + C.d, inside = new THREE.MeshStandardMaterial({ color: 0x4a4b4f, roughness: 0.9, emissive: 0, emissiveIntensity: 0 });
   {
     const x0 = X0 + 0.8;
     box([x0, C.y0, cx1 - 2, C.y1], C.z0, C.h - 1.8, white);
     box([x0, C.y0, cx1, C.y1], C.h - 1.8, C.h, white);
     const face = [[C.y1, C.y1], ...[...C.splits].reverse(), [C.y0, C.y0]];
     for (let i = 0; i < 3; i++) {                      // front: trapez między kolejnymi podziałami
-      const [[a1, b1], [a0, b0]] = [face[i], face[i + 1]], g = 0.35, z0 = C.z0, z1 = C.h - 2.1;
+      const [[a1, b1], [a0, b0]] = [face[i], face[i + 1]], g = 0.75, z0 = C.z0, z1 = C.h - 2.1;
       const s = new THREE.Shape([[-(a1 - g), z1], [-(b1 - g), z0], [-(b0 + g), z0], [-(a0 + g), z1]].map(p => new THREE.Vector2(...p)));
       add(new THREE.ExtrudeGeometry(s, { depth: 1.8, bevelEnabled: false }).rotateY(Math.PI / 2), white, cx1 - 1.9, 0, 0);
     }
+    // skośne szczeliny 1,5 cm: w środku świeci zwykła taśma, widać tylko blask w szparach
+    const g = lampGroup('lamp', 'szafka');
+    for (const [a, b] of C.splits) {
+      const s = new THREE.Shape([[-(a + 0.75), C.h - 2.1], [-(b + 0.75), C.z0], [-(b - 0.75), C.z0], [-(a - 0.75), C.h - 2.1]].map(p => new THREE.Vector2(...p)));
+      add(new THREE.ShapeGeometry(s).rotateY(Math.PI / 2), inside, cx1 - 0.2, 0, 0, g).castShadow = false;
+    }
+    box([cx1 - 0.1, C.y0, cx1 + 0.3, C.y1], C.z0, C.h - 2.1, TOUCH, 0, g).castShadow = false;      // szczelina jest węższa niż palec: dotyk łapie cały front
     for (const x of [x0 + 4, cx1 - 6]) for (const y of [C.y0 + 5, (C.y0 + C.y1) / 2, C.y1 - 5]) box([x - 1.2, y - 1.2, x + 1.2, y + 1.2], 0.3, C.z0, chrome);
     box([x0 + 6, R.tv.y - 42, x0 + 15, R.tv.y + 42], C.h, C.h + 6, black, 1);
     for (const rect of R.speakers) box(rect, 0.3, 41, black, 0.8).userData.hugs = true;      // w zbliżeniu blakną razem z szafką
@@ -405,6 +412,7 @@ export function furnishLivingRoom({ root, mat: shared, wallHeight, ambient, floo
     setLamp(id, on, rgb, brightness = 1) {
       if (DINING_LAMPS.includes(id)) { dining.setLamp(id, on, rgb, brightness); expose(); }
       else if (KITCHEN_LAMPS.includes(id)) { kitchen.setLamp(id, on, rgb, brightness); expose(); }
+      else if (id === 'szafka') { inside.emissive.setRGB(...(rgb ?? [255, 255, 255]).map(v => v / 255), THREE.SRGBColorSpace).lerp(new THREE.Color(1, 1, 1), 0.04); inside.emissiveIntensity = on ? 0.6 + 0.6 * brightness : 0; }
       else if (xmas[id]) { xmasOn[id] = on; xmas[id](on && season.visible); }
       else lightStrip(id, on ? Array(24).fill((rgb ?? [255, 255, 255]).map(v => v * (0.35 + 0.65 * brightness))) : null);
     },

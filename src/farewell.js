@@ -4,7 +4,7 @@ import { isDead, normalize, icon } from './popup.js';
 import { outdoorLit, outdoorNow } from './states.js';
 import { openAlerts, openness } from './hive.js';
 
-const LAMP_ROOM = { lustro_wc: 'wc', sypialnia_1: 'sypialnia', sypialnia_2: 'sypialnia', panele_pn: 'pokoj_pn', pasek_pd: 'pokoj_pd', pasek_salon: 'salon', pasek_rtv: 'salon', jadalnia_1: 'jadalnia', jadalnia_2: 'jadalnia', kuchnia_sufit: 'kuchnia', kuchnia_blat: 'kuchnia' };
+const LAMP_ROOM = { lustro_wc: 'wc', sypialnia_1: 'sypialnia', sypialnia_2: 'sypialnia', panele_pn: 'pokoj_pn', pasek_pd: 'pokoj_pd', pasek_salon: 'salon', pasek_rtv: 'salon', szafka: 'salon', jadalnia_1: 'jadalnia', jadalnia_2: 'jadalnia', kuchnia_sufit: 'kuchnia', kuchnia_blat: 'kuchnia' };
 const FESTIVE = ['choinka', 'domki', 'gwiazdy_kuchnia'];
 
 /** { lights, covers, open }: wiersze { key, name, entities, checked, note }. mode = { keep: pokoje, w których światło zostaje }. */

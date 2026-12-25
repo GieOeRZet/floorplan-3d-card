@@ -35,6 +35,7 @@ lamps:                 # dodatkowe lampy; efekt = pierścień wielobarwny, bez e
   pasek_pd: { entity: light.pasek_naroznik, live: sensor.wlvp_pasek }   # pionowy pasek LED w narożniku pokoju południowego, pierwsza dioda na dole; live jak w led_front
   pasek_salon: { entity: light.pasek_salon, live: sensor.wlvp_salon }   # pionowy pasek w narożniku salonu, pierwsza dioda na dole
   pasek_rtv: { entity: light.pasek_rtv, master: light.pasek_rtv_main, live: sensor.wlvp_rtv }   # pod szafką RTV, pierwsza dioda z lewej
+  szafka: { entity: light.szafka }      # zwykła taśma w środku szafki RTV, widoczna w skośnych szczelinach
   choinka: { entity: light.choinka }     # choinka i domki stoją tylko w sezonie (outdoor.sople.season)
   domki: { entity: switch.domki }
   jadalnia_2: { entity: light.jadalnia_skrajne }   # lampa 2+1 nad stołem: dwie skrajne kule razem, środkowa osobno

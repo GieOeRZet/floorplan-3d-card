@@ -35,7 +35,7 @@ import { roomAt, roomBox, looksInto, OPEN_ZONES } from './zoom.js';
 import { SIZE, ROOMS, DOORS, DOORWAYS, WINDOWS, SLIDING_PANTRY, DOOR_H, WALL_TILES, CISTERN, ROOF, SCONCES, LAMP_ROOMS, PLOT, GROUND_Z } from './plan.js';
 
 const V = THREE.Vector3;
-const LIVING = ['pasek_salon', 'pasek_rtv', 'choinka', 'domki', 'jadalnia_2', 'jadalnia_1', 'kuchnia_sufit', 'kuchnia_blat', 'gwiazdy_kuchnia'];
+const LIVING = ['pasek_salon', 'pasek_rtv', 'szafka', 'choinka', 'domki', 'jadalnia_2', 'jadalnia_1', 'kuchnia_sufit', 'kuchnia_blat', 'gwiazdy_kuchnia'];
 const OPEN_PLAN = ['salon', 'jadalnia', 'kuchnia', 'przedpokoj'];      // jedna przestrzeń: paski z salonu widać w każdym z tych zbliżeń
 
 // Cięcie domu płaszczyzną: pozycja próbkowana wewnątrz trójkąta, inaczej wygładzanie zostawia na krawędziach pojedyncze piksele

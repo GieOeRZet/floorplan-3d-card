@@ -7,7 +7,8 @@ uniform sampler2D paint, deep; uniform vec2 px, part; uniform float wide, fine, 
 layout(location = 0) out vec4 tint; layout(location = 1) out vec4 line;
 vec2 mid;                     // środek piksela: głębię czytamy co pełny piksel, inaczej nierówny krok udaje krawędź
 float raw(float x, float y){ return texture(deep, clamp(mid + vec2(x, y) * px, px * .5, part - px * .5)).r; }
-vec4 tone(vec2 o){ return texture(paint, min(at * part + o * px, part - px * .5)); }
+vec3 dec(vec3 c){ return mix(c / 12.92, pow((c + .055) / 1.055, vec3(2.4)), step(.04045, c)); }
+vec4 tone(vec2 o){ vec4 c = texture(paint, min(at * part + o * px, part - px * .5)); return vec4(dec(c.rgb), c.a); }
 float z(float d){ return near * far / (far - d * (far - near)); }
 vec3 enc(vec3 c){ return mix(c * 12.92, 1.055 * pow(max(c, vec3(.0031308)), vec3(1. / 2.4)) - .055, step(.0031308, c)); }
 const vec3 L = vec3(.299, .587, .114);
@@ -39,7 +40,7 @@ void main(){
   float seam = smoothstep(.022, .10, side / 8. - l0) * mix(.3, .6, close) * calm;
   vec3 e = enc(sum / n); float l = dot(e, L);
   // tony w łagodnych stopniach, mocniejsza barwa, chłodniejszy cień
-  float q = .1, b = floor(l / q), step1 = (b + clamp((l / q - b - .5) / .3 + .5, 0., 1.)) * q, lum = mix(l, step1, .5);
+  float q = .1, b = floor(l / q), step1 = (b + clamp((l / q - b - .5) / .6 + .5, 0., 1.)) * q, lum = mix(l, step1, .5);
   e *= lum / max(l, .004); e = mix(vec3(lum), e, 1.32 - .12 * smoothstep(.7, 1., lum)); e = (e - .5) * 1.05 + .5; e += (1. - smoothstep(0., .3, lum)) * vec3(-.004, 0., .016);
   float ink = clamp(max(max(fold, edge), seam), 0., 1.) * step(d0 < 1. ? 0. : 1., 0.);
   float halo = d0 < 1. ? 0. : step(min(min(el, er), min(eu, ed)), .9999);      // obrys także po stronie tła
@@ -68,6 +69,8 @@ void main(){
 
 export function createDrawing(renderer) {
   const size = new THREE.Vector2(), target = new THREE.WebGLRenderTarget(4, 4, { samples: 4, colorSpace: THREE.SRGBColorSpace, generateMipmaps: false, depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedIntType) });
+  // barwy zapisane jak na płótnie: poświaty i przezroczystości mieszają się wtedy tak samo jak w zwykłym widoku (inaczej wychodzą bledsze)
+  target.isXRRenderTarget = true; target.texture.internalFormat = 'RGBA8';
   const uniforms = { paint: { value: target.texture }, deep: { value: target.depthTexture }, px: { value: new THREE.Vector2() }, part: { value: new THREE.Vector2(1, 1) }, wide: { value: 1 }, fine: { value: 1 }, bold: { value: 1 }, near: { value: 1 }, far: { value: 2 }, reach: { value: 0 } };
   // barwy i kreski osobno, żeby przy składaniu było widać, czy kreska ma ciąg dalszy
   const sheet = new THREE.WebGLRenderTarget(4, 4, { count: 2, depthBuffer: false, generateMipmaps: false });
