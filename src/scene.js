@@ -417,7 +417,8 @@ export function createScene(container, opts) {
   const casing = (alongX, a0, a1, b0, b1, face, dir) => {
     const s = new THREE.Shape(), o = 5, top = DOOR_H + o;
     s.moveTo(a0 - o, 0); s.lineTo(a0 - o, top); s.lineTo(a1 + o, top); s.lineTo(a1 + o, 0);
-    s.lineTo(b1, 0); s.lineTo(b1, DOOR_H - 5); s.lineTo(b0, DOOR_H - 5); s.lineTo(b0, 0); s.closePath();
+    const e = 0.3;      // cofnięta o włos od światła ościeżnicy: dwie krawędzie w tym samym miejscu migotały kropkami
+    s.lineTo(b1 + e, 0); s.lineTo(b1 + e, DOOR_H - 5 + e); s.lineTo(b0 - e, DOOR_H - 5 + e); s.lineTo(b0 - e, 0); s.closePath();
     const m = mesh(new THREE.ExtrudeGeometry(s, { depth: 1.2, bevelEnabled: false }), frameMat);
     const t0 = dir > 0 ? face : face - 1.2;
     m.userData.wall = [alongX ? 1 : 0, face]; m.userData.solid = true;

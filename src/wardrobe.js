@@ -14,7 +14,7 @@ export function furnishWardrobe({ root, mat: shared, wallHeight, floor, ambient 
   {
     const { rect: [x0, y0, x1, y1], h } = R.facing, c = (y0 + y1) / 2;
     box([x0, y0, x1 - 6, y1], 0.3, 7, plinth);
-    box([x0, y0, x1 - 2, y1], 7, h, white);
+    box([x0, y0, x1 - 0.4, y1], 7, h, white);      // korpus aż pod drzwi: szpara za nimi była z boku rządkiem kropek
     box([x1 - 1.8, y0 + 0.2, x1, c - 0.2], 7.4, h - 0.2, white);
     box([x1 - 1.8, c + 0.2, x1, y1 - 0.2], 7.4, h - 0.2, violet);
     box([x1 + 1.6, c - 5, x1 + 2.8, c - 3.6], 78, 146, steel);

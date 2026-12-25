@@ -46,7 +46,7 @@ export function furnishKitchen({ root, kit, season, wallHeight }) {
   const rect = { e: (a, b, c, d) => [X1 - d, a, X1 - c, b], w: (a, b, c, d) => [X0 + c, a, X0 + d, b], s: (a, b, c, d) => [a, Y1 - d, b, Y1 - c] };
   const front = (s, a, b, z0, z1, d, m = lacquer) => box(rect[s](a + 0.2, b - 0.2, d - 1.9, d), z0, z1, m, 0, room);   // proste krawędzie: zaokrąglenie 3 mm jest mniejsze od piksela i dawało kropki
   const drawers = (s, a, b, d, zs) => zs.slice(1).forEach((z, i) => low(front(s, a, b, zs[i] + 0.2, z - (i < zs.length - 2 ? 1.8 : 0.4), d)));   // nad każdą szufladą rowek zamiast uchwytu
-  const base = (s, a, b, topZ = under) => { low(box(rect[s](a, b, 0.5, D - 1), plinth, topZ, body, 0, room)); low(plank(block(rect[s](a, b, 0.5, D - 6), 0.4, plinth), s === 's' ? 0 : 1)); };
+  const base = (s, a, b, topZ = under) => { low(box(rect[s](a, b, 0.5, D - 0.4), plinth, topZ, body, 0, room)); low(plank(block(rect[s](a, b, 0.5, D - 6), 0.4, plinth), s === 's' ? 0 : 1)); };
 
   // wieko nad szparą między korpusem a frontem: z góry szpara była rządkiem kropek
   const lid = (s, a, b, z, d) => box(rect[s](a, b, 0.5, d), z - 0.6, z, side, 0, room);
@@ -80,7 +80,7 @@ export function furnishKitchen({ root, kit, season, wallHeight }) {
   // szafki wiszące: dwa rzędy klap z rowkiem uchwytu
   for (const [s, ts] of [['e', E.uppers], ['w', W.uppers]]) {
     const mid = U.mid;
-    box(rect[s](ts[0], ts.at(-1), 0.5, U.depth - 1), U.z0, U.z1 - 0.6, side, 0, room);
+    box(rect[s](ts[0], ts.at(-1), 0.5, U.depth - 0.4), U.z0, U.z1 - 0.6, side, 0, room);
     lid(s, ts[0], ts.at(-1), U.z1, U.depth);
     ts.slice(1).forEach((t, i) => { front(s, ts[i], t, U.z0 + 0.1, mid - 1.8, U.depth); front(s, ts[i], t, mid + 0.2, U.z1 - 0.6, U.depth); });
   }
