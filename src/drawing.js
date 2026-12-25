@@ -9,19 +9,32 @@ float raw(float x, float y){ return texture2D(deep, clamp(mid + vec2(x, y) * px,
 vec4 tone(vec2 o){ return texture2D(paint, min(at * part + o * px, part - px * .5)); }
 float z(float d){ return near * far / (far - d * (far - near)); }
 vec3 enc(vec3 c){ return mix(c * 12.92, 1.055 * pow(max(c, vec3(.0031308)), vec3(1. / 2.4)) - .055, step(.0031308, c)); }
+// punkt odstający od płaszczyzny, gdy jego sąsiedzi po bokach na niej leżą: ślad rasteryzacji, nie krawędź
+float lone(float d, float d0, float back, vec2 dir, float s0, float s1, float cm, float eps){
+  float e = 2. * d0 - back, off = abs(d - e) * cm; if (off < eps || off > 4.) return d;
+  vec2 q = dir.yx; return max(abs(raw(dir.x - q.x, dir.y - q.y) - e - s0 + d0), abs(raw(dir.x + q.x, dir.y + q.y) - e - s1 + d0)) * cm < eps ? e : d;
+}
 const vec3 L = vec3(.299, .587, .114);
 void main(){
   mid = (floor(at * part / px) + .5) * px;
   vec4 c0 = tone(vec2(0.)); float d0 = raw(0., 0.), w = wide;
   float dl = raw(-fine, 0.), dr = raw(fine, 0.), du = raw(0., fine), dd = raw(0., -fine), el = raw(-bold, 0.), er = raw(bold, 0.), eu = raw(0., bold), ed = raw(0., -bold);
-  // pojedynczy piksel, który wpadł w szparę między deskami, to nie krawędź
-  dl = min(dl, max(d0, el)); dr = min(dr, max(d0, er)); du = min(du, max(d0, eu)); dd = min(dd, max(d0, ed));
   float zz = z(d0), cm = zz * zz * (far - near) / (far * near), pixel = zz * reach;
+  // pojedynczy piksel, który wpadł w szparę między deskami albo wystaje o włos z płaszczyzny, to nie krawędź; punkt za nim (fine + 1) mówi, jak biegnie płaszczyzna
+  float nl = raw(-fine - 1., 0.), nr = raw(fine + 1., 0.), nu = raw(0., fine + 1.), nd = raw(0., -fine - 1.);
+  dl = min(dl, max(d0, nl)); dr = min(dr, max(d0, nr)); du = min(du, max(d0, nu)); dd = min(dd, max(d0, nd));
+  vec4 lift = vec4(min(d0, nl) - dl, min(d0, nr) - dr, min(d0, nu) - du, min(d0, nd) - dd);
+  lift *= step(lift * cm, vec4(4.)) * step(0., lift); dl += lift.x; dr += lift.y; du += lift.z; dd += lift.w;
+  float eps = pixel * .4, l1 = dl, r1 = dr, u1 = du, b1 = dd;
+  dl = lone(l1, d0, r1, vec2(-fine, 0.), u1, b1, cm, eps); dr = lone(r1, d0, l1, vec2(fine, 0.), b1, u1, cm, eps);
+  du = lone(u1, d0, b1, vec2(0., fine), l1, r1, cm, eps); dd = lone(b1, d0, u1, vec2(0., -fine), r1, l1, cm, eps);
   // załamanie: ile się zmienia nachylenie na szerokości kreski; sylwetka: coś bliższego urywa się obok
   float bend = max(abs(dl + dr - 2. * d0), abs(du + dd - 2. * d0)) * cm / (pixel * fine), step2 = max(max(dl + dr, du + dd) - 2. * d0, 2. * d0 - min(el + er, eu + ed)) * cm;
   // powierzchnia widziana prawie z boku: jej szpary i uchwyty byłyby rządkiem kropek
   float steep = max(min(abs(dl - d0), abs(dr - d0)), min(abs(du - d0), abs(dd - d0))) * cm / (pixel * fine), calm = 1. - smoothstep(1.6, 3.6, steep);
   if (d0 < 1.) calm *= step(min(d0 - max(dl, dr), d0 - max(du, dd)) * cm, pixel * .5);      // i on sam też nie
+  vec2 up = vec2(min(dl, dr), min(du, dd)) - d0, flat2 = abs(vec2(dl - nl + dr - nr, du - nu + dd - nd)) * cm;
+  if (d0 < 1. && ((up.x > 0. && up.x * cm < 4. && flat2.x < pixel * .5) || (up.y > 0. && up.y * cm < 4. && flat2.y < pixel * .5))) calm = 0.;
   float close = 1. - smoothstep(.25, 1.1, pixel);      // z daleka drobne kreski by się zlały
   float fold = smoothstep(.6, 1.6, bend) * mix(.38, .85, close) * calm, edge = smoothstep(6. + pixel * bold * (9. + 2. * steep), 12. + pixel * bold * (16. + 3. * steep), step2) * mix(.8, 1., close);
   // wygładzenie: sąsiedzi o podobnej barwie, żeby faktury zamieniły się w plamy

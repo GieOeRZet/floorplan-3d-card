@@ -28,7 +28,7 @@ windows:               # otwarte = uchył skrzydła
 shutters:              # cover z current_position (100 = podniesiona)
   salon: { entity: cover.roleta_salon }
 lamps:                 # dodatkowe lampy; efekt = pierścień wielobarwny, bez efektu = rgb_color
-  lustro_wc: { entity: light.lustro_wc }
+  lustro_wc: { entity: light.lustro_wc, live: sensor.wlvp_lustro }   # pierścień: pierwsza dioda u góry na środku, dalej jak wskazówki zegara
   sypialnia_2: { entity: light.sypialnia_podwojne }    # żyrandol 2+1: dwa klosze
   sypialnia_1: { entity: light.sypialnia_pojedyncze }  # i trzeci osobno; bez encji świecą razem ze światłem pokoju
   panele_pn: { entity: light.panele_led }              # panele LED na ścianie pokoju północnego

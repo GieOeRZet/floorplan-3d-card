@@ -1333,6 +1333,7 @@ export function createScene(container, opts) {
       const lamp = { lustro_wc: wc.setLamp, panele_pn: northRoom.setTiles, pasek_pd: southRoom.setStrip }[id] ?? (BEDROOM_LAMPS.includes(id) && ((...a) => bedroom.setLamp(id, ...a)));
       if (LIVING.includes(id)) livingRoom.setLamp(id, on, rgb, brightness);
       else if (id === 'pasek_pd') { lamp(on, rgb, brightness); remember('pokoj_pd', id, southRoom.adapt); }     // ponowne ustawienie skasowałoby kolory na żywo
+      else if (id === 'lustro_wc') lamp(on, rgb, brightness);
       else if (lamp) remember(LAMP_ROOM[id], id, () => lamp(on, rgb, brightness));
       render();
     }),
@@ -1364,7 +1365,7 @@ export function createScene(container, opts) {
        (SCONCES.some(s => s.id === id) ? sconces : exterior).set(id, on, rgb, brightness); render(); },
     // rzeczywiste kolory kolejnych diod paska: 'led_front' (podbitka), 'pasek_pd', 'pasek_salon', 'pasek_rtv'
     setLeds: later((id, colors) => {
-      if (LIVING.includes(id)) livingRoom.setLeds(id, colors); else (id === 'pasek_pd' ? southRoom : exterior).setLeds(colors);
+      if (LIVING.includes(id)) livingRoom.setLeds(id, colors); else ({ pasek_pd: southRoom, lustro_wc: wc }[id] ?? exterior).setLeds(colors);
       // ruchomy efekt w innym pokoju niż przybliżony nie rysuje domu od nowa; kolory wejdą przy następnym rysowaniu
       if (zoom && !tween && !(LIVING.includes(id) ? OPEN_PLAN : [LAMP_ROOM[id]]).includes(zoom.id)) dirty = true; else render();
     }),

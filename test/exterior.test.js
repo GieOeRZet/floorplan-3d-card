@@ -73,3 +73,10 @@ test('opaska: obrzeże 6 cm, 5 cm nad gruntem, 40 cm od domu, na froncie równo 
   const all = [...curbs, ...panda, ...bianco];                    // nic na siebie nie zachodzi
   all.forEach((a, i) => all.slice(i + 1).forEach(b => assert.ok(a[2] <= b[0] || b[2] <= a[0] || a[3] <= b[1] || b[3] <= a[1], `${a} / ${b}`)));
 });
+
+test('pierścień lustra WC: podgląd diod włączony, pierwsza dioda u góry, dalej zgodnie z zegarem', async () => {
+  const { readFileSync } = await import('node:fs'), src = f => readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8');
+  assert.match(src('card.js'), /const STRIPS = \[[^\]]*'lustro_wc'/);
+  assert.match(src('scene.js'), /lustro_wc: wc \}\[id\]/);
+  assert.match(src('wc.js'), /Math\.atan2\(-p\.getX\(i\), p\.getY\(i\)\)/);
+});

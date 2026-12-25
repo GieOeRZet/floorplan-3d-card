@@ -44,10 +44,12 @@ export function furnishKitchen({ root, kit, season, wallHeight }) {
   // --- układ: t wzdłuż ściany, d w głąb pokoju ---
   const [X0, , X1, Y1] = K.room, { depth: D, top: TOP, thick, plinth, upper: U } = K, under = TOP - thick;
   const rect = { e: (a, b, c, d) => [X1 - d, a, X1 - c, b], w: (a, b, c, d) => [X0 + c, a, X0 + d, b], s: (a, b, c, d) => [a, Y1 - d, b, Y1 - c] };
-  const front = (s, a, b, z0, z1, d, m = lacquer) => box(rect[s](a + 0.2, b - 0.2, d - 1.9, d), z0, z1, m, 0.3, room);
+  const front = (s, a, b, z0, z1, d, m = lacquer) => box(rect[s](a + 0.2, b - 0.2, d - 1.9, d), z0, z1, m, 0, room);   // proste krawędzie: zaokrąglenie 3 mm jest mniejsze od piksela i dawało kropki
   const drawers = (s, a, b, d, zs) => zs.slice(1).forEach((z, i) => low(front(s, a, b, zs[i] + 0.2, z - (i < zs.length - 2 ? 1.8 : 0.4), d)));   // nad każdą szufladą rowek zamiast uchwytu
-  const base = (s, a, b, topZ = under) => { low(box(rect[s](a, b, 0.5, D - 2), plinth, topZ, body, 0, room)); low(plank(block(rect[s](a, b, 0.5, D - 6), 0.4, plinth), s === 's' ? 0 : 1)); };
+  const base = (s, a, b, topZ = under) => { low(box(rect[s](a, b, 0.5, D - 1), plinth, topZ, body, 0, room)); low(plank(block(rect[s](a, b, 0.5, D - 6), 0.4, plinth), s === 's' ? 0 : 1)); };
 
+  // wieko nad szparą między korpusem a frontem: z góry szpara była rządkiem kropek
+  const lid = (s, a, b, z, d) => box(rect[s](a, b, 0.5, d), z - 0.6, z, side, 0, room);
   const E = K.east, W = K.west, S = K.south, corner = Y1 - D;
   base('s', X0 + D - 2, X1 - D + 2); base('e', E.tower[1], Y1 - 0.5); base('w', W.end, W.bowl[1] - 2); base('w', W.bowl[1] - 2, W.bowl[3] + 2, 76); base('w', W.bowl[3] + 2, Y1 - 0.5);
   low(box(rect.w(W.bowl[1] - 2, W.bowl[3] + 2, 0.5, 3), 76, under, body, 0, room));       // plecy szafki za komorą zlewu
@@ -69,7 +71,7 @@ export function furnishKitchen({ root, kit, season, wallHeight }) {
   const quad = ([a, b, c, d]) => [[a, b], [c, b], [c, d], [a, d]], back = Y1 - 0.5;
   low(plank(slab(quad([X0 + 0.5, W.end - 1.8, X0 + over, back]), quad([B[0] - 0.4, B[1] - 0.4, B[2] + 0.4, B[3] + 0.4])), 1));      // otwór szerszy od komory, krawędź kryje zlew
   low(plank(slab(quad([X1 - over, E.tower[1], X1 - 0.5, back])), 1));
-  low(plank(slab(quad([X0 + over + 0.1, Y1 - over, X1 - over - 0.1, back])), 0));
+  low(plank(slab(quad([X0 + over, Y1 - over, X1 - over, back])), 0));
   plank(slab(quad([win.rect[0] + 0.2, back, win.rect[2] - 0.2, win.rect[3] - win.depth - 3.6])), 0);
   // okładzina ścian między blatem a szafkami
   plank(block(rect.e(E.tower[1], back, 0.5, 1.6), TOP, U.z0), 1); plank(block(rect.w(W.end, back, 0.5, 1.6), TOP, U.z0), 1);
@@ -78,17 +80,18 @@ export function furnishKitchen({ root, kit, season, wallHeight }) {
   // szafki wiszące: dwa rzędy klap z rowkiem uchwytu
   for (const [s, ts] of [['e', E.uppers], ['w', W.uppers]]) {
     const mid = U.mid;
-    box(rect[s](ts[0], ts.at(-1), 0.5, U.depth - 2), U.z0, U.z1, side, 0, room);
-    ts.slice(1).forEach((t, i) => { front(s, ts[i], t, U.z0 + 0.1, mid - 1.8, U.depth); front(s, ts[i], t, mid + 0.2, U.z1, U.depth); });
+    box(rect[s](ts[0], ts.at(-1), 0.5, U.depth - 1), U.z0, U.z1 - 0.6, side, 0, room);
+    lid(s, ts[0], ts.at(-1), U.z1, U.depth);
+    ts.slice(1).forEach((t, i) => { front(s, ts[i], t, U.z0 + 0.1, mid - 1.8, U.depth); front(s, ts[i], t, mid + 0.2, U.z1 - 0.6, U.depth); });
   }
 
   // --- słupek: szuflady, piekarnik, mikrofala, klapa ---
   {
     const [a, b] = E.tower, H = K.towerH, face = (z0, z1, m, d = D) => front('e', a, b, z0, z1, d, m), x = X1 - D;
-    box(rect.e(a, b, 0.5, D - 2), plinth, H, side, 0, room); plank(block(rect.e(a, b, 0.5, D - 6), 0.4, plinth), 1);
+    box(rect.e(a, b, 0.5, D - 2), plinth, H - 0.6, side, 0, room); lid('e', a, b, H, D); plank(block(rect.e(a, b, 0.5, D - 6), 0.4, plinth), 1);
     face(plinth + 0.2, 36.4, lacquer); face(38.3, 65.4, lacquer); face(65.4, 68.2, side, D - 1.5);
     const oven = [68.7, 128.2], micro = [129.7, 169];
-    face(...oven, piano, D + 0.4); face(...micro, piano, D + 0.4); face(171.9, H, lacquer);
+    face(...oven, piano, D + 0.4); face(...micro, piano, D + 0.4); face(171.9, H - 0.6, lacquer);
     const glow = new THREE.MeshBasicMaterial({ color: 0xff2a20, toneMapped: false }), px = x - 0.55, plate = (y0, y1, z0, z1, m, d = 0.2) => { const q = box([px - d, y0, px + 0.2, y1], z0, z1, m, 0, room); q.castShadow = false; return q; };
     const pane = mat(0x26272a, { roughness: 0.15 }), seam = mat(0x3c3d41, { roughness: 0.4 });
     plate(a + 9, b - 9, 78.5, 110.5, pane); plate(a, b, 116.7, 117.2, seam); plate(a + 26, a + 34, 121.5, 123.5, glow, 0.25);
@@ -103,7 +106,7 @@ export function furnishKitchen({ root, kit, season, wallHeight }) {
   {
     const [x0, y0, x1, y1] = K.display.rect, H = K.display.h, open = [92, 130];
     for (const r of [[x0, y0 + 2, x0 + 1.8, y1], [x1 - 1.8, y0 + 2, x1, y1]]) box(r, plinth, H, side, 0, room);
-    box([x0 + 1.8, y1 - 1.5, x1 - 1.8, y1], plinth, H, wood, 0, room); box([x0, y0 + 2, x1, y1], H - 1.8, H, side, 0, room);
+    box([x0 + 1.8, y1 - 1.5, x1 - 1.8, y1], plinth, H - 1.8, wood, 0, room); box([x0, y0 + 2, x1, y1], H - 1.8, H, side, 0, room);
     plank(block([x0 + 1, y0 + 6, x1, y1], 0.4, plinth), 0);
     for (const z of [plinth, 48, open[0] - 1.8, 110, open[1], 160, 190]) plank(block([x0 + 1.8, y0 + 2.4, x1 - 1.8, y1 - 1.5], z, z + 1.8), 0);
     plank(block([(x0 + x1) / 2 - 0.9, y0 + 2.4, (x0 + x1) / 2 + 0.9, y1 - 1.5], open[0], open[1]), 0);

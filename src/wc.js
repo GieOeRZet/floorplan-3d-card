@@ -4,7 +4,7 @@ import { WC } from './plan.js';
 import { createBulb, createExposure } from './bulb.js';
 import { decorateWc } from './wc-decor.js';
 
-const RAINBOW = Array.from({ length: 13 }, (_, i) => new THREE.Color().setHSL(i / 12, 1, 0.55));
+const RAINBOW = Array.from({ length: 24 }, (_, i) => { const c = new THREE.Color().setHSL(i / 24, 1, 0.55, THREE.SRGBColorSpace).getRGB({}, THREE.SRGBColorSpace); return [c.r, c.g, c.b].map(v => v * 255); });
 
 const EXPOSURE = 0.62;
 const PLAFON_POWER = 34;
@@ -149,31 +149,39 @@ export function furnishWc({ root, mat: shared, wallHeight, ambient, surfaces = [
   shine.position.set(mx, mz, wall - back - 0.15);
   mirror.add(shine);
 
-  const setLamp = (on, rgb, brightness = 1) => {
-    // rgb = null: tryb wielobarwny (RGBIC), inaczej jeden kolor na całym pierścieniu
-    const stops = rgb ? [new THREE.Color().setRGB(...rgb.map(v => v / 255), THREE.SRGBColorSpace)] : RAINBOW;
-    const at = f => { const i = f * (stops.length - 1), k = Math.min(Math.floor(i), Math.max(0, stops.length - 2));
-      return stops.length === 1 ? stops[0] : stops[k].clone().lerp(stops[k + 1], i - k); };
-    const c = lensGeo.attributes.color, p = lensGeo.attributes.position, off = new THREE.Color(0xd9d7d2);
+  // colors = barwy kolejnych diod: pierwsza na środku u góry, dalej zgodnie z ruchem wskazówek zegara dla patrzącego w lustro; null = zgaszone
+  const milk = new THREE.Color(0xd9d7d2), ring = colors => {
+    const n = colors?.length, c = lensGeo.attributes.color, p = lensGeo.attributes.position, q = new THREE.Color(), e = new THREE.Color();
+    const peak = v => Math.min(1, Math.max(...v) / 255), put = (to, v) => to.setRGB(...v.map(x => x / 255), THREE.SRGBColorSpace);
     for (let i = 0; i < c.count; i++) {
-      const q = on ? at((Math.atan2(p.getY(i), p.getX(i)) / (2 * Math.PI) + 1) % 1) : off;
+      q.copy(milk);
+      if (n) {
+        const f = (Math.atan2(-p.getX(i), p.getY(i)) / (2 * Math.PI) + 1) % 1 * n, k = Math.floor(f) % n, a = colors[k], b = colors[(k + 1) % n], t = f - Math.floor(f);
+        put(q, a).lerp(put(e, b), t);
+        e.copy(milk).multiplyScalar(0.12); q.r = Math.max(q.r, e.r); q.g = Math.max(q.g, e.g); q.b = Math.max(q.b, e.b);      // zgaszona dioda: ciemny klosz
+      }
       c.setXYZ(i, q.r, q.g, q.b);
     }
     c.needsUpdate = true;
-    shine.visible = on;
-    if (!on) return;
+    shine.visible = !!n;
+    if (!n) return;
     g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, 256, 256);
-    const fill = g.createConicGradient(Math.PI, 128, 128);
-    for (let i = 0; i <= 12; i++) fill.addColorStop(i / 12, `#${at(i / 12).getHexString()}`);
+    const fill = g.createConicGradient(-Math.PI / 2, 128, 128), step = Math.max(1, Math.ceil(n / 60));
+    for (let i = 0; i <= n; i += step) {
+      const v = colors[i % n], m = peak(v);
+      fill.addColorStop(i / n, m ? `rgba(${v.map(x => Math.round(x / m)).join()},${m.toFixed(3)})` : 'rgba(0,0,0,0)');
+    }
+    if (n % step) fill.addColorStop(1, `rgba(${colors[0].join()},${peak(colors[0]).toFixed(3)})`);
     g.fillStyle = fill; g.fillRect(0, 0, 256, 256);
     g.globalCompositeOperation = 'destination-in';
     const fade = g.createRadialGradient(128, 128, 0, 128, 128, 128);
     fade.addColorStop(0, 'rgba(0,0,0,.03)'); fade.addColorStop(0.55, 'rgba(0,0,0,.12)');
     fade.addColorStop(0.82, 'rgba(0,0,0,.42)'); fade.addColorStop(1, 'rgba(0,0,0,1)');
     g.fillStyle = fade; g.fillRect(0, 0, 256, 256);
-    shine.material.opacity = 0.35 + 0.65 * brightness;
     map.needsUpdate = true;
   };
+  /** rgb = null: tryb wielobarwny (RGBIC), inaczej jeden kolor na całym pierścieniu. */
+  const setLamp = (on, rgb, brightness = 1) => ring(on ? (rgb ? [rgb] : RAINBOW).map(v => v.map(x => x * (0.35 + 0.65 * brightness))) : null);
   setLamp(false);
   const season = new THREE.Group(); season.visible = false; season.userData.live = true; group.add(season);      // rzeczy tylko na święta
   decorateWc({ add, box, rod, mat, season });
@@ -194,5 +202,5 @@ export function furnishWc({ root, mat: shared, wallHeight, ambient, surfaces = [
     opal.opacity = on ? 0.8 : 0.45;
   };
   const setSeason = on => { if (season.visible === on) return; season.visible = on; bulb.refresh(); };
-  return { setLamp, setPlafon, setSeason, refreshShadows: bulb.refresh };
+  return { setLamp, setLeds: ring, setPlafon, setSeason, refreshShadows: bulb.refresh };
 }
