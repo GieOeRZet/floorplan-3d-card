@@ -19,6 +19,7 @@ import { flameOf, fuelOf } from './boiler-state.js';
 import { createTimeline, timelineEntities, tracksOf, statesAt, TIMELINE_CSS } from './timeline.js';
 import { createEnergy, ENERGY_CSS } from './energy.js';
 import { createWall, WALL_CSS } from './wall.js';
+import { createTouchWatch } from './touch-watch.js';
 import { createDevice, DEVICE_CSS } from './device.js';
 import { createPeople, PEOPLE_CSS } from './people.js';
 import { press } from './popup.js';
@@ -65,7 +66,7 @@ class Floorplan3dCard extends HTMLElement {
   getGridOptions() { return { columns: 'full', rows: 8 }; }
   static getStubConfig() { return {}; }
 
-  _destroy(keep = false) { clearTimeout(this._roomsTimer); this._rooms = this._roomsTag = null; this._past = null; this._wall?.dispose(); this._wall = this._people = this._energy = this._timeline = this._device = null; this._shown = {}; this._snowAt = 0; this._farewell = this._heatButton = null; this._zoom = null; clearInterval(this._clock); this._nature = null; this._stopLive(); this._hive?.dispose(); this._hive = this._dock = this._badges = null; if (this._scene) (keep && !this._scene.lost ? park(this._sceneKey, this._scene) : this._scene.dispose()); this._scene = null; this._last = null; this._shownTime = null; }
+  _destroy(keep = false) { clearTimeout(this._roomsTimer); this._rooms = this._roomsTag = null; this._past = null; this._wall?.dispose(); this._watcher?.dispose(); this._watcher = null; this._wall = this._people = this._energy = this._timeline = this._device = null; this._shown = {}; this._snowAt = 0; this._farewell = this._heatButton = null; this._zoom = null; clearInterval(this._clock); this._nature = null; this._stopLive(); this._hive?.dispose(); this._hive = this._dock = this._badges = null; if (this._scene) (keep && !this._scene.lost ? park(this._sceneKey, this._scene) : this._scene.dispose()); this._scene = null; this._last = null; this._shownTime = null; }
 
   _build() {
     const c = this._config, started = performance.now(); let loaded = 0, fresh = true;
@@ -188,7 +189,8 @@ class Floorplan3dCard extends HTMLElement {
       view.textContent = `Nie udało się uruchomić widoku 3D: ${e.message}`;
       return;
     }
-    this._device = createDevice(box, c, { scene: () => this._scene, wall: () => this._wall, loadTime: () => loaded, go: (id, end) => { this._outside = id === 'outside'; if (this._outside || end) this._zoom = null; this._showView(); this._scene.zoomTo(this._outside ? null : id); if (!end) { this._zoom = this._outside ? null : id; this._showView(); } } });
+    this._watcher = createTouchWatch(box, { canvas: () => this._scene?.three.renderer.domElement, state: () => this._scene.control(), revive: () => this._scene.revive() });
+    this._device = createDevice(box, c, { scene: () => this._scene, wall: () => this._wall, loadTime: () => loaded, touches: () => this._watcher.text(), unlock: () => { if (!this._scene || !this._watcher) return; this._watcher.mark('zamknięcie'); this._scene.revive(); }, go: (id, end) => { this._outside = id === 'outside'; if (this._outside || end) this._zoom = null; this._showView(); this._scene.zoomTo(this._outside ? null : id); if (!end) { this._zoom = this._outside ? null : id; this._showView(); } } });
     const wait = bar.appendChild(Object.assign(document.createElement('div'), { className: 'load', textContent: 'Wczytuję wyposażenie…', hidden: !fresh }));
     this._scene.ready?.then?.(() => { loaded = performance.now() - started; wait.remove(); }, e => { wait.textContent = `Nie wczytano wyposażenia: ${e.message}`; });
     this._clock = setInterval(() => { this._wall.tick(); this._tick(); this._syncNature(); this._syncExtras(); }, 5000);

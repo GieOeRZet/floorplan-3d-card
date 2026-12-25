@@ -1015,6 +1015,16 @@ export function createScene(container, opts) {
     turn();
   });
   // palec, którego puszczenia przeglądarka nie zgłosiła, udawałby drugi i blokował obrót: nowe pierwsze dotknięcie zaczyna od zera
+  // stan sterowania do czarnej skrzynki (touch-watch.js) i jego odblokowanie
+  let flightAt = 0;
+  const control = () => ({ angle: controls.getAzimuthalAngle() * 3 + controls.getPolarAngle() + controls.getDistance() * 1e-3, flying: !!tween && performance.now() - flightAt < 3000,
+    text: `${controls.enabled ? 'wł' : 'WYŁ'}, przelot ${tween ? 'tak' : 'nie'}, palce ${controls._pointers?.length ?? '?'}, tryb ${controls.state}, chwyt ${grip ? 'tak' : 'nie'}, obrót ${controls.enableRotate ? 'tak' : 'NIE'}, pokój ${zoom?.id ?? '-'}, pomiar ${probing}` });
+  const revive = () => {
+    if (tween) flyTo(zoom && blend > 0.5 ? zoom.id : null, false);
+    controls.disconnect(); controls.connect(renderer.domElement); controls._pointers.length = 0; controls._pointerPositions = {}; controls.state = -1;
+    grip = false; controls.enabled = interactive; limits(); controls.update(); render();
+  };
+  renderer.domElement.addEventListener('pointerdown', () => { if ((tween && performance.now() - flightAt > 3000) || (!tween && controls.enabled !== interactive)) revive(); }, { capture: true });
   renderer.domElement.addEventListener('pointerdown', e => { if (e.isPrimary && controls._pointers?.length) for (const id of [...controls._pointers]) renderer.domElement.dispatchEvent(new PointerEvent('pointercancel', { pointerId: id, pointerType: e.pointerType })); }, { capture: true });
   renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); if (!dead) hand.onLost?.(); });
   controls.addEventListener('start', () => { grip = true; });
@@ -1043,7 +1053,7 @@ export function createScene(container, opts) {
     to.az = from.az + ((to.az - from.az + 540) % 360 + 360) % 360 - 180;
     zoom ??= last;                            // przy powrocie zasłona schodzi jeszcze z tego samego pokoju
     showLabels();
-    const start = performance.now(), mix = THREE.MathUtils.lerp;
+    const start = flightAt = performance.now(), mix = THREE.MathUtils.lerp;
     const step = now => {
       const k = animate ? Math.min(1, Math.max(0, now - start) / 650) : 1, e = k * k * (3 - 2 * k);
       target.lerpVectors(from.t, to.t, e); dist = mix(from.r, to.r, e); blend = mix(b0, b1, e);
@@ -1333,7 +1343,7 @@ export function createScene(container, opts) {
   ready.catch(e => { console.error('floorplan-3d-card', e); });
 
   return {
-    three: { renderer, scene, camera, root, sun },      // do pomiarów i testów
+    three: { renderer, scene, camera, root, sun, controls },      // do pomiarów i testów
     /** Spełnia się, gdy wyposażenie jest już w domu. */
     ready,
     set(id, value) {
@@ -1375,7 +1385,7 @@ export function createScene(container, opts) {
       render();
     }),
     setPicture: later((id, texture) => { southRoom.setPicture(id, texture); render(); }),
-    setOutside,
+    setOutside, control, revive,
     /** Zbliżenie na pomieszczenie; null = powrót do całego domu. */
     zoomTo(id) { if (!outside) flyTo(id); },
     /** Miniatury: jedna klatka całego domu od razu zastąpiona zwykłą. take(płótno, rog) dostaje funkcję: pomieszczenie -> obrys w pikselach płótna. */

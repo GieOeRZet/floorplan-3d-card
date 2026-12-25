@@ -13,9 +13,9 @@ export function framesOf(gaps) {
   return { fps: Math.round(1000 / mean), worst: Math.round(sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.95))]) };
 }
 
-export function createDevice(host, config, { scene, go, wall, loadTime }) {
+export function createDevice(host, config, { scene, go, wall, loadTime, touches, unlock }) {
   let run = 0;
-  const sheet = createSheet(host, 'device', () => { if (run) { run = 0; go(null, true); } }), { body } = sheet;
+  const sheet = createSheet(host, 'device', () => { if (run) { run = 0; go(null, true); } unlock(); }), { body } = sheet;
   const menu = () => {
     body.replaceChildren();
     const w = make('button', 'tile wide', body); w.type = 'button'; icon({ icon: 'mdi:tablet-dashboard' }, w);
@@ -26,6 +26,7 @@ export function createDevice(host, config, { scene, go, wall, loadTime }) {
     const b = make('button', 'tile wide', body); b.type = 'button'; icon({ icon: 'mdi:speedometer' }, b);
     make('small', '', make('span', 'name', b, 'Zmierz płynność'), 'Dom obróci się sam w każdym widoku, niecała minuta');
     b.onclick = measure;
+    make('p', 'fine', body, touches());
   };
   const measure = async () => {
     const mine = run = Date.now();
