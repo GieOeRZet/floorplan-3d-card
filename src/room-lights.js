@@ -36,3 +36,6 @@ export function edgesOf(px, w = 16, h = 9) {
   const col = x => Array.from({ length: h }, (_, y) => [x, y]), row = y => Array.from({ length: w }, (_, x) => [x, y]);
   return [mean(col(1)), mean(row(1)), mean(col(w - 2)), mean(row(h - 2))];
 }
+
+/** Prostokąt opisany na obrysie: [x0, y0, x1, y1]. */
+export const boxOf = hull => [Math.min(...hull.map(p => p[0])), Math.min(...hull.map(p => p[1])), Math.max(...hull.map(p => p[0])), Math.max(...hull.map(p => p[1]))];

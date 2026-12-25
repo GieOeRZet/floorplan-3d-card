@@ -17,7 +17,8 @@ Własna karta Home Assistanta `custom:floorplan-3d-card`: dom 1:1 w centymetrach
 - Drzwi wewnętrzne uchylone ok. 15°, gdy nie mają czujnika. Okna otwierają się do środka, rolety są na zewnątrz i pokazują prawdziwą pozycję.
 - Żarówki neutralne białe; ciepłe tylko lampki nocne, LED-y i lampy podjazdu.
 - Ozdoby świąteczne i ich światło tylko w sezonie (przełącznik `season`).
-- Nie ma: znaczników osób na modelu, miniatur, herbu ani napisów klubu, nazw marek.
+- Miniatury pomieszczeń tylko u góry karty rysunkowej całego domu (życzenie właściciela), nie na karcie 3D.
+- Nie ma: znaczników osób na modelu, miniatur na karcie 3D, herbu ani napisów klubu, nazw marek.
 - Rzut całej działki z góry jest wyłączony ze względu na zasoby (`plot.overview: true` go przywraca). Garaż i ogrodzenie są w widoku z zewnątrz i budują się dopiero po wejściu w niego.
 - Kamery: odłożone do odwołania.
 - Dotknięcie bramy lub garażu na modelu tylko otwiera menu. Prawdziwych urządzeń nie przełączaj bez wyraźnej prośby. Innych pulpitów niż ten z kartą nie zmieniaj.
