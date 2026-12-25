@@ -17,8 +17,9 @@ Własna karta Home Assistanta `custom:floorplan-3d-card`: dom 1:1 w centymetrach
 - Drzwi wewnętrzne uchylone ok. 15°, gdy nie mają czujnika. Okna otwierają się do środka, rolety są na zewnątrz i pokazują prawdziwą pozycję.
 - Żarówki neutralne białe; ciepłe tylko lampki nocne, LED-y i lampy podjazdu.
 - Ozdoby świąteczne i ich światło tylko w sezonie (przełącznik `season`).
-- Miniatury pomieszczeń tylko u góry karty rysunkowej całego domu (życzenie właściciela), nie na karcie 3D.
-- Nie ma: znaczników osób na modelu, miniatur na karcie 3D, herbu ani napisów klubu, nazw marek.
+- `style: rysunek` na karcie 3D to ten sam żywy model w stylu „rysunek”: `src/drawing.js` rysuje dom do bufora i jednym przebiegiem dokłada kontury z głębi. Bez tego klucza karta ma wyglądać i działać dokładnie jak dotąd (sprawdzać różnicą zrzutów).
+- Miniatury pomieszczeń (`src/rooms-bar.js`) tylko w stylu „rysunek”, u góry zbliżenia; podpis to nazwa z konfiguracji, nigdy „Pokój”. Na zwykłej karcie 3D ich nie ma.
+- Nie ma: znaczników osób na modelu, herbu ani napisów klubu, nazw marek.
 - Rzut całej działki z góry jest wyłączony ze względu na zasoby (`plot.overview: true` go przywraca). Garaż i ogrodzenie są w widoku z zewnątrz i budują się dopiero po wejściu w niego.
 - Kamery: odłożone do odwołania.
 - Dotknięcie bramy lub garażu na modelu tylko otwiera menu. Prawdziwych urządzeń nie przełączaj bez wyraźnej prośby. Innych pulpitów niż ten z kartą nie zmieniaj.

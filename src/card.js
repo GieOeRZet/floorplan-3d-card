@@ -22,6 +22,7 @@ import { createWall, WALL_CSS } from './wall.js';
 import { createDevice, DEVICE_CSS } from './device.js';
 import { createPeople, PEOPLE_CSS } from './people.js';
 import { press } from './popup.js';
+import { createRoomsBar, ROOMS_BAR, ROOMS_BAR_CSS } from './rooms-bar.js';
 import { dropUnknown, usedEntities, missingEntities, createProblems, PROBLEMS_CSS } from './problems.js';
 
 const NEUTRAL = [255, 253, 250];
@@ -38,6 +39,7 @@ const park = (key, scene) => { unpark(); scene.park(); parked = { key, scene, ti
 class Floorplan3dCard extends HTMLElement {
   setConfig(config) {
     if (config.view && !['inside', 'outside', 'plot'].includes(config.view)) throw new Error('view: inside, outside albo plot');
+    if (config.style && config.style !== 'rysunek') throw new Error('style: rysunek albo bez tego wpisu');
     if (config.daylight && !Number.isFinite(config.daylight.orientation)) throw new Error('daylight.orientation: azymut (stopnie), w który patrzy górna krawędź rzutu');
     // literówka albo konfiguracja nowsza niż karta w pamięci przeglądarki: pomiń wpis i pokaż go w panelu
     const checked = dropUnknown(config);
@@ -50,6 +52,8 @@ class Floorplan3dCard extends HTMLElement {
 
   // rzut całej działki z góry tylko na życzenie; działka też jest widokiem z zewnątrz
   get _overview() { return this._config.plot?.overview === true; }
+  // miniatury pomieszczeń nad zbliżeniem: w stylu rysunkowym, gdzie indziej tylko na życzenie
+  get _withRooms() { return this._config.thumbnails ?? this._config.style === 'rysunek'; }
   get _outside() { return this._view !== 'inside'; }
   set _outside(on) { this._view = on ? 'outside' : 'inside'; }
 
@@ -61,7 +65,7 @@ class Floorplan3dCard extends HTMLElement {
   getGridOptions() { return { columns: 'full', rows: 8 }; }
   static getStubConfig() { return {}; }
 
-  _destroy(keep = false) { this._past = null; this._wall?.dispose(); this._wall = this._people = this._energy = this._timeline = this._device = null; this._shown = {}; this._snowAt = 0; this._farewell = this._heatButton = null; this._zoom = null; clearInterval(this._clock); this._nature = null; this._stopLive(); this._hive?.dispose(); this._hive = this._dock = this._badges = null; if (this._scene) (keep && !this._scene.lost ? park(this._sceneKey, this._scene) : this._scene.dispose()); this._scene = null; this._last = null; this._shownTime = null; }
+  _destroy(keep = false) { clearTimeout(this._roomsTimer); this._rooms = this._roomsTag = null; this._past = null; this._wall?.dispose(); this._wall = this._people = this._energy = this._timeline = this._device = null; this._shown = {}; this._snowAt = 0; this._farewell = this._heatButton = null; this._zoom = null; clearInterval(this._clock); this._nature = null; this._stopLive(); this._hive?.dispose(); this._hive = this._dock = this._badges = null; if (this._scene) (keep && !this._scene.lost ? park(this._sceneKey, this._scene) : this._scene.dispose()); this._scene = null; this._last = null; this._shownTime = null; }
 
   _build() {
     const c = this._config, started = performance.now(); let loaded = 0, fresh = true;
@@ -77,7 +81,7 @@ class Floorplan3dCard extends HTMLElement {
       .bar button[hidden],.room[hidden]{display:none}
       .room{align-self:center;margin-left:6px;pointer-events:none;font:600 17px system-ui,sans-serif;color:#e6ebf2;text-shadow:0 1px 4px #000}
       .load{align-self:center;pointer-events:none;font:500 13px system-ui,sans-serif;color:#b9c4d4;text-shadow:0 1px 4px #000}.load[hidden],.asleep .load{display:none}
-      .bar .back{font-size:16px;padding:11px 20px;border-radius:22px}${POPUP_CSS}${PROBLEMS_CSS}${HIVE_CSS}${BADGES_CSS}${WEATHER_CSS}${ALARMS_CSS}${FAREWELL_CSS}${ENERGY_CSS}${WALL_CSS}${DEVICE_CSS}${PEOPLE_CSS}${TIMELINE_CSS}
+      .bar .back{font-size:16px;padding:11px 20px;border-radius:22px}${POPUP_CSS}${PROBLEMS_CSS}${HIVE_CSS}${BADGES_CSS}${WEATHER_CSS}${ALARMS_CSS}${FAREWELL_CSS}${ENERGY_CSS}${WALL_CSS}${DEVICE_CSS}${PEOPLE_CSS}${TIMELINE_CSS}${this._withRooms ? ROOMS_BAR_CSS : ''}
     </style><ha-card><div class="view"></div><div class="bar"></div></ha-card>`;
     const bar = root.querySelector('.bar');
     const box = root.querySelector('ha-card'), actions = {
@@ -87,6 +91,7 @@ class Floorplan3dCard extends HTMLElement {
       onHistory: (id, from, to) => this._hass.callWS({ type: 'history/history_during_period', start_time: from.toISOString(), end_time: to.toISOString(), entity_ids: [id], minimal_response: true, no_attributes: true }),
     };
     this._sky = createSky(box);
+    this._rooms = this._withRooms ? createRoomsBar(box, c.rooms, id => this._zoomTo(id)) : null;
     this._alarms = createAlarms(box, id => { if (this._outside) { this._outside = false; this._showView(); } this._zoomTo(id); });
     if (c.menu) {
       this._hive = createHive(box, c.menu, {
@@ -137,6 +142,7 @@ class Floorplan3dCard extends HTMLElement {
         mirror: c.mirror ?? false,
         orientation: c.daylight?.orientation,
         interactive: c.interactive ?? true,
+        ...(c.style === 'rysunek' && { drawn: true }), ...(this._withRooms && { header: ROOMS_BAR }),
       }, hand = {
         // system zabrał kartę graficzną (np. aplikacja długo w tle): budujemy dom od nowa, ale nie w kółko
         onLost: () => { if ((this._lost = (this._lost || 0) + 1) > 3) return; setTimeout(() => { if (!this._scene?.lost) return; this._destroy(); if (this.isConnected) this._build(); }, 300); },
@@ -247,6 +253,7 @@ class Floorplan3dCard extends HTMLElement {
   _showView() {
     const plot = this._view === 'plot';
     this._scene.setOutside(this._outside, plot, !!this._config.plot);
+    if (this._rooms) { this._rooms.show(this._zoom); this.shadowRoot.querySelector('ha-card').classList.toggle('thumbs', !!this._zoom); this._freshRooms(); }
     this._backButton.hidden = this._roomTitle.hidden = !this._zoom;
     this._roomTitle.textContent = this._zoom ? this._config.rooms?.[this._zoom]?.name || ROOMS.find(r => r.id === this._zoom).name : '';
     if (this._heatButton) { this._heatButton.hidden = !!this._zoom || this._outside; this._heatButton.classList.toggle('on', !!this._heat); }
@@ -258,6 +265,14 @@ class Floorplan3dCard extends HTMLElement {
     this._outButton.hidden = this._viewButton.hidden || !plot;
     for (const [id, b] of this._chips) b.hidden = !this._outside || (id === 'sople' && !this._season) || (!this._config.plot && (id === 'podjazd' || id === 'garaz'));
     this._syncLive();
+  }
+
+  // miniatury odświeżamy chwilę po zmianie w domu, gdy pasek widać i nikt nie kręci widokiem
+  _freshRooms() {
+    clearTimeout(this._roomsTimer);
+    if (!this._zoom || !this._scene) return;
+    const tag = [this._last, this._nature, this._season], same = this._roomsTag && tag[0] === this._roomsTag[0] && tag[1] === this._roomsTag[1];
+    if (!same) this._roomsTimer = setTimeout(() => { if (this._rooms?.paint(this._scene)) this._roomsTag = tag; else this._freshRooms(); }, this._roomsTag ? 900 : 750);
   }
 
   // Podgląd LED na żywo: tylko paski, które widać w bieżącym widoku i które świecą

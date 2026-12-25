@@ -163,7 +163,7 @@ const hass = () => (groups(), { states: { ...states }, callService: (d, s, { ent
 } });
 const nameOf = (id, name) => names[id] || name;
 const map = (list, entities, key) => Object.fromEntries(list.map((i, n) => [i, { [key]: entities[n] }]));
-card.setConfig({ aspect_ratio: 'auto', elevation: +(q.get('el') || 70), azimuth: +(q.get('az') || 0), mirror: q.has('mirror'),
+card.setConfig({ aspect_ratio: 'auto', style: q.has('rysunek') ? 'rysunek' : undefined, elevation: +(q.get('el') || 70), azimuth: +(q.get('az') || 0), mirror: q.has('mirror'),
   rooms: Object.fromEntries(rooms.map((i, n) => [i, { light: ids.light[n], name: names[i], color: i === 'wc' || i.startsWith('pokoj_') || i === 'lazienka' || i === 'wiatrolap' || i === 'garderoba' || i === 'salon' ? [255, 253, 250] : undefined }])), doors: map(doors, ids.door, 'entity'),
   windows: map(windows, ids.window, 'entity'), shutters: map(shutters, ids.shutter, 'entity'), lamps: { lustro_wc: { entity: 'light.lustro_wc' }, sypialnia_2: { entity: 'light.sypialnia_2' }, sypialnia_1: { entity: 'light.sypialnia_1' }, panele_pn: { entity: 'light.panele_pn', color: [255, 120, 190] }, pasek_pd: { entity: 'light.pasek_pd', live: 'sensor.wlvp', color: [150, 170, 255] },
     pasek_salon: { entity: 'light.pasek_salon', live: 'sensor.wlvp' }, pasek_rtv: { entity: 'light.pasek_rtv', live: 'sensor.wlvp' }, choinka: { entity: 'light.choinka' }, domki: { entity: 'light.domki' }, jadalnia_2: { entity: 'light.jadalnia_2' }, jadalnia_1: { entity: 'light.jadalnia_1' }, kuchnia_sufit: { entity: 'light.kuchnia_sufit' }, kuchnia_blat: { entity: 'light.kuchnia_blat' }, gwiazdy_kuchnia: { entity: 'light.gwiazdy_kuchnia' } },

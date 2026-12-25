@@ -16,6 +16,7 @@ import { AROUND, isLight, tapOf, createDoubleTap, swallowGhost } from './touch.j
 import { createDoorLight } from './door-light.js';
 import { hangSconces } from './sconces.js';
 import { innerSill, outerSill, OUTER_SILL } from './sills.js';
+import { createDrawing } from './drawing.js';
 import { createDaymap } from './daylight-shader.js';
 import { unify, twin } from './hooks.js';
 import { averageLevel, skyOf, spreadDaylight, sunDirection, smooth } from './daylight.js';
@@ -48,9 +49,9 @@ export async function loadPicture(url) {
 }
 
 export function createScene(container, opts) {
-  const { wallHeight, elevation, azimuth, mirror, interactive, orientation } = opts;
+  const { wallHeight, elevation, azimuth, mirror, interactive, orientation, drawn, header = 0 } = opts;      // drawn: styl rysunkowy, header: wysokość paska nad zbliżeniem
   const { onTap, onZoom, onDraw, onLost } = opts; let hand = { onTap, onZoom, onDraw, onLost };       // po przeniesieniu do nowej karty słucha już jej
-  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  const renderer = new THREE.WebGLRenderer({ antialias: !drawn, alpha: true }), drawing = drawn ? createDrawing(renderer) : null;
   renderer.debug.checkShaderErrors = !!globalThis.FLOORPLAN_DEBUG;      // samo pytanie o błędy zatrzymuje start; w podglądzie jest włączone
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
@@ -721,11 +722,18 @@ export function createScene(container, opts) {
   let outside = false, plot = false, fenced = false, night = false;       // plot: nieruchomy rzut działki (jest zarazem widokiem z zewnątrz); fenced: w widoku z zewnątrz stoją garaż i ogrodzenie
   const target = new V(0, 0, -50);
   let dist = 3000;
+  // pasek u góry zasłania część zbliżenia: obraz schodzi pod niego
+  let level = false;
+  const lift = () => {
+    if (!header) return;
+    const w = container.clientWidth, h = container.clientHeight, down = level || !zoom ? 0 : Math.round(header / 2 * blend);
+    if (down && w && h) camera.setViewOffset(w, h, 0, -down, w, h); else if (camera.view?.enabled) camera.clearViewOffset();
+  };
   const place = (el, az) => {
     const e = THREE.MathUtils.degToRad(el), a = THREE.MathUtils.degToRad(az);
     camera.position.set(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)).multiplyScalar(dist).add(target);
     camera.lookAt(target);
-    camera.updateMatrixWorld();
+    camera.updateMatrixWorld(); lift();
   };
   // kadr pomieszczenia: odległość, przy której mieści się pod każdym kątem obrotu
   const ZOOM_EL = 50;
@@ -733,7 +741,7 @@ export function createScene(container, opts) {
     const [x0, y0, x1, y1] = zoom.rect, pts = [];
     for (const x of [x0, x1]) for (const y of [y0, y1]) for (const z of [0, wallHeight]) pts.push(root.localToWorld(new V(x, z, y)));
     root.localToWorld(target.set((x0 + x1) / 2, wallHeight * 0.36, (y0 + y1) / 2));
-    dist = 1500;
+    dist = 1500; level = true;
     for (let i = 0; i < 6; i++) {
       let most = 0;
       for (let a = 0; a < 360; a += 30) {
@@ -742,6 +750,7 @@ export function createScene(container, opts) {
       }
       dist *= most / 0.9;
     }
+    level = false; if (header) dist *= container.clientHeight / Math.max(1, container.clientHeight - header);
     place(ZOOM_EL, az);
   };
   // rzut działki prosto z góry; wąski kąt kamery, żeby wysoki dach nie rozjeżdżał się na boki
@@ -912,12 +921,13 @@ export function createScene(container, opts) {
     for (const [m, s] of saved) Object.assign(m, s);
     camera.layers.mask = CLOSE;
   };
+  let tiny = false;                          // rozgrzewka maluje tylko jeden punkt
   let soft = false;                          // ostatnia klatka miała tło w połowie rozdzielczości
   const paint = (coarse = false) => {
     if (dirty) { dirty = false; scene.updateMatrixWorld(); tint(); }
     castShadows();
     camera.layers.mask = WHOLE;
-    if (!zoom || !blend) { renderer.clippingPlanes = plain; renderer.render(scene, camera); renderer.clippingPlanes = []; return; }
+    if (!zoom || !blend) { drawing?.begin(1, tiny); renderer.clippingPlanes = plain; renderer.render(scene, camera); renderer.clippingPlanes = []; drawing?.flush(camera); return; }
     // tyle samo płaszczyzn co przy wycinaniu pokoju, tylko nic nie tną: inaczej three.js dobiera programy wszystkim materiałom dwa razy na klatkę
     const auto = renderer.shadowMap.autoUpdate;
     const house = () => {
@@ -928,11 +938,12 @@ export function createScene(container, opts) {
       renderer.clippingPlanes = [];
     };
     soft = coarse;
-    if (coarse) backdrop.paint(house, camera, 0.74 * blend); else house();
+    if (drawing) { drawing.begin(coarse ? 0.5 : 1, tiny); house(); drawing.flush(camera, { veil: 0.74 * blend }); }
+    else if (coarse) backdrop.paint(house, camera, 0.74 * blend); else house();
     aimCuts(); pickNear();
     renderer.shadowMap.autoUpdate = false;
-    if (!coarse) { veil.material.uniforms.a.value = 0.74 * blend; renderer.render(veilScene, camera); }
-    renderer.clearDepth();
+    if (!coarse && !drawing) { veil.material.uniforms.a.value = 0.74 * blend; renderer.render(veilScene, camera); }
+    if (drawing) { drawing.begin(1, tiny); renderer.clear(); } else renderer.clearDepth();
     renderer.clippingPlanes = cuts; clip(true);
     const gone = hung.filter(o => o.visible && nearWall(o));
     gone.forEach(o => { o.visible = false; });
@@ -955,6 +966,7 @@ export function createScene(container, opts) {
     renderer.clippingPlanes = []; clip(false);
     renderer.render(capScene, camera);
     for (const c of caps) c.visible = false;
+    drawing?.flush(camera, { over: true });
     renderer.autoClear = true; renderer.shadowMap.autoUpdate = auto;
   };
 
@@ -1042,8 +1054,8 @@ export function createScene(container, opts) {
     if (grip || tween || document.hidden) { setTimeout(warm, 700); return; }
     const t = performance.now();
     zoom = { id: 'salon', ...roomBox('salon') }; blend = 1;
-    renderer.setScissor(0, 0, 1, 1); renderer.setScissorTest(true);
-    try { paint(true); paint(); } finally { renderer.setScissorTest(false); zoom = null; blend = 0; soft = false; }
+    renderer.setScissor(0, 0, 1, 1); renderer.setScissorTest(true); tiny = true;
+    try { paint(true); paint(); } finally { tiny = false; renderer.setScissorTest(false); zoom = null; blend = 0; soft = false; }
     paint(); marks.push(['zbliżenie', Math.round(performance.now() - t)]);
   };
 
@@ -1055,7 +1067,7 @@ export function createScene(container, opts) {
     if (!w || !h) return;
     renderer.setSize(w, h);
     camera.aspect = w / h;
-    camera.updateProjectionMatrix();
+    camera.updateProjectionMatrix(); lift();
     if (!moved && !tween) { fit(); controls.target.copy(target); limits(); controls.update(); }
     render();
   };
@@ -1262,7 +1274,7 @@ export function createScene(container, opts) {
     const all = paints(scene), join = unify(all), copies = new Map(), swapped = [];
     for (const m of all) if (early.has(m)) { const c = twin(m); join(c); copies.set(m, c); } else join(m);
     scene.traverse(o => { if (!o.material || ![o.material].flat().some(m => copies.has(m))) return; swapped.push([o, o.material]); o.material = Array.isArray(o.material) ? o.material.map(m => copies.get(m) ?? m) : copies.get(o.material); });
-    renderer.clippingPlanes = plain; const wait = renderer.compileAsync(scene, camera); renderer.clippingPlanes = []; hide();
+    renderer.clippingPlanes = plain; if (drawing) renderer.setRenderTarget(drawing.target); const wait = renderer.compileAsync(scene, camera); renderer.setRenderTarget(null); renderer.clippingPlanes = []; hide();
     for (const [o, m] of swapped) o.material = m;
     // tekstury wchodzą do karty graficznej, gdy ona sama szykuje programy
     t = performance.now();
@@ -1278,7 +1290,7 @@ export function createScene(container, opts) {
     // programy do zbliżenia (z płaszczyznami cięcia) szykujemy w tle, żeby pierwsze dotknięcie pokoju nie czekało
     if (!clip.has && hand.onZoom && renderer.extensions.has('KHR_parallel_shader_compile')) setTimeout(() => {
       if (dead || zoom) return;
-      const planes = renderer.clippingPlanes; renderer.clippingPlanes = cuts; renderer.compile(scene, camera); renderer.clippingPlanes = planes;
+      const planes = renderer.clippingPlanes; renderer.clippingPlanes = cuts; if (drawing) renderer.setRenderTarget(drawing.target); renderer.compile(scene, camera); renderer.setRenderTarget(null); renderer.clippingPlanes = planes;
     }, 600);
   })();
   ready.catch(e => { console.error('floorplan-3d-card', e); });
@@ -1328,6 +1340,16 @@ export function createScene(container, opts) {
     setOutside,
     /** Zbliżenie na pomieszczenie; null = powrót do całego domu. */
     zoomTo(id) { if (!outside) flyTo(id); },
+    /** Miniatury: jedna klatka całego domu od razu zastąpiona zwykłą. take(płótno, rog) dostaje funkcję: pomieszczenie -> obrys w pikselach płótna. */
+    snapshot(take) {
+      if (!furnished || dead || tween || grip || outside) return false;
+      const eye = camera.position.clone(), spin = camera.quaternion.clone(), keep = [target.clone(), dist, zoom, blend]; zoom = null; blend = 0;
+      fit(); camera.updateProjectionMatrix(); paint();
+      const { width: w, height: h } = renderer.domElement, corner = (x, z, y) => { const p = root.localToWorld(new V(x, z, y)).project(camera); return [(p.x + 1) / 2 * w, (1 - p.y) / 2 * h]; };
+      take(renderer.domElement, ([x0, y0, x1, y1]) => [0, wallHeight].flatMap(z => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map(([x, y]) => corner(x, z, y))));
+      target.copy(keep[0]); [, dist, zoom, blend] = keep; camera.position.copy(eye); camera.quaternion.copy(spin); camera.updateMatrixWorld(); lift(); paint();
+      return true;
+    },
     /** Karta zniknęła z ekranu: dom czeka gotowy, bez rysowania i bez jej funkcji. */
     park() { hand = {}; cancelAnimationFrame(tween); tween = 0; if (zoom) flyTo(null, false); moved = false; observer.disconnect(); renderer.domElement.remove(); },
     /** Ten sam dom w nowej karcie. */
@@ -1389,6 +1411,6 @@ export function createScene(container, opts) {
     /** Śnieg leżący na dachu i tarasie, 0..1. */
     setSnow(amount) { if (wash.uniforms.uSnow.value !== amount) { wash.uniforms.uSnow.value = amount; render(); } },
     setSeason: later(on => { exterior.setSeason(on); if (livingRoom.setSeason(on) !== false) sun.shadow.needsUpdate = true; render(); }),
-    dispose() { dead = true; clearTimeout(settle); observer.disconnect(); cancelAnimationFrame(pending); cancelAnimationFrame(pendingLight); cancelAnimationFrame(tween); controls.dispose(); renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove(); },
+    dispose() { dead = true; clearTimeout(settle); observer.disconnect(); cancelAnimationFrame(pending); cancelAnimationFrame(pendingLight); cancelAnimationFrame(tween); controls.dispose(); drawing?.dispose(); renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove(); },
   };
 }

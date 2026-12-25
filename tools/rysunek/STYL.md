@@ -5,7 +5,7 @@ Wzór: `wzor.webp` (noc i dzień). Pokój wygląda jak rysowana ręką makieta n
 ## Jak ma wyglądać
 
 - **Widok:** izometryczny, bez zbiegu perspektywy. Azymut 45°, wysokość 33°. Dwie bliższe ściany zdjęte, dwie dalsze z widoczną grubością i pełnym przekrojem na końcach.
-- **Szafki przy zdjętej ścianie są jak ze szkła** (próba, czeka na ocenę właściciela): widać kontur, blat i sprzęty, a pod nimi podłogę. Rzeczy wiszące na zdjętej ścianie znikają. Szafki przy ścianach, które widać, są pełne. Wcześniej ustalone: szafki znikały całe.
+- **Szafki przy zdjętej ścianie są jak ze szkła** (zatwierdzone): widać kontur, blat i sprzęty, a pod nimi podłogę. Rzeczy wiszące na zdjętej ścianie znikają. Szafki przy ścianach, które widać, są pełne. Wcześniej ustalone: szafki znikały całe.
 - **Cały dom:** azymut 45°, wysokość 60° (przy 33° ściany zasłaniają małe pomieszczenia). Skrypt `zrob-dom.sh`, sprawdzenie `sprawdz-dom.cjs`. Po wejściu w pokój reszta domu ciemnieje, a u góry jest pasek miniaturek z aktualnym światłem.
 - **Podstawa:** płyta 16 cm pod pokojem, ciepły brąz-szary, prawa strona ciemniejsza. Tło `#0e1016`.
 - **Kreska:** ciemny granat, nie czerń. Cienka na krawędziach i zmianach materiału, grubsza na obrysie brył, lekko falująca. W gęstych miejscach słabnie. Bez pojedynczych kropek.
