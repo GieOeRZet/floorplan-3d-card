@@ -65,6 +65,7 @@ export function createBackdrop(renderer, scene, tone, scale = 0.5) {
   return {
     /** draw() maluje dom, veil = siła przygaszenia. Zostawia na całym płótnie gotowe, przygaszone tło. */
     paint(draw, camera, veil) {
+      const cut = renderer.getScissorTest(), was = renderer.getScissor(new THREE.Vector4());
       renderer.getSize(size); renderer.getDrawingBufferSize(real);
       const w = Math.max(1, Math.floor(real.x * scale)), h = Math.max(1, Math.floor(real.y * scale)), ratio = renderer.getPixelRatio();
       if (!copy || copy.image.width !== w || copy.image.height !== h) {
@@ -76,7 +77,7 @@ export function createBackdrop(renderer, scene, tone, scale = 0.5) {
       renderer.setViewport(0, 0, w / ratio, h / ratio); renderer.setScissor(0, 0, w / ratio, h / ratio); renderer.setScissorTest(true);
       draw();
       renderer.copyFramebufferToTexture(copy);
-      renderer.setScissorTest(false); renderer.setViewport(0, 0, size.x, size.y); renderer.setScissor(0, 0, size.x, size.y);
+      renderer.setScissorTest(cut); renderer.setViewport(0, 0, size.x, size.y); renderer.setScissor(was);
       for (const m of points) m.size /= scale;
       quad.material.uniforms.a.value = veil;
       renderer.render(stage, camera);

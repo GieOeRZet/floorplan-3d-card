@@ -29,6 +29,9 @@ export function dropUnknown(config) {
       const { room, ...rest } = item; return rest;
     }) };
   }
+  const tidy = v => Array.isArray(v) ? v.filter(x => (x ?? null) !== null).map(tidy) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, tidy(x)])) : v;
+  for (const key of ['menu', 'aquarium', 'people']) if (config[key]) clean[key] = tidy(config[key]);      // puste pozycje list
+  if (config.temperatures) clean.temperatures = Object.fromEntries(Object.entries(config.temperatures).filter(([, v]) => v));
   return { config: clean, unknown };
 }
 

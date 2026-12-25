@@ -464,9 +464,9 @@ export const SCONCES = [
   { id: 'kinkiety_wejscie', x: 668.5, y: 894, dir: 1, top: DOOR_H }, { id: 'kinkiety_wejscie', x: 828, y: 894, dir: 1, top: DOOR_H },
 ];
 
-// podjazd i garaz widać tylko na rzucie działki
+// podjazd i garaz widać tylko z sekcją plot w konfiguracji
 export const OUTDOOR = ['halogen_rogi', 'halogen_srodki', 'led_front', 'sople', 'girlanda', 'taras', 'kinkiet_sypialnia', 'kinkiety_wejscie', 'podjazd', 'garaz'];
-// Pomieszczenia z narysowaną lampą sufitową; w pozostałych światło włącza dotknięcie podłogi
+// Pomieszczenia z narysowaną lampą sufitową: światło włącza lampa, nie podłoga
 export const LAMP_ROOMS = ['wc', 'garderoba', 'salon', 'jadalnia', 'kuchnia', 'sypialnia', 'pokoj_pn', 'pokoj_pd', 'lazienka', 'wiatrolap', 'spizarnia', 'kotlownia', 'przedpokoj'];
 
 // Przedpokój: ściany w kolorze kawałka przy drzwiach WC

@@ -943,6 +943,7 @@ export function createScene(container, opts) {
     if (lent) { for (const m of lent.whole) m.visible = true; for (const m of lent.parts) m.visible = false; }
     const rect = (kit ?? lent).rect; lent = null;
     if (now) { lent = { ...kit.shades, rect: zoom.rect }; for (const m of lent.whole) m.visible = false; for (const m of lent.parts) m.visible = !m.userData.sides.some(i => zoom.near[i]); }
+    if (lent && sun.shadow.needsUpdate) owed = true;
     const p = new THREE.Vector3(), [x0, y0, x1, y1] = lent?.rect ?? rect;
     for (const l of casters) { root.worldToLocal(l.getWorldPosition(p)); if (p.x > x0 && p.x < x1 && p.z > y0 && p.z < y1 && p.y < wallHeight + 5) l.shadow.needsUpdate = true; }
   };
@@ -1059,7 +1060,7 @@ export function createScene(container, opts) {
   // palec, którego puszczenia przeglądarka nie zgłosiła, udawałby drugi i blokował obrót: nowe pierwsze dotknięcie zaczyna od zera
   // stan sterowania do czarnej skrzynki (touch-watch.js) i jego odblokowanie
   let flightAt = 0;
-  const control = () => ({ angle: controls.getAzimuthalAngle() * 3 + controls.getPolarAngle() + controls.getDistance() * 1e-3, flying: !!tween && performance.now() - flightAt < 3000,
+  const control = () => ({ angle: controls.getAzimuthalAngle() * 3 + controls.getPolarAngle() + controls.getDistance() * 1e-3 + (controls.target.x + controls.target.y * 1.3 + controls.target.z * 1.7) * 1e-2, flying: !interactive || !!tween && performance.now() - flightAt < 3000,
     text: `${controls.enabled ? 'wł' : 'WYŁ'}, przelot ${tween ? 'tak' : 'nie'}, palce ${controls._pointers?.length ?? '?'}, tryb ${controls.state}, chwyt ${grip ? 'tak' : 'nie'}, obrót ${controls.enableRotate ? 'tak' : 'NIE'}, pokój ${zoom?.id ?? '-'}, pomiar ${probing}` });
   const revive = () => {
     if (tween) flyTo(zoom && blend > 0.5 ? zoom.id : null, false);
@@ -1293,7 +1294,14 @@ export function createScene(container, opts) {
   };
   const back = e => { if (twice(e.clientX, e.clientY, e.timeStamp)) hand.onZoom?.(null); };
   let crowd = false;                          // w tym dotknięciu brał udział drugi palec (szczypanie to nie dotknięcia)
-  renderer.domElement.addEventListener('pointerdown', e => { crowd = controls._pointers.length > 1; down = [e.clientX, e.clientY]; since = e.timeStamp; });
+  // własna lista palców: po odblokowaniu (revive) sterownik dowiaduje się o palcu dopiero po nas
+  const hands = new Map(), gone = e => hands.delete(e.pointerId);
+  for (const t of ['pointerup', 'pointercancel']) renderer.domElement.addEventListener(t, gone, { capture: true });
+  renderer.domElement.addEventListener('pointermove', e => { if (hands.has(e.pointerId)) hands.set(e.pointerId, e.timeStamp); });
+  renderer.domElement.addEventListener('pointerdown', e => {
+    for (const [id, at] of hands) if (e.isPrimary || e.timeStamp - at > 4000) hands.delete(id);
+    hands.set(e.pointerId, e.timeStamp); crowd = hands.size > 1; down = [e.clientX, e.clientY]; since = e.timeStamp;
+  });
   renderer.domElement.addEventListener('pointerup', e => {
     const slip = down ? Math.hypot(e.clientX - down[0], e.clientY - down[1]) : Infinity;
     if (slip > 6 && slip <= 16 && zoom && !tween && !crowd && e.pointerType !== 'mouse' && e.timeStamp - since < 300 && beyond(e)) { swallowGhost(renderer.domElement); back(e); return; }      // szybkie puknięcie kciukiem lekko się ślizga

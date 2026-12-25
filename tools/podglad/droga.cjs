@@ -17,4 +17,4 @@ const F=dy=>[40,100,160].map((x,i)=>({x,y:(gest[1]==='g'?20:130)+dy,id:11+i}));
 if(gest&&gest!=='brak'){await T('touchStart',F(0).slice(0,1));await T('touchStart',F(0).slice(0,2));await T('touchStart',F(0));for(let i=1;i<6;i++){await T('touchMove',F(i*25));await W(20)}if(gest[0]==='c')await T('touchCancel',[]);if(gest[0]==='k')await T('touchEnd',[]);if(gest[0]==='z'){}await W(500);console.log('po geście, panel ukryty:',await at(()=>K.shadowRoot.querySelector('.device').hidden))}
 
 q=await at(()=>{const r=K.shadowRoot.querySelector('.device .close').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]});await tap(...q);await W(1200);
-await drag('po teście');await tap(100,190);await W(2500);console.log('dotknięcie',await st());console.log(JSON.stringify(await at(()=>{const o=K._scene.controls;return o&&{e:o.enabled}})));await b.close();process.exit()})()
+await drag('po teście');await tap(100,190);await W(2500);console.log('dotknięcie',await st());console.log(JSON.stringify(await at(()=>{const o=K._scene.three.controls;return o&&{e:o.enabled}})));await b.close();process.exit()})()

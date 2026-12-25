@@ -4,7 +4,6 @@ set -e
 cd "$(dirname "$0")/../.."; R=$PWD
 # kopia modelu bez prywatnych obrazów; szczeliny w szafce 1,5 cm
 rm -rf pub/model; mkdir -p pub/model/dist pub/model/pub pub/pokoj; cp -r src build.mjs package.json pub/model/; ln -s "$R/node_modules" pub/model/node_modules
-sed -i 's/g = 0.35, z0 = C.z0, z1 = C.h - 2.1/g = 0.75, z0 = C.z0, z1 = C.h - 2.1/' pub/model/src/living-room.js
 (cd pub/model && FLOORPLAN_PREVIEW=pub/index.html node build.mjs)
 jeden() { node tools/rysunek/przebiegi.cjs salon 45 3000 2562 s$1 $1 >/dev/null && python3 tools/rysunek/swiatla.py s$1 && python3 tools/rysunek/rysunek.py s$1
   cp pub/pokoj/s$1.webp dist/pokoj-salon-$2.webp; cp pub/pokoj/s$1-swiatla.webp dist/pokoj-salon-$2-swiatla.webp; cp pub/pokoj/s$1-dane.json dist/pokoj-salon-$2.json; }

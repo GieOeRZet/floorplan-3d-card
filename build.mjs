@@ -1,6 +1,12 @@
 import { build } from 'esbuild';
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import * as mdi from '@mdi/js';
+import { relative, resolve, sep } from 'node:path';
+// dist/ jest w publicznym repo: prywatne dane wolno wpisać tylko do podglądu poza repo albo w pomijanym pub/
+if (['PICTURES', 'NAMES', 'ORIENTATION'].some(k => process.env['FLOORPLAN_' + k])) {
+  const to = relative(import.meta.dirname, resolve(process.env.FLOORPLAN_PREVIEW || 'dist/podglad.html'));
+  if (!to.startsWith('..') && !to.startsWith('pub' + sep)) throw new Error('Prywatne FLOORPLAN_* wymagają FLOORPLAN_PREVIEW poza repo albo w pub/');
+}
 
 // Wartości wspólne wszystkich materiałów (światła z hooks.js) wysyłamy do programu raz na rysowanie, a nie przy każdym materiale od nowa.
 // Tekstury trzeba podpinać za każdym razem: ich miejsce w karcie graficznej zajmuje kolejny materiał.
@@ -23,8 +29,6 @@ const icons = Object.fromEntries([...new Set(sources.match(/mdi:[a-z0-9-]+/g))].
 
 // samodzielny podgląd (bez Home Assistant): kliknięcie pomieszczenia zapala "światło"
 const js = readFileSync('dist/floorplan-3d-card.js', 'utf8').replaceAll('</script', '<\\/script');
-// dist/ jest w publicznym repo: prywatne dane wolno wpisać tylko do podglądu w innym miejscu
-if (!process.env.FLOORPLAN_PREVIEW && ['PICTURES', 'NAMES', 'ORIENTATION'].some(k => process.env['FLOORPLAN_' + k])) throw new Error('Prywatne FLOORPLAN_* wymagają FLOORPLAN_PREVIEW poza repo');
 writeFileSync(process.env.FLOORPLAN_PREVIEW || 'dist/podglad.html', `<!doctype html>
 <html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Rzut domu 2,5D</title>

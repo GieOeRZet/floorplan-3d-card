@@ -1,7 +1,8 @@
 // Czarna skrzynka dotyku: pamięta ostatnie dotknięcia karty i to, w co trafiły, a gdy przeciągnięcie po domu nic nie dało, odblokowuje sterowanie.
 const SHORT = { pointerdown: 'v', pointerup: '^', pointercancel: 'x' };
 /** Czy ten ruch palca powinien był obrócić dom: jeden palec, wyraźne przeciągnięcie po płótnie. */
-export const wasDrag = (from, to) => !!from?.canvas && from.id === to.id && !from.multi && Math.hypot(to.x - from.x, to.y - from.y) > 40;
+export const wasDrag = (from, to) => !!from?.canvas && from.id === to.id && !from.multi && Math.hypot(to.x - from.x, to.y - from.y) > 40
+  && Math.abs(to.x - from.x) > 20;      // sam ruch w pionie na granicy nachylenia słusznie nic nie zmienia
 
 export function createTouchWatch(host, { canvas, state, revive, bridged = () => 0, scope = window }) {
   const log = []; let from = null, saves = 0;

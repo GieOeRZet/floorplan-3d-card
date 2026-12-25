@@ -32,4 +32,6 @@ test('puste wpisy i literówka w pokoju alarmu nie zatrzymują karty', () => {
   assert.deepEqual(clean.alarms.items, [{ entity: 'binary_sensor.zalanie', name: 'Woda' }, { entity: 'binary_sensor.dym', room: 'kuchnia' }]);
   assert.deepEqual(unknown.map(u => [u.kind, u.id]), [['Lampa', 'choinka'], ['Pokój w alarmie', 'lazenka']]);
   assert.equal(alarms.items[0].room, 'lazenka');
+  const rest = dropUnknown({ menu: { groups: [{ name: 'A', items: [null, 'light.a'] }, null], alerts: [null] }, aquarium: { entities: [null, 'sensor.b'] }, temperatures: { salon: null, wc: 'sensor.c' } }).config;
+  assert.deepEqual(rest, { menu: { groups: [{ name: 'A', items: ['light.a'] }], alerts: [] }, aquarium: { entities: ['sensor.b'] }, temperatures: { wc: 'sensor.c' } });
 });

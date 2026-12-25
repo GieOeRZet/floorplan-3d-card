@@ -167,7 +167,8 @@ class Floorplan3dCard extends HTMLElement {
           if (kind === 'boiler') { if (cfg.boiler?.[id]) this._moreInfo(cfg.boiler[id]); return; }
           if (kind === 'aircon') { this._openPopup('aircon'); return; }
           if (kind === 'aquarium' && cfg.aquarium) { this._popup.open(cfg.aquarium); return; }
-          if (kind === 'lamp' && cfg.lamps?.[id]?.master) { this._toggle(cfg.lamps[id]); return; }
+          const split = { lamp: cfg.lamps, outdoor: cfg.outdoor }[kind]?.[id];
+          if (split?.master) { this._toggle(split); return; }
           const entity = { room: cfg.rooms?.[id]?.light, door: cfg.doors?.[id]?.entity,
             // okno bez własnej encji otwiera swoją roletę (zwinięta jest trudna do trafienia)
             window: cfg.windows?.[id]?.entity ?? cfg.shutters?.[WINDOWS.find(w => w.sashes.includes(id))?.id]?.entity, shutter: cfg.shutters?.[id]?.entity, lamp: lampEntity(cfg, id), outdoor: cfg.outdoor?.[id]?.entity, tv: cfg.tv?.entity }[kind];

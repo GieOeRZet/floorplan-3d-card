@@ -169,7 +169,7 @@ night: { entity: sun.sun }
 | `graph: true` | czujnik: wykres z 24 h |
 | `slider: true` | światło: suwak jasności |
 | `toggle: true` | `switch`: pozwala przełączać dotknięciem; bez tego dotknięcie tylko otwiera okno encji |
-| `timer: timer.przyklad` | światło lub przełącznik: odliczanie, gdy włączone |
+| `timer: timer.przyklad` | światło (bez `slider`), `input_boolean` lub `switch` z `toggle: true`: odliczanie, gdy włączone |
 | `hold: true` | polecenie po sekundzie przytrzymania; do bram i skryptów |
 | `modes: true` | `climate`: przyciski trybów, programów i wentylatora |
 
@@ -219,7 +219,7 @@ Wszystkie pola są opcjonalne. Okienko otwiera się z menu (`popup: ventilation`
 | `temperature` | liczba na sterowniku; dotknięcie otwiera encję |
 | `water` | temperatura na zasobniku ciepłej wody |
 | `fuel` | zapas pelletu w kg, na pokrywie zasobnika |
-| `capacity` | pojemność w kg; z nią zapas jest też w procentach |
+| `capacity` | encja z pojemnością zasobnika w kg (np. `input_number`), nie sama liczba; z nią zapas jest też w procentach |
 
 ### Energia (`energy`)
 
@@ -227,7 +227,7 @@ Wszystkie pola są opcjonalne. Okienko otwiera się z menu (`popup: ventilation`
 |---|---|
 | `total` | licznik kWh ze statystykami długoterminowymi: dziś, wczoraj, ostatnie dni |
 | `power` | encja albo lista encji w watach, sumowana jako pobór teraz |
-| `parts` | lista `{ entity, name, icon }` liczników, które pokazują dzisiejsze zużycie |
+| `parts` | lista `{ entity, name, icon }` liczników ze statystykami, które pokazują dzisiejsze zużycie; bez `name` kafelek nie ma podpisu |
 | `fuel.used`, `fuel.stock`, `fuel.days` | pellet na dobę, w zbiorniku, na ile dni |
 | `title` | tytuł, domyślnie „Energia” |
 
@@ -235,7 +235,7 @@ Praca palnika pochodzi z `boiler.burner` i `boiler.power`. Okienko potrzebuje `t
 
 ### Dobranoc i Wychodzę (`goodnight`, `leaving`)
 
-Lista świecących świateł i podniesionych rolet z jednym przyciskiem, który gasi i opuszcza zaznaczone. Rzeczy z `menu.alerts` i zamek z `alarms.lock` są w części „Zamknij ręcznie”. Światła na zewnątrz są domyślnie niezaznaczone.
+Lista świecących świateł (także z `menu.rooms`), włączonego telewizora i podniesionych rolet z jednym przyciskiem, który gasi i opuszcza zaznaczone. Rzeczy z `menu.alerts` i zamek z `alarms.lock` są w części „Zamknij ręcznie”. Światła na zewnątrz są domyślnie niezaznaczone.
 
 | Pole | Działanie |
 |---|---|
@@ -274,7 +274,7 @@ Sekcja `menu` dodaje przycisk w prawym dolnym rogu.
 | Pole | Działanie |
 |---|---|
 | `name`, `icon` | nazwa i ikona |
-| `items` | encje albo obiekty; wymagane, jeśli grupa nie ma `popup` |
+| `items` | encje albo obiekty; bez nich (i bez `popup`) grupa się otwiera, ale jest w niej tylko `all`, `off` i „Wróć” |
 | `all` | encja zbiorcza pod nazwą „Wszystkie” |
 | `off: true` | przycisk „Zgaś te światła” |
 | `hold: true` | polecenia po sekundzie przytrzymania (bramy) |
@@ -288,10 +288,12 @@ Sekcja `menu` dodaje przycisk w prawym dolnym rogu.
 | Pole | Działanie |
 |---|---|
 | `entity`, `name`, `icon` | encja, nazwa, ikona |
-| `normal` | stan spoczynku: odznaka widoczna tylko w innym stanie, na czerwono; bez pola zawsze, na szaro |
+| `normal` | stan spoczynku: odznaka widoczna tylko w innym stanie, na czerwono; bez pola zawsze, na szaro. `"off"` i `"on"` pisz w cudzysłowie |
 | `open`, `group`, `list`, `navigate` | co robi dotknięcie: okienko, grupa menu, lista włączonych encji z domeny, inny pulpit. Liczy się pierwsze podane w tej kolejności, bez żadnego okno encji |
 | `exclude` | przy `list`: encje do pominięcia, gwiazdka zastępuje dowolny tekst |
 | `double` | encja przełączana podwójnym stuknięciem |
+
+Przytrzymanie odznaki otwiera okno encji.
 
 ```yaml
 menu:
@@ -311,7 +313,7 @@ Bez sekcji `alarms` alarmów nie ma. Z nią (wystarczy `alarms: {}`) okna i drzw
 
 | Klucz | Domyślnie | Działanie |
 |---|---|---|
-| `alarms.outdoor_temperature` | temperatura z `daylight.weather` | czujnik na dworze |
+| `alarms.outdoor_temperature` | temperatura z `daylight.weather` | czujnik na dworze; podaje też temperaturę w trybie na ścianę |
 | `alarms.frost` | `0` | °C, od których w dół otwarte okno alarmuje |
 | `alarms.frost_minutes` | `15` | po ilu minutach otwarcia na mrozie |
 | `alarms.door_minutes` | `3` | po ilu minutach otwartych drzwi wejściowych |
@@ -319,7 +321,7 @@ Bez sekcji `alarms` alarmów nie ma. Z nią (wystarczy `alarms: {}`) okna i drzw
 | `alarms.lock_hours` | `[22, 6]` | godziny pilnowania zamka |
 | `alarms.items` | brak | lista `{ entity, name, room, states, attribute }`; `states` domyślnie `[on]`, `attribute` dopisuje wartość atrybutu |
 
-Podczas opadów okno alarmuje od razu, chyba że jego roleta jest opuszczona. W `room` użyj identyfikatora z listy pomieszczeń. Widać najwyżej trzy paski i liczbę pozostałych; dotknięcie paska przybliża pokój.
+Podczas opadów okno alarmuje od razu, chyba że jego roleta jest opuszczona. W `room` użyj identyfikatora z listy pomieszczeń; przy literówce alarm zostaje, tylko bez pokoju, a karta wypisze ją pod „⚠ Nieznane”. Bez `room` jest sam pasek, bez `name` pasek nie ma opisu. Widać najwyżej trzy paski i liczbę pozostałych; dotknięcie paska przybliża pokój.
 
 ```yaml
 alarms:
@@ -334,16 +336,16 @@ alarms:
 |---|---|---|---|---|
 | Przeciągnięcie jednym palcem | obrót | obrót | obrót | przesuwanie |
 | Szczypnięcie, kółko myszy | zoom | zoom w granicach pokoju | zoom | zoom |
-| Przesuwanie dwoma palcami | – | – | tylko z sekcją `plot` | – |
+| Przesuwanie dwoma palcami | – | – | tylko z sekcją `plot` | przesuwanie |
 | Dotknięcie | przybliża pokój | działa na wskazaną rzecz | lampa, brama | lampa podjazdu, brama |
 | Przytrzymanie od 0,5 s | działa na rzecz bez przybliżania | jak dotknięcie | jak dotknięcie | jak dotknięcie |
-| Dwukrotne dotknięcie | obok domu: przywraca kadr | poza pokojem: powrót do domu | przywraca kadr | przywraca kadr |
+| Dwukrotne dotknięcie | obok domu: przywraca kadr | poza pokojem: powrót do domu; w pokoju: przywraca kadr | przywraca kadr | przywraca kadr |
 
-Przy powrocie oba dotknięcia muszą być szybkie (do 0,4 s) i blisko siebie (do ok. 40 px); palec może się przy tym lekko ześlizgnąć (do 16 px). To samo robi przycisk „← Powrót”. Karta reaguje na puszczenie palca.
+Przy powrocie oba dotknięcia muszą być szybkie (do 0,4 s) i blisko siebie (do ok. 40 px); przy krótkim puknięciu (do 0,3 s) palec może się lekko ześlizgnąć (do 16 px). To samo robi przycisk „← Powrót”; przy `room_zoom: false` działa tylko on. Karta reaguje na puszczenie palca. Szczypanie nie liczy się jako dotknięcie.
 
 | Co dotykasz | Skutek |
 |---|---|
-| lampa, pasek LED, lampki | przełącza światło; drobne łapią też dotyk do ok. 21 px obok |
+| lampa, pasek LED, lampki | przełącza światło; drobne łapią też dotyk do ok. 21 px obok. Z zewnątrz działają tak kinkiety, girlanda i lampy podjazdu; resztę przełączają przyciski |
 | podłoga, ściana, mebel | nic |
 | drzwi, okno, roleta, telewizor | okno encji |
 | akwarium, klimatyzator | okienko karty |
@@ -359,7 +361,7 @@ Otwiera go przytrzymanie przycisku „Pokaż z zewnątrz” / „Pokaż wnętrze
 
 **Tryb na ścianę** zapisuje się tylko na tym urządzeniu. Po `wall.idle` sekundach zostaje dom, godzina, pogoda i alarmy; pierwsze dotknięcie tylko budzi ekran.
 
-**Zmierz płynność** obraca dom w 12 widokach. Ustaw `wall.idle` powyżej minuty albo wyłącz na ten czas tryb na ścianę, bo jego uśpienie przerywa pomiar.
+**Zmierz płynność** obraca dom w 12 widokach. Trwa to niecałą minutę i tryb na ścianę w tym czasie nie zasypia; zamknięcie panelu przerywa pomiar.
 
 | Kolumna | Znaczenie |
 |---|---|
@@ -373,7 +375,7 @@ Kropka zależy od kolumny „w ruchu”: zielona od 45 (płynnie), żółta 25�
 
 Pod tabelą są: karta graficzna, rozmiar widoku, ostrość (piksele na punkt, najwyżej 2), czas wczytania i jego etapy w sekundach. Po powrocie z innego pulpitu wczytanie jest bliskie zera, bo dom czeka gotowy do 15 minut.
 
-Wiersz „sterowanie” pokazuje stan dotyku: czy obrót działa, ile razy karta odblokowała sterowanie, ile palców odtworzyła i ostatnie dotknięcia (`v` przyłożenie, `^` puszczenie, `x` przerwanie). Przy zgłaszaniu zablokowanego dotyku zrób zrzut tego wiersza.
+Wiersz „sterowanie” jest na dole panelu od razu po otwarciu, przed pomiarem. Pokazuje stan dotyku: czy obrót działa, ile razy karta odblokowała sterowanie, ile palców odtworzyła i ostatnie dotknięcia (`v` przyłożenie, `^` puszczenie, `x` przerwanie, `!` stan przed odblokowaniem). Przy zgłaszaniu zablokowanego dotyku zrób zrzut tego wiersza.
 
 ## Prywatne obrazy i klucz
 
@@ -434,14 +436,14 @@ lamps: { jadalnia_1: { entity: light.przyklad_stol } }
 
 | Objaw | Co sprawdzić |
 |---|---|
-| `⚠ Nieznane: n` w rogu | dotknij: lista encji, których nie ma w Home Assistancie, i wpisów nieznanych tej wersji karty (literówka albo stara wersja w pamięci) |
+| `⚠ Nieznane: n` w rogu | dotknij: lista encji, których nie ma w Home Assistancie, i wpisów, które karta pominęła: nieznanych (literówka albo stara wersja w pamięci) i pustych. Pusty pokój w `rooms` jest pomijany bez komunikatu, a literówek w nazwach samych opcji karta nie wykrywa |
 | błąd karty o `view`, `style` lub `daylight.orientation` | niedozwolona wartość; `daylight` wymaga liczby w `orientation` |
 | „Nie udało się uruchomić widoku 3D” | przeglądarka nie udostępnia WebGL; menu działa dalej |
 | „Urządzenie wstrzymało obraz 3D…” | system zabrał kartę graficzną czwarty raz w ciągu minuty; dotknij napisu |
 | „Nie wczytano wyposażenia” | powód jest w napisie i w konsoli przeglądarki |
-| dom nie reaguje na palec | otwórz i zamknij panel „To urządzenie”: zamknięcie odblokowuje sterowanie |
+| dom nie reaguje na palec | przeciągnij po nim jeszcze raz, bo po nieudanym przeciągnięciu karta odblokowuje się sama; jeśli to nie pomoże, otwórz i zamknij panel „To urządzenie”: zamknięcie odblokowuje sterowanie |
 | pasek ma jeden kolor | czujnik `live` nie ma `entry_id`, pasek lub `master` jest wyłączony albo integracja milczy |
 | nie widać ozdób, lamp podjazdu lub zdjęć domowników | potrzebne kolejno: `outdoor.sople.season` w stanie `on`, sekcja `plot`, niepuste `menu.badges` |
 | nie wczytuje się oś dnia lub śnieg | encje muszą być zapisywane w historii (`recorder`) |
 | karta pokoju: „Nie wczytano pokoju” | brak plików `pokoj-*` obok karty albo zły `room` / `assets` |
-| pusta karta po dopisaniu wpisu | wpis bez wartości (np. samo `salon:`) zatrzymuje kartę; usuń go lub dopisz `{}` |
+| pusta karta lub stare stany po dopisaniu wpisu | sprawdź komunikat karty i panel `⚠ Nieznane`. Same puste wpisy jej nie zatrzymują: w `rooms`, `doors`, `windows`, `shutters`, `lamps`, `outdoor`, `plot`, `alarms.items`, `menu`, `aquarium`, `people` i `temperatures` są pomijane |
