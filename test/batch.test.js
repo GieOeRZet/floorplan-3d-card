@@ -19,6 +19,7 @@ test('rzeczy ruchome, przezroczyste i schowane nie są łączone z nieruchomymi'
   const work = batchScene([root], () => 'wc'); let r = work.next(); while (!r.done) r = work.next();
   assert.deepEqual([...r.value.merged].sort((a, b) => a.id - b.id), [...still, ...door].sort((a, b) => a.id - b.id));
   for (const o of [hidden, moving, glass]) assert.equal(o.layers.mask, 1 << LAYER.MAIN);
+  assert.equal(r.value.drawn.length, 2); assert.ok(r.value.drawn.every(o => !o.visible));      // pokazuje je dopiero scena, z gotowymi programami
   assert.equal(leaf.children.filter(o => o.userData.batch).length, 2);      // skrzydło ma własną bryłę i własny cień
 });
 

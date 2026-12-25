@@ -91,11 +91,12 @@ export function* batchScene(tops, roomOf) {
   }
   for (const s of casts) for (const o of s.list) o.userData.shade = true;       // cień rzuca już bryła zbiorcza
   const known = new Set(bodies.flatMap(l => l.list.map(o => o.material))), palette = createPalette(Math.max(1, known.size));
+  const drawn = [];                            // rysowane bryły zbiorcze: schowane, dopóki wołający ich nie pokaże
   for (const l of bodies) {
     const several = l.pal && new Set(l.list.map(o => o.material)).size > 1;
     if (several && !palettes.has(l.pal)) palettes.set(l.pal, palette.material(l.material));
     if (several) l.list.sort((a, b) => a.material.id - b.material.id);           // kolejność rysowania jak przedtem
-    Object.assign(place(join(l, l.names, several && l.list.map(o => palette.index(o.material))), several ? palettes.get(l.pal) : l.material, l, LAYER.BATCH), { receiveShadow: l.receiveShadow, renderOrder: l.renderOrder }); yield;
+    drawn.push(Object.assign(place(join(l, l.names, several && l.list.map(o => palette.index(o.material))), several ? palettes.get(l.pal) : l.material, l, LAYER.BATCH), { receiveShadow: l.receiveShadow, renderOrder: l.renderOrder, visible: false })); yield;
   }
   for (const l of bodies) for (const o of l.list) { o.layers.set(LAYER.SOLO); merged.add(o); }
   palette.sync();
@@ -125,5 +126,5 @@ export function* batchScene(tops, roomOf) {
     }
     return { whole, parts };
   };
-  return { merged, sync: palette.sync, near, shadesOf };
+  return { merged, drawn, sync: palette.sync, near, shadesOf };
 }

@@ -53,7 +53,7 @@ export async function loadPicture(url) {
 export function createScene(container, opts) {
   const born = performance.now();
   const { wallHeight, elevation, azimuth, mirror, interactive, orientation, drawn, header = 0 } = opts;      // drawn: styl rysunkowy, header: wysokość paska nad zbliżeniem
-  const { onTap, onZoom, onDraw, onLost } = opts; let hand = { onTap, onZoom, onDraw, onLost };       // po przeniesieniu do nowej karty słucha już jej
+  const { onTap, onZoom, onBack, onDraw, onLost } = opts; let hand = { onTap, onZoom, onBack, onDraw, onLost };       // po przeniesieniu do nowej karty słucha już jej
   const renderer = new THREE.WebGLRenderer({ antialias: !drawn, alpha: true, stencil: !drawn }), drawing = drawn ? createDrawing(renderer) : null;
   renderer.debug.checkShaderErrors = !!globalThis.FLOORPLAN_DEBUG;      // samo pytanie o błędy zatrzymuje start; w podglądzie jest włączone
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -914,7 +914,7 @@ export function createScene(container, opts) {
   // Sklejone wyposażenie pokoju: powstaje w tle po wejściu do niego (do tego czasu rysujemy oryginały); trzymamy cztery ostatnie, bo jeden to kilka MB. Rzeczy, które znikają z tą samą ścianą albo z tej samej strony bywają półprzejrzyste, tworzą własne bryły (userData.wall, userData.sides).
   const kits = new Map(); let gather = null, shadesOf = null, making = null;
   const makeKit = async id => {
-    if (!gather || kits.has(id) || making === id) return; making = id;
+    if (!furnished || kits.has(id) || making === id) return; making = id;
     const wallOf = o => { let w = null; for (; o && o !== root; o = o.parent) w = o.userData.wall ?? w; return w; };
     let t = 0; const rest = async () => { do await new Promise(r => setTimeout(r, 16)); while (!dead && making === id && (grip || tween || document.hidden)); t = performance.now(); return !dead && making === id; };
     const { rect } = roomBox(id), parts = new Map(), group = new THREE.Group(), taken = new Set(), drop = g => { for (const m of g.children) m.geometry.dispose(); g.removeFromParent(); };
@@ -1292,7 +1292,7 @@ export function createScene(container, opts) {
     const o = root.worldToLocal(ray.ray.origin.clone()), d = root.worldToLocal(ray.ray.at(1, new THREE.Vector3())).sub(o);
     return !looksInto([o.x, o.z, o.y], [d.x, d.z, d.y], zoom.at, zoom.walls.map(w => !w && OPEN_ZONES.includes(zoom.id)), wallHeight);
   };
-  const back = e => { if (twice(e.clientX, e.clientY, e.timeStamp)) hand.onZoom?.(null); };
+  const back = e => { if (twice(e.clientX, e.clientY, e.timeStamp)) hand.onBack?.(); };
   let crowd = false;                          // w tym dotknięciu brał udział drugi palec (szczypanie to nie dotknięcia)
   // własna lista palców: po odblokowaniu (revive) sterownik dowiaduje się o palcu dopiero po nas
   const hands = new Map(), gone = e => hands.delete(e.pointerId);
@@ -1381,7 +1381,8 @@ export function createScene(container, opts) {
     let step = work.next(), t = performance.now();
     for (; !step.done; step = work.next()) if (performance.now() - t > 12) { hide(); await breathe(); if (dead) return; show(); t = performance.now(); }
     function hide() { for (const o of held) root.remove(o); }
-    ({ merged, sync: tint, near: gather, shadesOf } = step.value); nearRoom = null; castAgain();
+    ({ merged, sync: tint, near: gather, shadesOf } = step.value); const { drawn } = step.value; nearRoom = null; castAgain();
+    for (const m of drawn) m.visible = true;
     const pictures = new Set(); scene.traverse(o => { for (const m of [o.material].flat()) for (const k of ['map', 'emissiveMap']) if (m?.[k]?.image) pictures.add(m[k]); });
     mark('meble');
     // wspólne programy: pokazany już dom dostaje je dopiero gotowe, do tego czasu szykujemy je na kopiach jego materiałów
@@ -1390,6 +1391,9 @@ export function createScene(container, opts) {
     scene.traverse(o => { if (!o.material || ![o.material].flat().some(m => copies.has(m))) return; swapped.push([o, o.material]); o.material = Array.isArray(o.material) ? o.material.map(m => copies.get(m) ?? m) : copies.get(o.material); });
     renderer.clippingPlanes = plain; if (drawing) renderer.setRenderTarget(drawing.target); const wait = renderer.compileAsync(scene, camera); renderer.setRenderTarget(null); renderer.clippingPlanes = []; hide();
     for (const [o, m] of swapped) o.material = m;
+    // obrót lub zbliżenie, zanim programy będą gotowe: bez brył zbiorczych, dom w stanie surowym z oryginałów
+    for (const m of drawn) m.visible = false;
+    const bare = [...merged].filter(o => early.has(o.material)); for (const o of bare) o.layers.enable(LAYER.MAIN);
     // tekstury wchodzą do karty graficznej, gdy ona sama szykuje programy
     t = performance.now();
     for (const p of pictures) { renderer.initTexture(p); if (performance.now() - t > 14) { await breathe(); if (dead) return; t = performance.now(); } }
@@ -1397,6 +1401,8 @@ export function createScene(container, opts) {
     await wait; if (dead) return;
     mark('programy');
     for (const m of early) join(m);
+    for (const m of drawn) m.visible = true;
+    for (const o of bare) { o.layers.disable(LAYER.MAIN); if (under.has(o)) under.set(o, o.layers.mask | 1 << LAYER.SOLO); }
     show(); shown = furnished = true; blockers.clear(); nearRoom = null;       // zbliżenie mogło zacząć się jeszcze w pustym domu
     for (const f of waiting.values()) f(); waiting.clear();
     sink(outside); refreshShadows(); daylight(); render();

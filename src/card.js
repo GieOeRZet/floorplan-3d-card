@@ -158,6 +158,7 @@ class Floorplan3dCard extends HTMLElement {
         },
         onDraw: () => { if (this._alarms.any()) this._alarms.place(id => this._scene?.outline(id)); },
         onZoom: c.room_zoom === false ? undefined : id => this._zoomTo(id),
+        onBack: () => this._zoomTo(null),          // także przy room_zoom: false, bo pokój przybliża też pasek alarmu
         // lampa: przełącz światło; drzwi/okno/roleta: okno "więcej informacji" encji
         onTap: (kind, id) => {
           const cfg = this._config;

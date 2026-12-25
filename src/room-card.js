@@ -7,6 +7,7 @@ import { sunPosition } from './daylight.js';
 import { watchLeds, parseLeds } from './live.js';
 import { tvApp, drawScreen } from './tv.js';
 import { createPopup, POPUP_CSS } from './popup.js';
+import { swallowGhost } from './touch.js';
 
 const HERE = new URL('.', import.meta.url).href, VERSION = new URL(import.meta.url).search;
 const STRIPS = { pasek_rtv: 'rtv', pasek_salon: 'rog', pasek_pd: 'pd' };           // pasek -> przedrostek jego map światła
@@ -243,6 +244,7 @@ class FloorplanRoomCard extends HTMLElement {
       if (!fingers.has(e.pointerId)) return;
       const p = at(e); fingers.delete(e.pointerId); clearTimeout(timer); grab();
       if (moved || held || fingers.size || e.type !== 'pointerup') return;
+      if (e.pointerType !== 'mouse') swallowGhost(node);          // telefon dosyła kliknięcie w okienko otwarte tym dotknięciem
       if (!this._hit(p, false)) { const t = Date.now(); if (t - last < 350) { if (this._focus) this._enter(null); else this._fit(true); } last = t; }
     };
     for (const t of ['pointerup', 'pointercancel']) node.addEventListener(t, up);

@@ -58,7 +58,7 @@ Od razu w `createScene` powstają ściany, podłogi, drzwi, okna, rolety, otocze
 
 - **Znaczniki** liczą się od początku `createScene`; tylko `próbki` i `zbliżenie` podają czas samego etapu.
 - **Dlaczego tak.** Program shadera szykowany w trakcie malowania zatrzymuje stronę. Dlatego pierwszy obraz czeka na programy ścian, a meble na swoje.
-- **Pułapka.** `hold` i `hide` wyjmują tylko grupy mebli. Bryły zbiorcze trafiają wprost do `root` już w kroku 4, więc klatka namalowana między krokiem 4 a 7 pokaże je przed czasem.
+- **Pułapka.** `hold` i `hide` wyjmują tylko grupy mebli. Bryły zbiorcze (`drawn`) trafiają wprost do sceny, więc `batchScene` tworzy je schowane i pokazuje je dopiero koniec ładowania. Do tego czasu ściany rysują się z oryginałów (`bare`), a `makeKit` niczego nie skleja. Inaczej obrót w trakcie ładowania pokazywał rozsypany dom i zatrzymywał stronę na przygotowaniu programów.
 - **`breathe`** oddaje stronie jedną klatkę; przy ukrytej karcie przeglądarki nie czeka na `requestAnimationFrame`.
 - **`later(f)`** opakowuje polecenia dotyczące wyposażenia (lampy, telewizor, godzina itd.). Przed umeblowaniem pamięta ostatnie polecenie każdego rodzaju i napisu w pierwszym argumencie. Od razu działają `set` (drzwi, okna, rolety), `setNature`, `setNight`, `setOutdoor`, `setPlotPart`, `setSnow` i `setHeat`.
 - **`dead`** przerywa ładowanie po `dispose`; sprawdza się go po każdym `await`.
@@ -188,7 +188,7 @@ Zmienia do tego na chwilę prawdziwe materiały i zaraz je przywraca (`saved`); 
 3. **Rzut działki** szuka miejsca przez `plotAt`; w widoku z zewnątrz z działką robi to dla brył działki.
 4. **Cały dom:** dotknięcie krótsze niż 0,5 s przybliża pokój pod palcem (`roomAt`), dłuższe działa jak dotknięcie w zbliżeniu. Przy `room_zoom: false` każde działa jak w zbliżeniu.
 5. **Znaczenie.** `firstHit` bierze pierwszą widoczną bryłę; w zbliżeniu tylko w granicach płaszczyzn cięcia, bez rzeczy ze ściany od strony widza i bez mebli półprzejrzystych. Gdy to tylko powierzchnia albo nic, szuka lampy w odległości 7, 14 i 21 px (`AROUND`).
-6. **Powrót.** W zbliżeniu bez trafienia i poza pokojem działa `back`: dwa dotknięcia w 0,4 s i do 40 px od siebie (`createDoubleTap`) wołają `onZoom(null)`. Każde inne rozpoznane dotknięcie zeruje tę parę (`twice()`), a potem idzie `onTap`.
+6. **Powrót.** W zbliżeniu bez trafienia i poza pokojem działa `back`: dwa dotknięcia w 0,4 s i do 40 px od siebie (`createDoubleTap`) wołają `onBack`. Każde inne rozpoznane dotknięcie zeruje tę parę (`twice()`), a potem idzie `onTap`.
 
 - `beyond` pyta `looksInto`: poza pokojem jest punkt, w którym promień wzroku nie przecina bryły pokoju albo wychodzi z niej ku strefie otwartej bez ściany.
 - `swallowGhost` połyka kliknięcia dosyłane po puszczeniu palca, żeby nie trafiły w okienko otwarte przed chwilą.

@@ -341,7 +341,7 @@ alarms:
 | Przytrzymanie od 0,5 s | działa na rzecz bez przybliżania | jak dotknięcie | jak dotknięcie | jak dotknięcie |
 | Dwukrotne dotknięcie | obok domu: przywraca kadr | poza pokojem: powrót do domu; w pokoju: przywraca kadr | przywraca kadr | przywraca kadr |
 
-Przy powrocie oba dotknięcia muszą być szybkie (do 0,4 s) i blisko siebie (do ok. 40 px); przy krótkim puknięciu (do 0,3 s) palec może się lekko ześlizgnąć (do 16 px). To samo robi przycisk „← Powrót”; przy `room_zoom: false` działa tylko on. Karta reaguje na puszczenie palca. Szczypanie nie liczy się jako dotknięcie.
+Przy powrocie oba dotknięcia muszą być szybkie (do 0,4 s) i blisko siebie (do ok. 40 px); przy krótkim puknięciu (do 0,3 s) palec może się lekko ześlizgnąć (do 16 px). To samo robi przycisk „← Powrót”. Działa to także przy `room_zoom: false`, w pokoju otwartym paskiem alarmu. Karta reaguje na puszczenie palca. Szczypanie nie liczy się jako dotknięcie.
 
 | Co dotykasz | Skutek |
 |---|---|
