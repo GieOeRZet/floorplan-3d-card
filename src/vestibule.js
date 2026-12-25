@@ -21,7 +21,7 @@ export function furnishVestibule({ root, mat: shared, wallHeight, ambient, floor
     box([x1, y0 + 9, x1 + 0.4, y1 - 11], 16, split - 19, mat(0xa9c0cb, { roughness: 0.08 }));
     for (const [z0, z1] of [[seat, 80], [80, 114], [114, 146], [146, split], [split, h]]) box([x0 + 0.5, y1 - 3.4, x1 - 0.8, y1], z0 + 0.2, z1 - 0.2, cream, 1.5);   // boczek szafy
     const c = (y1 + end) / 2;
-    box([x0, y1, x1 - 2, end], 0.3, seat - 6, graphite); box([x0, y1, x1, end + 0.4], seat - 6, seat - 4.4, oak); box([x0, y1, x1, end + 0.4], 0.3, 1.8, oak);
+    box([x0, y1 + 0.2, x1 - 2, end], 0.3, seat - 6, graphite); box([x0, y1, x1, end + 0.4], seat - 6, seat - 4.4, oak); box([x0, y1, x1, end + 0.4], 0.3, 1.8, oak);
     for (const [a, b] of [[y1, c], [c, end]]) {
       box([x1 - 2, a + 0.3, x1, b - 0.3], 2.2, seat - 6.4, graphite); box([x0, a + 0.15, x1 + 0.4, b - 0.15], seat - 4.4, seat, cream, 1.6);
       for (const [z0, z1] of [[seat, 86], [86, 124], [124, r0], [r1, panel]]) box([x0, a + 0.15, x0 + 4, b - 0.15], z0 + 0.2, z1 - 0.2, cream, 1.7);

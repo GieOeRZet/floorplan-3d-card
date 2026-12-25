@@ -84,10 +84,13 @@ export function createScene(container, opts) {
     return m;
   };
 
-  // --- ściany: jedna siatka, kolor w wierzchołkach ---
-  {
+  // --- ściany: jedna siatka, kolor w wierzchołkach; płyta pod podłogami osobno ---
+  // z zewnątrz wnętrze jest odsuwane w głąb (zob. `sink`): płyta musi iść razem z nim, inaczej zakrywa podłogi, próg i wycieraczkę
+  const slabMat = wash.apply(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }));
+  const isSlab = ({ dir, pts }) => dir[2] > 0 && Math.max(...pts.map(p => p[2])) === 0;
+  for (const slab of [false, true]) {
     const pos = [], nor = [], col = [], c = new THREE.Color();
-    for (const { tag, dir, pts } of houseFaces(wallHeight)) {
+    for (const { tag, dir, pts } of houseFaces(wallHeight).filter(f => isSlab(f) === slab)) {
       const zMax = Math.max(...pts.map(p => p[2]));
       if (tag === 'deck') c.set(dir[2] > 0 ? 0xa9a49b : 0x8c877f);
       else if (dir[2] > 0 && zMax === wallHeight) c.set(0x3d434c);
@@ -105,7 +108,7 @@ export function createScene(container, opts) {
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
     geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-    mesh(geo, wash.apply(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 })));
+    mesh(geo, slab ? slabMat : wash.apply(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }))).userData.live = slab;
   }
 
   // --- okładziny ścian z płytek ---
@@ -816,10 +819,11 @@ export function createScene(container, opts) {
   // Drzwi, okna, zasłony, farba i obrazki znikają razem ze swoją ścianą. Drobiazgi wiszące na ścianie
   // rozpoznajemy po kształcie: całe w pasie 4 cm od lica i ponad podłogą (keep = to jednak część mebla).
   const hung = [], pieces = [];                // pieces: wszystkie bryły z gabarytami, do wyszukania mebli zasłaniających widok
+  const seen = o => [o.material].flat().every(m => m.colorWrite);       // pola dotyku nie mogą trafić do półprzejrzystych: zapisałyby głębię i zostawiły siatkę
   const survey = () => {
     root.updateWorldMatrix(true, true);
     const toRoot = root.matrixWorld.clone().invert(), b = new THREE.Box3();
-    root.traverse(o => { if (o.isMesh) { b.setFromObject(o).applyMatrix4(toRoot); o.userData.span = [b.min.x, b.min.z, b.max.x, b.max.z]; if (!o.userData.solid) pieces.push({ o, a: [b.min.x, b.min.z], z: [b.min.y, b.max.y], b: [b.max.x, b.max.z] }); } });
+    root.traverse(o => { if (o.isMesh) { b.setFromObject(o).applyMatrix4(toRoot); o.userData.span = [b.min.x, b.min.z, b.max.x, b.max.z]; if (!o.userData.solid && seen(o)) pieces.push({ o, a: [b.min.x, b.min.z], z: [b.min.y, b.max.y], b: [b.max.x, b.max.z] }); } });
     const tag = o => {
       if (o.isMesh && !o.userData.wall && !o.userData.keep) {
         const { min, max } = b.setFromObject(o).applyMatrix4(toRoot), id = min.y > 20 && roomAt((min.x + max.x) / 2, (min.z + max.z) / 2, 20);
@@ -858,7 +862,7 @@ export function createScene(container, opts) {
     const mid = (p, i) => (p.a[i] + p.b[i]) / 2, shared = (p, q, i) => Math.min(p.b[i], q.b[i]) - Math.max(p.a[i], q.a[i]);
     const row = walls[side] ? pieces.filter(p => (p.o.userData.stands ?? side) === side && (p.z[1] > 4 || p.b[0] - p.a[0] + p.b[1] - p.a[1] < 24) && p.z[0] < 240 && reach(p) > 0 && reach(p) <= DEEP && [0, 1].every(i => mid(p, i) > rect[i] && mid(p, i) < rect[i + 2])) : [];
     // wysokie bryły dotykające ściany, potem wszystko, co stoi w ich obrysie albo pod nimi
-    const found = new Set(row.filter(p => p.o.userData.hugs || p.z[1] > 90 && p.z[0] < 150 && (reach(p) <= HUG || gap(p) < 8)));
+    const found = new Set(row.filter(p => p.o.userData.hugs || p.z[1] > 90 && p.z[0] < 150 && (p.z[0] < 30 || gap(p) < 4) && (reach(p) <= HUG || gap(p) < 8)));
     for (let grown = true; grown;) {
       grown = false;
       for (const p of row) {
@@ -1166,6 +1170,7 @@ export function createScene(container, opts) {
         for (const q of [m.material].flat()) (inside ? inner : outer).add(q);
       });
       for (const q of outer) inner.delete(q);
+      inner.add(slabMat);
     }
     for (const q of inner) Object.assign(q, { polygonOffset: true, polygonOffsetFactor: on ? 1 : 1e-6, polygonOffsetUnits: 0 });      // stale włączone, zmienia się tylko liczba (we wnętrzu tak mała, że bez znaczenia): przełączanie kazałoby sterownikowi od nowa przygotować wszystkie materiały
   };

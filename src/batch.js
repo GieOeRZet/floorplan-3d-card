@@ -59,7 +59,8 @@ export function joinGeometries(parts, names, pal) {
 }
 
 const whole = g => !g.morphAttributes.position && g.drawRange.start === 0 && g.drawRange.count === Infinity && Object.values(g.attributes).every(a => !a.isInterleavedBufferAttribute);
-const mergeable = o => o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh && !o.userData.live && o.visible && !Array.isArray(o.material) && o.layers.mask === 1 && whole(o.geometry);
+// warstwa CAST może już być: ściany, ościeżnice i rolety liczą cienie, zanim dojdą meble
+const mergeable = o => o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh && !o.userData.live && o.visible && !Array.isArray(o.material) && (o.layers.mask & ~(1 << LAYER.CAST)) === 1 && whole(o.geometry);
 
 /** Łączy to, co nieruchome pod `tops`. roomOf(o) = nazwa pokoju (cienie lampy liczą tylko to, co ma w zasięgu). Zwraca { merged: połączone oryginały, sync: odświeżenie barw }. */
 export function* batchScene(tops, roomOf) {

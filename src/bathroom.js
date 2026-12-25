@@ -7,7 +7,7 @@ import { createBulb } from './bulb.js';
 
 export function furnishBathroom({ root, mat: shared, wallHeight, ambient, floor }) {
   let seed = 53; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const { mat, textured, add, tub, box, cyl, rod, paintWalls, respond, isLamp } = createKit({ root, mat: shared, wallHeight, room: 'lazienka' });
+  const { group, mat, textured, add, tub, box, cyl, rod, paintWalls, respond, isLamp } = createKit({ root, mat: shared, wallHeight, room: 'lazienka' });
   const [X0, Y0, X1, Y1] = R.room;
   const ceramic = mat(0xf5f3ef, { roughness: 0.2 }), white = mat(0xf1efec, { roughness: 0.3 }), chrome = mat(0xc6c9cd, { roughness: 0.25, metalness: 0.3 });
   const gold = mat(0xd0a04c, { roughness: 0.3, metalness: 0.25 }), black = mat(0x1c1c1e, { roughness: 0.5 }), bamboo = mat(0xd0a266, { roughness: 0.6 });
@@ -144,11 +144,13 @@ export function furnishBathroom({ root, mat: shared, wallHeight, ambient, floor 
 
   // --- parapet: doniczki ---
   {
-    const s = 163, x = X0 - 4, plum = mat(0x55323c, { roughness: 0.7 }), green = mat(0x4c6b46, { roughness: 0.8 });
+    const s = 163, x = X0 + 5.5, from = group.children.length,      // przed skrzydłem okna, także uchylonym
+       plum = mat(0x55323c, { roughness: 0.7 }), green = mat(0x4c6b46, { roughness: 0.8 });
     cyl(5.5, 4.6, 10, black, x, s, 366);
-    for (let i = 0; i < 6; i++) { const a = i * 1.05, l = 7 + (i % 3) * 3; const leaf = add(new THREE.SphereGeometry(1, 14, 10).scale(6.5, 0.7, 3.6), i % 2 ? plum : green, x + Math.cos(a) * 4, s + 14 + l, 366 + Math.sin(a) * l); leaf.rotation.set(0, -a, 0.6); rod([x, s + 9, 366], [x + Math.cos(a) * 3, s + 13 + l, 366 + Math.sin(a) * (l - 2)], 0.35, green); }
+    for (let i = 0; i < 6; i++) { const a = i * 1.05, l = 7 + (i % 3) * 3; const leaf = add(new THREE.SphereGeometry(1, 14, 10).scale(6.5, 0.7, 3.6), i % 2 ? plum : green, x + 1.5 + Math.abs(Math.cos(a)) * 3, s + 14 + l, 366 + Math.sin(a) * l); leaf.rotation.set(0, -a, 0.6); rod([x, s + 9, 366], [x + Math.cos(a) * 3, s + 13 + l, 366 + Math.sin(a) * (l - 2)], 0.35, green); }
     cyl(5.2, 5.2, 11, white, x, s, 342); for (let i = 0; i < 9; i++) add(new THREE.IcosahedronGeometry(2.4, 1), i % 3 ? ceramic : green, x + Math.cos(i * 2.4) * 3.6, s + 12.5 + (i % 2) * 1.5, 342 + Math.sin(i * 2.4) * 3.6);
     for (const y of [323, 402]) { cyl(3.8, 3.4, 6, white, x, s, y); for (let i = 0; i < 9; i++) rod([x, s + 5, y], [x + Math.cos(i * 0.7) * 2.6, s + 13 + (i % 3) * 2, y + Math.sin(i * 0.7) * 2.6], 0.5, i % 3 ? mat(0x8f7fae) : green); }
+    for (const o of group.children.slice(from)) o.userData.wall = [0, X0];      // znikają razem ze ścianą okna
   }
 
   // --- dwie druciane lampy na jednym włączniku; cienie liczy jedno źródło pośrodku ---

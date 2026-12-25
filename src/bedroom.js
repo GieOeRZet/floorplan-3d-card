@@ -103,7 +103,7 @@ export function furnishBedroom({ root, mat: shared, wallHeight, ambient, floor }
   let setTime;
   {
     const { y0, y1, d, h } = B.chest, x0 = X0 + 1.5, x1 = x0 + d, L = y1 - y0, side = L * 0.33;
-    box([x0, y0, x1 - 1.8, y1], 2, h - 2, white);
+    box([x0, y0, x1 - 1.8, y1], 2, h - 2, white).userData.hugs = true;      // niska, ale z telewizorem zasłania pokój: blaknie w całości
     box([x0, y0 - 0.6, x1 + 0.6, y1 + 0.6], h - 2, h, white);
     for (const [a, b] of [[y0, y0 + side], [y1 - side, y1]]) {
       box([x1 - 1.8, a + 0.3, x1, b - 0.3], 2.4, h - 2.4, white);

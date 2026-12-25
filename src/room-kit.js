@@ -102,15 +102,15 @@ export function createKit({ root, mat: shared, wallHeight, room }) {
         if (alongX) { p.setXYZ(i, t, z, f); normal.setXYZ(i, 0, 0, dir); } else { p.setXYZ(i, f, z, t); normal.setXYZ(i, dir, 0, 0); }
       }
       if (n === 'n' || n === 'e') geo.index.array.reverse();      // przodem do pokoju; tył farby dostałby odwróconą normalną i lampa by go nie oświetlała
-      const hung = wall || [alongX ? 1 : 0, at], face = add(geo, paint); face.castShadow = false; face.userData.wall = hung;
+      const hung = wall || [alongX ? 1 : 0, at], face = add(geo, paint); face.castShadow = false; face.userData.wall = hung; face.userData.solid = true;      // ściana nigdy nie blaknie razem z meblem
       const strip = (t0, t1, d, z0, z1, m) => {
         const [f0, f1] = [at, at + dir * d].sort((u, v) => u - v);
-        const s = box(alongX ? [t0, f0, t1, f1] : [f0, t0, f1, t1], z0, z1, m); s.castShadow = false; s.userData.wall = hung;
+        const s = box(alongX ? [t0, f0, t1, f1] : [f0, t0, f1, t1], z0, z1, m); s.castShadow = false; s.userData.wall = hung; s.userData.solid = true;
       };
       strip(a, b, 2.5, wallHeight - 5, wallHeight - 0.3, mat(0xf1efec, { roughness: 0.45 }));
       if (tile) continue;
       const gap = 8;                                   // opaska drzwi / ościeże
-      for (const [t0, t1] of open && !sill ? [[a, open[0] - gap], [open[1] + gap, b]] : [[a, b]]) if (t1 > t0) strip(t0, t1, 1.4, 0.3, 6, skirting);
+      for (const [t0, t1] of open && !sill ? [[a, open[0] - gap], [open[1] + gap, b]] : [[a, b]]) if (t1 > t0) strip(t0 + 0.1, t1 - 0.1, 1.4, 0.3, 6, skirting);      // o włos krótsza: koniec nie leży w płaszczyźnie opaski drzwi
     }
   };
   /** Graniastosłup nad wielokątem z rzutu. */

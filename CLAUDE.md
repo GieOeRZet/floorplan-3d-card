@@ -37,6 +37,10 @@ Własna karta Home Assistanta `custom:floorplan-3d-card`: dom 1:1 w centymetrach
 ## Pułapki, na których już straciliśmy czas
 
 - Jasne kreski na elewacji to boki mebli ustawione krawędzią do kamery (wygładzanie krawędzi). Usuwa je `sink` w `scene.js` przez `polygonOffset`. Musi być stale włączony i zmieniać tylko wartość, we wnętrzu 1e-6: przełączanie albo zero przygotowuje ok. 190 materiałów od nowa (pierwsza klatka 27 s zamiast 4 s na renderowaniu programowym).
+- Ta sama `sink` odsuwa wnętrze w głąb, więc wszystko, co leży w środku, musi iść razem z nim. Płyta pod podłogami ma własny materiał (`slabMat`) dopisany do `inner`; sklejona ze ścianami zakrywała przy otwartych drzwiach płytki, wycieraczkę i próg.
+- `castAgain()` dodaje bryłom warstwę CAST przed sklejaniem. Warunek „tylko warstwa główna” w `batch.js` musi ją pomijać, inaczej ościeżnice, rolety, klamki i skrzydła rysują się osobno (548 zamiast 350 rysowań).
+- Półprzezroczyste meble (`survey` w `scene.js`): pola dotyku (`colorWrite: false`) i lica ścian z `paintWalls` nigdy nie blakną, bo dają kratę z cieni na ścianie. Rzecz stojąca na niskim meblu blaknie tylko z nim; niski mebel, który ma blaknąć cały, dostaje `userData.hugs` (komoda pod TV w sypialni).
+- Rzecz na parapecie musi stać przed uchylonym skrzydłem (góra skrzydła wchodzi ok. 9 cm w pokój) i mieć `userData.wall` tej ściany, inaczej zostaje w powietrzu.
 - Dwie ściany w jednej płaszczyźnie migoczą i przebijają; odsuń je o co najmniej 1 cm.
 - Drobne poziome krawędzie pod śniegiem dają morę.
 - Nowa sekcja lub klucz konfiguracji wymaga wpisu w `SECTIONS` w `src/problems.js`, inaczej karta go odrzuci.
