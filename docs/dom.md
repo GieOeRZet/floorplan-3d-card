@@ -184,7 +184,7 @@ Kolory kolejnych diod na żywo (`setLeds`) pokazują `pasek_salon`, `pasek_rtv`,
 - Komoda w sypialni i głośniki w salonie mają `hugs`: są niskie, ale blakną razem z meblem obok.
 - Płytki WC (`tiledFace`) i zabudowa spłuczki powstają w `scene.js`.
 - `side` w `PANTRY.racks` trafia wprost do `userData.stands`.
-- Obie szafy w `garderoba` mają `stands` na wszystkich bryłach (`facing` 0, `left` 3; pomocnik `at(strona)`), więc blakną w całości i tylko od swojej ściany. Tak samo regały i rzeczy na nich w `kotlownia` (0).
+- Obie szafy w `garderoba` mają `stands` na wszystkich bryłach (`facing` 0, `left` 3; pomocnik `at(strona)`), więc blakną w całości i tylko od swojej ściany. Tak samo regały i rzeczy na nich w `kotlownia` (0). Dwa regały w `pokoj_pd` mają 0: jeden dotyka boczkiem ściany okna, ale od jej strony ma być widoczny w całości.
 - Rzeczy na parapecie w `pokoj_pn` stoją przed skrzydłem, także uchylonym.
 
 ## Na zewnątrz

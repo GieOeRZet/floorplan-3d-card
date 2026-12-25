@@ -20,7 +20,7 @@ export function furnishSouthRoom({ root, mat: shared, wallHeight, ambient, floor
 
   // --- dwa regały z szufladą ---
   for (const [n, [y0, y1]] of R.shelves.entries()) {
-    const h = R.corner.h, c = (y0 + y1) / 2;
+    const h = R.corner.h, c = (y0 + y1) / 2, from = group.children.length;
     box([xw, y0 + 0.3, xw + 1.5, y1 - 0.3], 2, h - 2, dark);      // plecy schowane między bokami: w tej samej płaszczyźnie migotały
     for (const y of [y0, y1 - 1.8]) box([xw, y, xf - 1.5, y + 1.8], 0.3, h - 2, grey);
     box([xw, y0 - 0.4, xf + 0.8, y1 + 0.4], h - 2.5, h, grey);
@@ -36,6 +36,7 @@ export function furnishSouthRoom({ root, mat: shared, wallHeight, ambient, floor
         if (n && rnd() < 0.07 * (k + 1)) y += 9;
       }
     });
+    for (const m of group.children.slice(from)) m.userData.stands = 0;      // stoją plecami do ściany zachodniej: od strony okna widać je w całości
   }
 
   // --- niska szafka z TV i zegarem ---
