@@ -21,7 +21,7 @@ export function furnishSouthRoom({ root, mat: shared, wallHeight, ambient, floor
   // --- dwa regały z szufladą ---
   for (const [n, [y0, y1]] of R.shelves.entries()) {
     const h = R.corner.h, c = (y0 + y1) / 2;
-    box([xw, y0, xw + 1.5, y1], 2, h - 2, dark);
+    box([xw, y0 + 0.3, xw + 1.5, y1 - 0.3], 2, h - 2, dark);      // plecy schowane między bokami: w tej samej płaszczyźnie migotały
     for (const y of [y0, y1 - 1.8]) box([xw, y, xf - 1.5, y + 1.8], 0.3, h - 2, grey);
     box([xw, y0 - 0.4, xf + 0.8, y1 + 0.4], h - 2.5, h, grey);
     const levels = [42, 78, 122, 155];

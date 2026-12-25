@@ -88,10 +88,10 @@ export function furnishKitchen({ root, kit, season, wallHeight }) {
   // --- słupek: szuflady, piekarnik, mikrofala, klapa ---
   {
     const [a, b] = E.tower, H = K.towerH, face = (z0, z1, m, d = D) => front('e', a, b, z0, z1, d, m), x = X1 - D;
-    box(rect.e(a, b, 0.5, D - 2), plinth, H - 0.6, side, 0, room); lid('e', a, b, H, D); plank(block(rect.e(a, b, 0.5, D - 6), 0.4, plinth), 1);
+    box(rect.e(a, b, 0.5, D - 2), plinth, H, side, 0, room); box(rect.e(a, b, D - 3, D - 0.4), H - 2, H, side, 0, room); plank(block(rect.e(a, b, 0.5, D - 6), 0.4, plinth), 1);
     face(plinth + 0.2, 36.4, lacquer); face(38.3, 65.4, lacquer); face(65.4, 68.2, side, D - 1.5);
     const oven = [68.7, 128.2], micro = [129.7, 169];
-    face(...oven, piano, D + 0.4); face(...micro, piano, D + 0.4); face(171.9, H - 0.6, lacquer);
+    face(...oven, piano, D + 0.4); face(...micro, piano, D + 0.4); face(171.9, H - 0.1, lacquer);
     const glow = new THREE.MeshBasicMaterial({ color: 0xff2a20, toneMapped: false }), px = x - 0.55, plate = (y0, y1, z0, z1, m, d = 0.2) => { const q = box([px - d, y0, px + 0.2, y1], z0, z1, m, 0, room); q.castShadow = false; return q; };
     const pane = mat(0x26272a, { roughness: 0.15 }), seam = mat(0x3c3d41, { roughness: 0.4 });
     plate(a + 9, b - 9, 78.5, 110.5, pane); plate(a, b, 116.7, 117.2, seam); plate(a + 26, a + 34, 121.5, 123.5, glow, 0.25);
@@ -105,12 +105,12 @@ export function furnishKitchen({ root, kit, season, wallHeight }) {
   const pane = new THREE.MeshStandardMaterial({ color: 0x8f8a84, transparent: true, opacity: 0.22, roughness: 0.05, depthWrite: false }), clear = new THREE.MeshStandardMaterial({ color: 0xdfe8ea, transparent: true, opacity: 0.38, roughness: 0.05, depthWrite: false });
   {
     const [x0, y0, x1, y1] = K.display.rect, H = K.display.h, open = [92, 130];
-    for (const r of [[x0, y0 + 2, x0 + 1.8, y1], [x1 - 1.8, y0 + 2, x1, y1]]) box(r, plinth, H, side, 0, room);
-    box([x0 + 1.8, y1 - 1.5, x1 - 1.8, y1], plinth, H - 1.8, wood, 0, room); box([x0, y0 + 2, x1, y1], H - 1.8, H, side, 0, room);
+    for (const r of [[x0, y0 + 2, x0 + 1.8, y1 + 1], [x1 - 1.8, y0 + 2, x1, y1 + 1]]) box(r, plinth, H - 0.5, side, 0, room);
+    add(new THREE.PlaneGeometry(x1 - x0 - 3.6, H - 1.8 - plinth).rotateY(Math.PI), wood, (x0 + x1) / 2, (plinth + H - 1.8) / 2, y1 - 1.5, room); box([x0, y0 + 0.1, x1, y1 + 1], H - 1.8, H + 0.15, side, 0, room);      // boki i wieko wsunięte w sąsiedni słupek, wieko o włos wyżej: styk równych krawędzi świecił kropkami
     plank(block([x0 + 1, y0 + 6, x1, y1], 0.4, plinth), 0);
     for (const z of [plinth, 48, open[0] - 1.8, 110, open[1], 160, 190]) plank(block([x0 + 1.8, y0 + 2.4, x1 - 1.8, y1 - 1.5], z, z + 1.8), 0);
     plank(block([(x0 + x1) / 2 - 0.9, y0 + 2.4, (x0 + x1) / 2 + 0.9, y1 - 1.5], open[0], open[1]), 0);
-    for (const [z0, z1] of [[plinth + 0.3, open[0] - 2], [open[1] + 2, H]]) {
+    for (const [z0, z1] of [[plinth + 0.3, open[0] - 2], [open[1] + 2, H - 0.4]]) {
       const v = (p, q, r, t) => [[p, q], [r, q], [r, t], [p, t]].map(c => new THREE.Vector2(...c)), s = new THREE.Shape(v(x0, z0, x1, z1)); s.holes.push(new THREE.Path(v(x0 + 7, z0 + 7, x1 - 7, z1 - 7)));
       add(new THREE.ExtrudeGeometry(s, { depth: 2, bevelEnabled: false }), lacquer, 0, 0, y0, room);
       add(new THREE.PlaneGeometry(x1 - x0 - 14, z1 - z0 - 14).rotateY(Math.PI), pane, (x0 + x1) / 2, (z0 + z1) / 2, y0 + 1, room).castShadow = false;
@@ -126,7 +126,7 @@ export function furnishKitchen({ root, kit, season, wallHeight }) {
   // --- lodówka 91 x 179 cm: matowe boki, lakierowane drzwi, kostkarka w lewym skrzydle, barek w prawym ---
   {
     const [x0, y0, y1] = K.fridge.at, { h, d, split } = K.fridge, f = x0 + d, B0 = 6;
-    box([x0, y0 + 0.3, f - 7.5, y1 - 0.3], 2, h - 1, matte, 0.5, room);
+    box([x0 + 2, y0 + 0.3, f - 7.5, y1 - 0.3], B0, h - 1, matte, 0.5, room);      // odstęp od ściany i podłogi: tuż przy nich cień rysował siatkę
     box([f - 7, y0 + 0.5, f - 2, y1 - 0.5], 0.4, B0, black, 0, room);
     for (const [a, b] of [[y0, split - 0.3], [split + 0.3, y1]]) box([f - 7, a, f, b], B0, h, piano, 1.6, room);
     for (const y of [split - 4, split + 4]) { box([f + 2.6, y - 1.3, f + 4.6, y + 1.3], 66, 142, piano, 0.8, room); for (const z of [69, 139]) box([f - 0.5, y - 1, f + 3, y + 1], z - 1.5, z + 1.5, black, 0, room); }

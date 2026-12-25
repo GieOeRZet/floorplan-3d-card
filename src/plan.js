@@ -360,7 +360,7 @@ export const KITCHEN = {
   south: { filler: 4, doors: [43.5, 34.5, 34.5, 44.5, 36.5] },                     // od wschodu
   east: { tower: [689.5, 750], hob: [789, 849], uppers: [750, 789, 849, 911.5] },
   west: { end: 689.5, split: 789, sink: [974.6, 795.2, 1018.6, 857.2], bowl: [978, 798.5, 1015, 835.5], tap: [981.2, 840.6], uppers: [689.5, 737, 788, 849, 911.5] },
-  display: { rect: [1244, 654.5, 1283.5, 689.3], h: 224 },
+  display: { rect: [1244, 654.5, 1283.5, 689.5], h: 224 },
   fridge: { at: [966.5, 594.8, 686], h: 179, d: 69, split: 645.3 },   // Samsung RS50N: 91,2 x 178,9 x 73,4 z uchwytami
   tops: {                                                          // turn: kierunek przodu w stopniach (180 = na północ)
     airfryer: { x: 1086, y: 892, turn: 180 }, kettle: { x: 1046, y: 895, turn: 180 }, coffee: { x: 1256, y: 883, turn: 225 },

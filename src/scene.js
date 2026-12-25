@@ -857,7 +857,7 @@ export function createScene(container, opts) {
     const mid = (p, i) => (p.a[i] + p.b[i]) / 2, shared = (p, q, i) => Math.min(p.b[i], q.b[i]) - Math.max(p.a[i], q.a[i]);
     const row = walls[side] ? pieces.filter(p => (p.o.userData.stands ?? side) === side && (p.z[1] > 4 || p.b[0] - p.a[0] + p.b[1] - p.a[1] < 24) && p.z[0] < 240 && reach(p) > 0 && reach(p) <= DEEP && [0, 1].every(i => mid(p, i) > rect[i] && mid(p, i) < rect[i + 2])) : [];
     // wysokie bryły dotykające ściany, potem wszystko, co stoi w ich obrysie albo pod nimi
-    const found = new Set(row.filter(p => p.z[1] > 90 && p.z[0] < 150 && (reach(p) <= HUG || gap(p) < 8)));
+    const found = new Set(row.filter(p => p.o.userData.hugs || p.z[1] > 90 && p.z[0] < 150 && (reach(p) <= HUG || gap(p) < 8)));
     for (let grown = true; grown;) {
       grown = false;
       for (const p of row) {

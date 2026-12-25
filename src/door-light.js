@@ -13,7 +13,7 @@ export const LIT = ROOMS.map(({ id, rect: [x0, y0, x1, y1] }) => {
     if (Math.min(d, y1) - Math.max(b, y0) > 20) { if (Math.abs(c - x0) < 2) wall[0] = c - a; if (Math.abs(a - x1) < 2) wall[2] = c - a; }
     if (Math.min(c, x1) - Math.max(a, x0) > 20) { if (Math.abs(d - y0) < 2) wall[1] = d - b; if (Math.abs(b - y1) < 2) wall[3] = d - b; }
   }
-  return [x0 - wall[0] - 0.3, y0 - wall[1] - 0.3, x1 + wall[2] + 0.3, y1 + wall[3] + 0.3];
+  return [x0 - wall[0], y0 - wall[1], x1 + wall[2], y1 + wall[3]];      // bez zapasu: meble sąsiada stoją parę milimetrów od muru
 });
 /** Zanik lampy niesie w części całkowitej numer pokoju (three nie pozwala dodać lampie własnej zmiennej). */
 export const decayOf = (x, y) => {
@@ -24,7 +24,8 @@ export const decayOf = (x, y) => {
 {
   const patch = (name, a, b) => { if (!THREE.ShaderChunk[name].includes(a)) throw new Error(`Inna wersja three: ${name}`); THREE.ShaderChunk[name] = THREE.ShaderChunk[name].replace(a, b); };
   const [W, D] = [SIZE.w / 2, SIZE.d / 2];
-  patch('lights_pars_begin', 'struct PointLight {', `const vec4 LIT_ROOM[${LIT.length}] = vec4[${LIT.length}](${LIT.map(r => `vec4(${r.map(g)})`).join(', ')});
+  patch('lights_pars_begin', 'struct PointLight {', `const vec4 LEAF[${DOORWAYS.length}] = vec4[${DOORWAYS.length}](${DOORWAYS.map(([a, b, c, d]) => { const x = c - a < d - b ? 24 : 2, y = 26 - x; return `vec4(${[a - x, b - y, c + x, d + y].map(g)})`; }).join(', ')});
+    const vec4 LIT_ROOM[${LIT.length}] = vec4[${LIT.length}](${LIT.map(r => `vec4(${r.map(g)})`).join(', ')});
     // 1 = punkt w pokoju lampy, na jej skrzydle drzwi albo na dworze (za oknem); 0 = za ścianą lub progiem
     float litRoom( const in float code, const in vec3 view, const in vec3 normal, const in vec3 lamp ) {
       vec4 r = LIT_ROOM[ int( code ) - 1 ];
@@ -38,7 +39,11 @@ export const decayOf = (x, y) => {
       }
       if ( p.x < 2.0 || p.y < 2.0 || p.x > ${g(SIZE.w - 2)} || p.y > 893.0 ) return int( code ) == ${1 + ROOMS.findIndex(r => r.id === 'pokoj_pn')} ? 0.0 : 1.0;      // wąski stożek spod abażuru dawał na parapecie i trawie same smugi
       vec2 off = max( max( r.xy - p, p - r.zw ), 0.0 ), n = abs( ( normal * mat3( viewMatrix ) ).xz );
-      return off.x + off.y <= 0.0 || ( off.y <= 0.0 && off.x < 24.0 && n.x > 0.8 ) || ( off.x <= 0.0 && off.y < 24.0 && n.y > 0.8 ) ? 1.0 : 0.0;
+      if ( off.x + off.y <= 0.0 ) return 1.0;
+      if ( off.x + off.y > 24.0 || max( n.x, n.y ) < 0.8 ) return 0.0;
+      // za ścianą tylko skrzydło w swoim otworze: na plecach mebli z sąsiedniego pokoju ta lampa rysowała siatkę
+      for ( int i = 0; i < ${DOORWAYS.length}; i ++ ) if ( p.x > LEAF[ i ].x && p.y > LEAF[ i ].y && p.x < LEAF[ i ].z && p.y < LEAF[ i ].w ) return 1.0;
+      return 0.0;
     }
     struct PointLight {`);
   patch('lights_pars_begin', 'lightDistance, pointLight.distance, pointLight.decay )', 'lightDistance, pointLight.distance, fract( pointLight.decay ) )');
