@@ -99,5 +99,19 @@ export function* batchScene(tops, roomOf) {
   }
   for (const l of bodies) for (const o of l.list) { o.layers.set(LAYER.SOLO); merged.add(o); }
   palette.sync();
-  return { merged, sync: palette.sync };
+  const lookOf = new Map(bodies.flatMap(l => tops.includes(l.anchor) ? l.list.map(o => [o, l]) : []));
+  /** Bryły zbiorcze samego pokoju, z pełnych kształtów, do grupy `into` (dziecko pierwszego z tops). Zwraca zbiór zastąpionych oryginałów. */
+  function* near(list, into) {
+    const by = new Map(), taken = new Set();
+    for (const o of list) { const l = lookOf.get(o); if (l?.anchor === tops[0]) { if (!by.has(l)) by.set(l, []); by.get(l).push(o); } }
+    for (const [l, all] of by) {
+      if (all.length < 2) continue;
+      const several = l.pal && palettes.has(l.pal), inv = l.anchor.matrixWorld.clone().invert();
+      const g = joinGeometries(all.map(o => ({ geometry: o.geometry, matrix: inv.clone().multiply(o.matrixWorld) })), l.names, several && all.map(o => palette.index(o.material)));
+      const m = new THREE.Mesh(g, several ? palettes.get(l.pal) : l.material); m.layers.set(LAYER.NEAR); m.raycast = () => {}; m.userData.batch = true; m.receiveShadow = l.receiveShadow; m.renderOrder = l.renderOrder;
+      into.add(m); for (const o of all) taken.add(o); yield;
+    }
+    return taken;
+  }
+  return { merged, sync: palette.sync, near };
 }

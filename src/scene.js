@@ -910,13 +910,38 @@ export function createScene(container, opts) {
     };
     walk(scene, false);
   };
+  const beside = (s, [x0, y0, x1, y1], e = 45) => s[0] < x1 + e && s[2] > x0 - e && s[1] < y1 + e && s[3] > y0 - e;
+  // Sklejone wyposażenie pokoju: powstaje w tle po wejściu do niego (do tego czasu rysujemy oryginały); trzymamy cztery ostatnie, bo jeden to kilka MB. Rzeczy, które znikają z tą samą ścianą albo z tej samej strony bywają półprzejrzyste, tworzą własne bryły (userData.wall, userData.sides).
+  const kits = new Map(); let gather = null, making = null;
+  const makeKit = async id => {
+    if (!gather || kits.has(id) || making === id) return; making = id;
+    const wallOf = o => { let w = null; for (; o && o !== root; o = o.parent) w = o.userData.wall ?? w; return w; };
+    let t = 0; const rest = async () => { do await new Promise(r => setTimeout(r, 16)); while (!dead && making === id && (grip || tween || document.hidden)); t = performance.now(); return !dead && making === id; };
+    const { rect } = roomBox(id), parts = new Map(), group = new THREE.Group(), taken = new Set(), drop = g => { for (const m of g.children) m.geometry.dispose(); g.removeFromParent(); };
+    if (!await rest()) return;
+    const sides = [0, 1, 2, 3].map(i => new Set(findBlockers(id, i)));
+    for (const o of merged) if (o.userData.span && beside(o.userData.span, rect)) { const wall = wallOf(o), at = sides.flatMap((q, i) => q.has(o) ? [i] : []), key = `${wall}|${at}`; if (!parts.has(key)) parts.set(key, { wall, at, list: [] }); parts.get(key).list.push(o); }
+    for (const { wall, at, list } of parts.values()) {
+      const from = group.children.length, work = gather(list, group);
+      let step = work.next(); for (; !step.done; step = work.next()) if (performance.now() - t > 8 && !await rest()) { drop(group); return; }
+      for (const m of group.children.slice(from)) { if (wall) m.userData.wall = wall; if (at.length) m.userData.sides = at; }
+      for (const o of step.value) taken.add(o);
+    }
+    if (kits.has(id)) { drop(group); return; }      // ten sam pokój sklejał się dwa razy (szybkie wyjście i powrót)
+    making = null; group.visible = false; group.userData.live = true; root.add(group);
+    if (kits.size > 3) { const [old, k] = kits.entries().next().value; drop(k.group); kits.delete(old); }
+    kits.set(id, { group, taken, walls: group.children.filter(m => m.userData.wall), ghosts: group.children.filter(m => m.userData.sides) });
+    nearRoom = null; render();                  // nowe barwy trafią do palety przed najbliższym rysowaniem
+  };
   const pickNear = () => {
     if (nearRoom === zoom.id) return; nearRoom = zoom.id;
-    const [x0, y0, x1, y1] = zoom.rect, e = 45;
+    const [x0, y0, x1, y1] = zoom.rect;
     for (const o of away) { o.layers.enable(LAYER.MAIN); o.layers.disable(LAYER.BATCH); }
     away.clear(); if (merged.size) locate();
     for (const [o, s] of loose) if (s && !merged.has(o) && !(s.x[0] < x1 + s.e && s.x[1] > x0 - s.e && s.y[0] < y1 + s.e && s.y[1] > y0 - s.e)) { away.add(o); o.layers.disable(LAYER.MAIN); o.layers.enable(LAYER.BATCH); }
-    for (const o of merged) { const s = o.userData.span; if (!s) continue; const on = s[0] < x1 + e && s[2] > x0 - e && s[1] < y1 + e && s[3] > y0 - e; if (on) o.layers.enable(LAYER.NEAR); else o.layers.disable(LAYER.NEAR); }
+    const kit = kits.get(zoom.id); if (!kit) makeKit(zoom.id); else { kits.delete(zoom.id); kits.set(zoom.id, kit); }
+    for (const [id, k] of kits) k.group.visible = id === zoom.id;
+    for (const o of merged) { const s = o.userData.span; if (!s) continue; const on = !kit?.taken.has(o) && beside(s, zoom.rect); if (on) o.layers.enable(LAYER.NEAR); else o.layers.disable(LAYER.NEAR); }
   };
   const WHOLE = 1 << LAYER.MAIN | 1 << LAYER.BATCH, CLOSE = 1 << LAYER.MAIN | 1 << LAYER.NEAR;
   const drawGhosts = list => {
@@ -955,7 +980,7 @@ export function createScene(container, opts) {
     if (!coarse && !drawing) { veil.material.uniforms.a.value = 0.74 * blend; renderer.render(veilScene, camera); }
     if (drawing) { drawing.begin(1, tiny); renderer.clear(); } else renderer.clearDepth();
     renderer.clippingPlanes = cuts; clip(true);
-    const gone = hung.filter(o => o.visible && nearWall(o));
+    const kit = kits.get(zoom.id), gone = [...hung, ...kit?.walls ?? []].filter(o => o.visible && nearWall(o));
     gone.forEach(o => { o.visible = false; });
     let used = 0;
     for (let i = 0; i < 4; i++) for (const j of [(i + 1) % 4, (i + 3) % 4]) {
@@ -965,7 +990,7 @@ export function createScene(container, opts) {
       cap.position.set(i % 2 ? along : across, wallHeight / 2, i % 2 ? across : along);
       cap.visible = true;
     }
-    const ghost = ghosts(), masks = [...ghost].map(o => [o, o.layers.mask]);
+    const ghost = new Set([...ghosts()].filter(o => !kit?.taken.has(o)).concat(kit?.ghosts.filter(m => m.visible && m.userData.sides.some(i => zoom.near[i])) ?? [])), masks = [...ghost].map(o => [o, o.layers.mask]);
     ghost.forEach(o => o.layers.set(LAYER.GHOST));
     camera.layers.mask = CLOSE;
     renderer.render(scene, camera);
@@ -1326,7 +1351,7 @@ export function createScene(container, opts) {
     let step = work.next(), t = performance.now();
     for (; !step.done; step = work.next()) if (performance.now() - t > 12) { hide(); await breathe(); if (dead) return; show(); t = performance.now(); }
     function hide() { for (const o of held) root.remove(o); }
-    ({ merged, sync: tint } = step.value); nearRoom = null; castAgain();
+    ({ merged, sync: tint, near: gather } = step.value); nearRoom = null; castAgain();
     const pictures = new Set(); scene.traverse(o => { for (const m of [o.material].flat()) for (const k of ['map', 'emissiveMap']) if (m?.[k]?.image) pictures.add(m[k]); });
     mark('meble');
     // wspólne programy: pokazany już dom dostaje je dopiero gotowe, do tego czasu szykujemy je na kopiach jego materiałów
@@ -1393,6 +1418,8 @@ export function createScene(container, opts) {
     }),
     setPicture: later((id, texture) => { southRoom.setPicture(id, texture); render(); }),
     setOutside, control, revive,
+    /** Do testów: zbliżenie ze sklejonych pokoi albo z oryginałów. */
+    kits(on) { for (const k of kits.values()) { k.all ??= k.taken; k.taken = on ? k.all : new Set(); for (const m of k.group.children) m.visible = on; } nearRoom = null; render(); return kits.has(zoom?.id); },
     /** Zbliżenie na pomieszczenie; null = powrót do całego domu. */
     zoomTo(id) { if (!outside) flyTo(id); },
     /** Miniatury: jedna klatka całego domu od razu zastąpiona zwykłą. take(płótno, rog) dostaje funkcję: pomieszczenie -> obrys w pikselach płótna. */
