@@ -39,7 +39,7 @@ export function furnishBoilerRoom({ root, mat: shared, wallHeight, floor }) {
     }
   }
 
-  let drawScreen, drawWater, burn;
+  let drawScreen, drawWater, drawFuel, burn;
   // --- kocioł wg rysunku producenta: korpus z dwojgiem drzwiczek, skos pod zasobnikiem, pochylony przód, palnik z rurą podajnika ---
   {
     const { x, back, w, body, deep, doors, top, belly, h, split, slit, burner } = R.boiler, c = x + w / 2, H = w / 2, B = body / 2;
@@ -60,6 +60,17 @@ export function furnishBoilerRoom({ root, mat: shared, wallHeight, floor }) {
     slab(H, [0, top], slit + 2, h - 1.4, red); slab(H - 0.8, [0.8, top - 0.8], h - 1.4, h, graphite);
     for (const dx of [-8, 8]) box([c + dx - 0.7, back + 32, c + dx + 0.7, back + 33.4], h, h + 3.6, black);
     box([c - 8.7, back + 31.7, c + 8.7, back + 33.7], h + 3, h + 4.5, black, 0.6);
+    // zapas pelletu na pokrywie zasobnika, za uchwytem i z boku, bo środek zasłania wisząca lampa; ta sama tabliczka co temperatura na bojlerze
+    {
+      const cv = canvas(256, 128, () => {}), face = new THREE.MeshBasicMaterial({ map: cv, transparent: true, toneMapped: false }); face.map.anisotropy = 8;
+      const plate = add(new THREE.PlaneGeometry(42, 21).rotateX(-Math.PI / 2), face, c + 11.5, h + 0.4, back + 15); plate.castShadow = plate.visible = false; plate.userData.tap = ['boiler', 'fuel'];
+      drawFuel = fuel => {
+        plate.visible = fuel !== null; if (!fuel) return;
+        const { kg, percent } = fuel, g = cv.image.getContext('2d'); g.clearRect(0, 0, 256, 128); g.fillStyle = '#10151c'; g.beginPath(); g.roundRect(2, 2, 252, 124, 26); g.fill();
+        g.fillStyle = percent === null ? '#e6ebf0' : percent <= 10 ? '#ff6b5e' : percent <= 25 ? '#ffb054' : '#8fd694'; g.font = '700 80px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.fillText(percent === null ? `${kg} kg` : `${percent}%`, 128, 70, 236); face.map.needsUpdate = true;
+      };
+    }
     {
       const px = x + w; box([px, back + 8, px + 0.8, back + 49], 87, 93.5, black);   // listwa przyłączy na boku
       for (let k = 0; k < 5; k++) box([px + 0.8, back + 12 + k * 7.4, px + 1.6, back + 15.5 + k * 7.4], 88.8, 91.6, graphite);
@@ -291,10 +302,10 @@ export function furnishBoilerRoom({ root, mat: shared, wallHeight, floor }) {
   const shade = new THREE.MeshStandardMaterial({ color: 0xf0ede6, roughness: 0.4, emissive: 0, side: THREE.DoubleSide });
   const bell = [[13.2, 0], [12.9, 5], [11.8, 11], [9.8, 17], [7, 22], [4.2, 25.5], [2, 27], [1.2, 33]];
   isLamp(lathe(bell, shade, x, y, rim), cyl(6.6, 0.9, 9, white, x, wallHeight - 9.2, y), cyl(0.4, 0.4, wallHeight - 9 - rim - 32, white, x, rim + 32, y));
-  drawScreen({ temperature: null, flame: 0 }); drawWater(null);
+  drawScreen({ temperature: null, flame: 0 }); drawWater(null); drawFuel(null);
   return {
     /** Kocioł: { flame: 0..1, temperature, water } w °C albo null, gdy brak odczytu. */
-    setState({ flame = 0, temperature = null, water = null }) { burn(flame); drawScreen({ temperature, flame }); drawWater(water); },
+    setState({ flame = 0, temperature = null, water = null, fuel = null }) { burn(flame); drawScreen({ temperature, flame }); drawWater(water); drawFuel(fuel); },
     setCeiling(on, rgb, brightness = 1) {
       lamp.set(on, rgb, power * (0.3 + 0.7 * brightness));
       shade.emissive.setRGB(...rgb.map(v => v / 255), THREE.SRGBColorSpace); shade.emissiveIntensity = on ? 0.95 : 0;

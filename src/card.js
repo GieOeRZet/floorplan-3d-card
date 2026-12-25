@@ -15,7 +15,7 @@ import { createFarewell, FAREWELL_CSS } from './farewell.js';
 import { heatOf } from './heat.js';
 import { fallOf, snowCover, weatherRows, createSky, WEATHER_CSS } from './weather.js';
 import { moonPosition } from './moon.js';
-import { flameOf } from './boiler-state.js';
+import { flameOf, fuelOf } from './boiler-state.js';
 import { createTimeline, timelineEntities, tracksOf, statesAt, TIMELINE_CSS } from './timeline.js';
 import { createEnergy, ENERGY_CSS } from './energy.js';
 import { createWall, WALL_CSS } from './wall.js';
@@ -327,7 +327,7 @@ class Floorplan3dCard extends HTMLElement {
     if (changed('heat', heat)) this._scene.setHeat(heat);
     if (c.boiler) {
       const read = id => { const v = parseFloat(states[id]?.state); return Number.isFinite(v) ? Math.round(v) : null; };
-      const boiler = { flame: flameOf(states[c.boiler.burner], states[c.boiler.power]), temperature: read(c.boiler.temperature), water: read(c.boiler.water) };
+      const boiler = { flame: flameOf(states[c.boiler.burner], states[c.boiler.power]), temperature: read(c.boiler.temperature), water: read(c.boiler.water), fuel: fuelOf(states[c.boiler.fuel], states[c.boiler.capacity]) };
       if (changed('boiler', boiler)) this._scene.setBoiler(boiler);
     }
     if (c.aquarium) {

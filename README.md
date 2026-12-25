@@ -77,6 +77,8 @@ boiler:                # kotłownia: płomień w palniku, temperatura na sterown
   power: sensor.moc_palnika
   temperature: sensor.kociol
   water: sensor.cwu
+  fuel: sensor.pellet_kg                 # opcjonalnie: zapas pelletu na pokrywie zasobnika; z capacity w procentach
+  capacity: number.pojemnosc_zbiornika
 alarms:                # czerwony pasek u góry i pulsujący pokój; okna i drzwi wejściowe bierze z windows / doors
   outdoor_temperature: sensor.na_dworze  # bez niej temperatura z daylight.weather
   frost: 0             # °C; okno alarmuje na mrozie po frost_minutes (15), na deszczu od razu, chyba że roleta jest opuszczona

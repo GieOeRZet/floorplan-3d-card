@@ -5,7 +5,7 @@ import { checklist, plural } from '../src/farewell.js';
 import { heatColor, heatOf } from '../src/heat.js';
 import { fallOf, snowCover, weatherRows } from '../src/weather.js';
 import { moonPosition } from '../src/moon.js';
-import { flameOf } from '../src/boiler-state.js';
+import { flameOf, fuelOf } from '../src/boiler-state.js';
 
 const T = Date.parse('2026-01-10T12:00:00Z'), ago = m => new Date(T - m * 60000).toISOString();
 const cfg = { alarms: { outdoor_temperature: 'sensor.t', lock: 'binary_sensor.zamek', items: [{ entity: 'binary_sensor.kociol', room: 'kotlownia', name: 'Kocioł', attribute: 'opis' }] },
@@ -70,4 +70,14 @@ test('księżyc: pełnia i nów zgadzają się z kalendarzem, w pełni o półno
 test('palnik: kody PelletCAN i zwykły włącznik', () => {
   assert.deepEqual(['0.0', '1.0', '2.0', '5.0', '6.0', '9.0', 'on', 'unavailable'].map(state => flameOf({ state }) > 0), [false, true, true, true, true, false, true, false]);
   assert.ok(flameOf({ state: '5.0' }, { state: '100' }) > flameOf({ state: '5.0' }, { state: '30' }));
+});
+
+test('zapas pelletu: procent z pojemności, bez niej kilogramy, martwy czujnik nic nie pokazuje', () => {
+  assert.deepEqual(fuelOf({ state: '24.0' }, { state: '135.0' }), { kg: 24, percent: 18 });
+  assert.deepEqual(fuelOf({ state: '24' }, undefined), { kg: 24, percent: null });
+  assert.deepEqual(fuelOf({ state: '24' }, { state: '0' }), { kg: 24, percent: null });
+  assert.deepEqual(fuelOf({ state: '200' }, { state: '135' }), { kg: 200, percent: 100 });
+  assert.deepEqual(fuelOf({ state: '0' }, { state: '135' }), { kg: 0, percent: 0 });
+  assert.equal(fuelOf({ state: 'unavailable' }, { state: '135' }), null);
+  assert.equal(fuelOf(undefined, undefined), null);
 });

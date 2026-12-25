@@ -8,3 +8,11 @@ export function flameOf(state, power) {
   const code = parseFloat(state.state);
   return code === 5 ? full : BY_CODE[code] ?? 0;
 }
+
+/** Zapas pelletu: kilogramy i, gdy znana jest pojemność zasobnika, procent; null, gdy czujnik milczy. */
+export function fuelOf(state, capacity) {
+  if (isDead(state)) return null;
+  const kg = parseFloat(state.state), full = isDead(capacity) ? NaN : parseFloat(capacity.state);
+  if (!Number.isFinite(kg)) return null;
+  return { kg: Math.round(kg), percent: full > 0 ? Math.round(Math.max(0, Math.min(1, kg / full)) * 100) : null };
+}
