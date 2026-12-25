@@ -14,6 +14,8 @@ const once = { name: 'raz-na-rysowanie', setup: b => b.onLoad({ filter: /three\.
   return { contents, loader: 'js' };
 }) };
 await build({ plugins: [once], entryPoints: ['src/card.js'], bundle: true, minify: true, format: 'iife', charset: 'utf8', outfile: 'dist/floorplan-3d-card.js' });
+// osobna karta jednego pokoju z gotowego rysunku; jej obrazy (dist/pokoj-*) leżą obok
+await build({ entryPoints: ['src/room-card.js'], bundle: true, minify: true, format: 'esm', charset: 'utf8', outfile: 'dist/floorplan-room-card.js' });
 
 // ikony mdi użyte w karcie i w podglądzie; w Home Assistancie rysuje je jego własny ha-icon
 const sources = [...readdirSync('src').map(f => 'src/' + f), 'build.mjs'].map(f => readFileSync(f, 'utf8')).join('');

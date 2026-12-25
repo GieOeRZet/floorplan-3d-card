@@ -194,3 +194,26 @@ Działka: przyjęte są odległość furtki od rogu ogrodzenia (220 cm), ogon br
 ## Praca nad kodem
 `npm install && npm test && npm run build` - dane domu są w `src/plan.js`.
 `dist/podglad.html` działa w przeglądarce bez Home Assistanta.
+
+## Próba: jeden pokój z gotowego rysunku
+
+`floorplan-room-card` (osobny zasób: `/hacsfiles/floorplan-3d-card/floorplan-room-card.js`, typ „moduł”) pokazuje jeden pokój w stylu rysunkowym.
+Obraz i mapy światła są policzone wcześniej (`pokoj-salon-*`), a karta tylko barwi je stanem encji, więc jest lekka dla telefonu.
+Dotknięcie przełącza lampę, przytrzymanie otwiera jej okno, dwa palce przybliżają, dwuklik obok pokoju wraca do całości.
+
+```yaml
+type: custom:floorplan-room-card
+room: salon
+season: input_boolean.swieta          # wersja świąteczna albo zwykła
+shutter: cover.salon
+tv: { entity: media_player.tv, ambilight: light.ambilight }
+aquarium: { light: light.akwarium }   # okienko jak w głównej karcie
+lamps:
+  sufit: { entity: light.sufit }
+  jadalnia: { entity: light.jadalnia }
+  pasek_rtv: { entity: light.pasek_rtv, live: sensor.wlvp_rtv }     # kolory diod z WLED Live View Proxy
+  pasek_salon: { entity: light.pasek_rog, live: sensor.wlvp_rog }
+  szafka: { entity: light.szafka }    # zwykła taśma w środku szafki, widoczna w szczelinach
+  choinka: { entity: light.choinka }
+  domki: { entity: switch.domki }
+```
