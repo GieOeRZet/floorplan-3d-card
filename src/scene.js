@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { halved, TOUCH } from './room-kit.js';
 import { hardwareClip, createFloorMask, createBackdrop } from './gpu.js';
+import { createStill } from './still.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { furnishWc } from './wc.js';
 import { furnishBedroom, BEDROOM_LAMPS } from './bedroom.js';
@@ -792,10 +793,12 @@ export function createScene(container, opts) {
 
   // Rysujemy tylko przy zmianie - tablet ścienny nie grzeje się w bezczynności
   let pending = 0;
-  const turn = () => { if (!pending) pending = requestAnimationFrame(() => { pending = 0; draw(); }); };
+  let glimmers = false, aside = false;       // w tej klatce zmienił się tylko pasek LED w przybliżonym pokoju; w międzyczasie zmienił się też pasek gdzie indziej
+  const turn = () => { glimmers = false; if (!pending) pending = requestAnimationFrame(() => { pending = 0; draw(); }); };
   // Położenia tysięcy brył przeliczamy raz po zmianie czegoś w domu, a nie w każdej klatce i każdym przejściu; sam obrót kamery (turn) ich nie rusza
   let dirty = true;
   const render = () => { dirty = true; turn(); };
+  const glimmer = () => { const only = !pending || glimmers; render(); glimmers = only; };
   scene.matrixWorldAutoUpdate = false;
 
   const labelSprites = root.children.filter(o => o.isSprite);
@@ -814,7 +817,7 @@ export function createScene(container, opts) {
   const cuts = [[1, 0], [0, 1], [-1, 0], [0, -1]].map(([x, z]) => new THREE.Plane(new V(x, 0, z), 0));
   const uncut = cuts.map(() => new THREE.Plane(new V(0, 1, 0), 1e5));
   // Cały dom i zbliżenie używają tych samych programów: poza pokojem płaszczyzny są, tylko nic nie tną. Bez cięcia w sprzęcie kosztowałoby to każdy piksel.
-  const clip = hardwareClip(renderer, cuts.length), plain = clip.has ? uncut : [], floorMask = createFloorMask(root), backdrop = createBackdrop(renderer, scene, 'vec3(.035,.045,.06)');
+  const clip = hardwareClip(renderer, cuts.length), plain = clip.has ? uncut : [], floorMask = createFloorMask(root), backdrop = createBackdrop(renderer, scene, 'vec3(.035,.045,.06)'), rest = createStill(renderer);
   const veil = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
     transparent: true, depthTest: false, depthWrite: false, uniforms: { a: { value: 0 } },
     vertexShader: 'void main(){gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: 'uniform float a;void main(){gl_FragColor=vec4(.035,.045,.06,a);}' }));
@@ -993,11 +996,15 @@ export function createScene(container, opts) {
       renderer.clippingPlanes = [];
     };
     soft = coarse;
-    if (drawing) { drawing.begin(coarse ? 0.5 : 1, tiny); house(); drawing.flush(camera, { veil: 0.74 * blend }); }
+    // miga tylko pasek w tym pokoju: przygaszony dom za nim bierzemy z pamięci
+    const only = glimmers && !coarse && !tiny && !tween && blend === 1, again = only && rest.fits(zoom.id, camera, aside); glimmers = false;
+    if (again) rest.paint(camera);
+    else if (drawing) { drawing.begin(coarse ? 0.5 : 1, tiny); house(); drawing.flush(camera, { veil: 0.74 * blend }); }
     else if (coarse) backdrop.paint(house, camera, 0.74 * blend); else house();
     aimCuts(); pickNear();
     renderer.shadowMap.autoUpdate = false;
-    if (!coarse && !drawing) { veil.material.uniforms.a.value = 0.74 * blend; renderer.render(veilScene, camera); }
+    if (!again && !coarse && !drawing) { veil.material.uniforms.a.value = 0.74 * blend; renderer.render(veilScene, camera); }
+    if (!again) { if (only) { rest.keep(zoom.id, camera); aside = false; } else rest.drop(); }
     if (drawing) { drawing.begin(1, tiny); renderer.clear(); } else renderer.clearDepth();
     renderer.clippingPlanes = cuts; clip(true);
     const kit = kits.get(zoom.id), gone = [...hung, ...kit?.walls ?? []].filter(o => o.visible && nearWall(o));
@@ -1491,7 +1498,7 @@ export function createScene(container, opts) {
     setLeds: later((id, colors) => {
       if (LIVING.includes(id)) livingRoom.setLeds(id, colors); else ({ pasek_pd: southRoom, lustro_wc: wc }[id] ?? exterior).setLeds(colors);
       // ruchomy efekt w innym pokoju niż przybliżony nie rysuje domu od nowa; kolory wejdą przy następnym rysowaniu
-      if (zoom && !tween && !(LIVING.includes(id) ? OPEN_PLAN : [LAMP_ROOM[id]]).includes(zoom.id)) dirty = true; else render();
+      if (zoom && !tween && !(LIVING.includes(id) ? OPEN_PLAN : [LAMP_ROOM[id]]).includes(zoom.id)) dirty = aside = true; else if (zoom && (LIVING.includes(id) ? 'salon' : LAMP_ROOM[id]) === zoom.id) glimmer(); else render();
     }),
     /** Telewizor: app = nazwa aplikacji lub null; ambilight: false, true (za obrazem) albo [r, g, b]. */
     setTv: later((app, ambilight) => { livingRoom.setTv(app, ambilight); render(); }),
@@ -1539,6 +1546,6 @@ export function createScene(container, opts) {
     setSeason: later(on => { exterior.setSeason(on); garland.setSeason(on); wc.setSeason(on); if (livingRoom.setSeason(on) !== false) sun.shadow.needsUpdate = true; render(); }),
     get gone() { return dead; },
     dispose() { dead = true; TOUCH.dispose();        // wspólny materiał trzymałby ten dom w pamięci
-       clearTimeout(settle); observer.disconnect(); cancelAnimationFrame(pending); cancelAnimationFrame(pendingLight); cancelAnimationFrame(tween); controls.dispose(); drawing?.dispose(); renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove(); },
+       clearTimeout(settle); observer.disconnect(); cancelAnimationFrame(pending); cancelAnimationFrame(pendingLight); cancelAnimationFrame(tween); controls.dispose(); drawing?.dispose(); rest.dispose(); renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove(); },
   };
 }

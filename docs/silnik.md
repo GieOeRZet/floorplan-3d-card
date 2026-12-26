@@ -30,6 +30,7 @@ Opis techniczny tego, jak powstaje i jak się rysuje dom. Wymiary domu: `src/pla
 | `batch.js` | scalanie nieruchomych brył, warstwy `LAYER`, `coarse` |
 | `palette.js` | jedna bryła z wielu materiałów różniących się barwą |
 | `hooks.js` | dodatki materiałów i wspólne programy |
+| `still.js` | zapamiętane tło zbliżenia przy migającym pasku |
 | `gpu.js` | łatki shaderów three, cięcie sprzętowe, maska podłogi, tło w połowie rozdzielczości |
 | `drawing.js` | styl „rysunek” |
 | `room-kit.js` | `createKit`: materiały i bryły pokoju, `paintWalls`, `respond`, `halved`, `TOUCH` |
@@ -86,6 +87,7 @@ Bez cięcia sprzętowego `warm` najpierw szykuje przez `compileAsync` programy z
 - `scene.matrixWorldAutoUpdate = false`. Położenia tysięcy brył i paleta barw (`tint`) przeliczają się tylko przy `dirty`. **Pułapka:** po ruszeniu bryły albo zmianie barwy trzeba wołać `render`, nie `turn`.
 - `turn` skleja wiele zamówień w jedną klatkę (`pending`).
 - Pasek LED z podglądem na żywo w innym pokoju niż przybliżony ustawia tylko `dirty`; barwy wejdą z następną klatką (`setLeds`). Strefy otwarte liczą się tu jako jedna przestrzeń (`OPEN_PLAN`).
+- **Zapamiętane tło (`still.js`).** Gdy w przybliżonym pokoju zmienił się tylko pasek LED (`glimmer`), przygaszony dom za pokojem bierze się z kopii płótna, a sam pokój rysuje się w całości: światła, cienie i poświaty są prawdziwe. Kopia powstaje dopiero przy migającym pasku. Każde `turn` albo `render` ją unieważnia, tak samo inne ujęcie lub rozmiar (`fits`). Pasek w innym pokoju odświeża tło najwyżej raz na sekundę (`aside`). **Pułapka:** zmiana w domu, która zawoła `glimmer` zamiast `render`, nie pokaże się w tle.
 
 ### Ostrość w ruchu
 `SHARP` to gęstość ekranu, najwyżej 2. `LIGHT` to 55% tego, nie mniej niż 0,75. Gdy wygładzona średnia czasu klatki w ruchu przekroczy `LATE` (26 ms) i trwa to co najmniej trzy klatki z rzędu, `draw` przechodzi na `LIGHT` i zapamiętuje to w `heavy` osobno dla domu, pokoju i widoku z zewnątrz; podczas wczytywania nie zapamiętuje. Od tej pory ruch w tym widoku zaczyna się od razu lżej. `sharpen` przywraca 180 ms po zatrzymaniu pełną ostrość i tło w pełnej rozdzielczości (`soft` pamięta, że było w połowie).

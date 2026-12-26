@@ -44,6 +44,20 @@ test('zgaszone lampy nie liczą cieni przy obracaniu pokoju, zapalona liczy', as
   for (const id of ['sypialnia_1', 'sypialnia_2']) s.setLamp(id, false, [255, 255, 255], 1); s.zoomTo(null); await wait(1100);
 });
 
+test('migający pasek w pokoju nie maluje od nowa tła, a każda inna zmiana maluje', async () => {
+  s.zoomTo('pokoj_pd'); await wait(1100);
+  const whole = async f => { const draw = renderer.render; let n = 0; renderer.render = function (sc, cam) { if (sc === scene && cam.layers.mask === 9) n++; return draw.apply(this, arguments); }; f(); await wait(60); renderer.render = draw; return n; };      // 9 = MAIN + BATCH: przebieg całego domu
+  const leds = v => () => s.setLeds('pasek_pd', Array.from({ length: 30 }, () => [v, 40, 90]));
+  await whole(leds(1)); await whole(leds(2));
+  assert.equal(await whole(leds(3)), 0);
+  assert.equal(await whole(() => { leds(4)(); s.setRoomLight('pokoj_pd', true); }), 1, 'lampa zapalona razem z paskiem');
+  assert.equal(await whole(() => { s.setRoomLight('pokoj_pd', false); leds(5)(); }), 1);
+  assert.equal(await whole(leds(6)), 1, 'po zmianie tło zapamiętuje się od nowa');
+  assert.equal(await whole(leds(7)), 0);
+  assert.equal(await whole(() => { controls._rotateLeft(0.3); controls.update(); leds(8)(); }), 1, 'inne ujęcie');
+  s.zoomTo(null); await wait(1100);
+});
+
 test('ostrość w ruchu: jedno przycięcie nic nie zmienia, stale wolne rysowanie zmienia', async () => {
   const ride = async (n, slow) => { controls.dispatchEvent({ type: 'start' }); const draw = renderer.render; let k = 0, low = false;
     for (let i = 0; i < n; i++) { if (slow(i)) renderer.render = function (...a) { renderer.render = draw; const t = performance.now(); while (performance.now() - t < 45); return draw.apply(this, a); }; controls._rotateLeft(0.02); controls.update(); await wait(12); low ||= renderer.ratio < 2; }
