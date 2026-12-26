@@ -23,10 +23,10 @@ export function activeAlarms(config, states, now, hour) {
   const door = states[config.doors?.wejsciowe?.entity];
   if (open(door) && minutes(door) >= (c.door_minutes ?? 3)) out.push({ room: 'wiatrolap', text: 'Drzwi wejściowe otwarte' });
   for (const w of WINDOWS) {
-    const s = w.sashes.map(id => states[config.windows?.[id]?.entity]).find(open), cover = states[config.shutters?.[w.id]?.entity];
-    if (!s) continue;
+    const ajar = w.sashes.map(id => states[config.windows?.[id]?.entity]).filter(open), cover = states[config.shutters?.[w.id]?.entity];
+    if (!ajar.length) continue;
     // przy opuszczonej rolecie deszcz nie wpadnie
-    const why = wet && !(cover && shutterClosed(cover) > 0.95) ? 'pada' : frost && minutes(s) >= (c.frost_minutes ?? 15) ? 'mróz' : null;
+    const why = wet && !(cover && shutterClosed(cover) > 0.95) ? 'pada' : frost && ajar.some(s => minutes(s) >= (c.frost_minutes ?? 15)) ? 'mróz' : null;
     if (why) out.push({ room: w.id, text: `${nameOf(w.id)}: okno otwarte, ${why}` });
   }
   const lock = states[c.lock?.entity ?? c.lock], [from, to] = c.lock_hours ?? [22, 6];
@@ -68,7 +68,8 @@ export function createAlarms(host, onPick) {
     },
     /** outline(id) = narożniki pokoju na ekranie albo null, gdy widok go nie pokazuje. */
     place(outline) { rooms.forEach((id, i) => svg.children[i].setAttribute('points', (outline(id) || []).map(p => p.map(v => v.toFixed(1)).join()).join(' '))); },
-    show(on) { list.hidden = !on; },
+    /** Pod czym stoi pasek: przy otwartym menu pod odznakami. Zwraca, ile miejsca u góry zajmuje. */
+    under(top) { list.style.top = `${top ? top + 18 : 10}px`; return list.childElementCount ? list.offsetHeight + 14 : 0; },
     any: () => rooms.length > 0,
   };
 }
@@ -77,7 +78,7 @@ export const ALARMS_CSS = `
   .alarm-rooms{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
   .alarm-rooms polygon{fill:rgba(255,40,30,.34);stroke:#ff4a3d;stroke-width:3;stroke-linejoin:round;animation:alarm 1.6s ease-in-out infinite}
   @keyframes alarm{50%{opacity:.25}}
-  .alarms{position:absolute;left:10px;right:10px;top:10px;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none}.alarms[hidden]{display:none}
+  .alarms{z-index:2;position:absolute;left:10px;right:10px;top:10px;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none}
   .alarms button{pointer-events:auto;touch-action:none;font:600 15px Manrope,system-ui,sans-serif;color:#fff;background:#b3261e;border:1px solid #ff8b80;border-radius:20px;min-height:40px;padding:6px 18px;cursor:pointer}
   .alarms span{font:500 13px system-ui,sans-serif;color:#ffb4ab}
   @media(prefers-reduced-motion:reduce){.alarm-rooms polygon{animation:none}}`;

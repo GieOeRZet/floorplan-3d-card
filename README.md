@@ -30,7 +30,7 @@ windows:               # otwarte = uchył skrzydła; tilt_angle albo open_angle 
   salon:       { entity: binary_sensor.okno_tarasowe }
   sypialnia_l: { entity: binary_sensor.okno_sypialnia_lewe }
 shutters:              # cover z current_position (100 = podniesiona)
-  salon: { entity: cover.roleta_salon }
+  salon: { entity: cover.przyklad_roleta_salon }
 lamps:                 # dodatkowe lampy; efekt = pierścień wielobarwny, bez efektu = rgb_color; color: [r, g, b] działa jak w rooms (poza lustro_wc)
   lustro_wc: { entity: light.lustro_wc, live: sensor.wlvp_lustro }   # pierścień: pierwsza dioda u góry na środku, dalej jak wskazówki zegara
   sypialnia_2: { entity: light.sypialnia_podwojne }    # żyrandol 2+1: dwa klosze
@@ -50,7 +50,7 @@ lamps:                 # dodatkowe lampy; efekt = pierścień wielobarwny, bez e
 tv: { entity: media_player.tv, ambilight: light.tv_ambilight }          # plansza uruchomionej aplikacji i poświata na ścianie
 aquarium:              # dotknięcie akwarium otwiera okienko z tą listą
   light: light.akwarium
-  temperature: sensor.akwarium_temperatura   # liczba na lampie; bez tego pierwszy czujnik z graph: true
+  temperature: sensor.przyklad_akwarium_temperatura   # liczba na lampie; bez tego pierwszy czujnik z graph: true
   title: Akwarium
   auto_close: 60       # sekundy bez dotyku; opcjonalnie
   entities:            # kolejność jak w okienku; name, icon i wide (cała szerokość) opcjonalne
@@ -137,7 +137,7 @@ outdoor:               # oświetlenie podbitki (widok z zewnątrz)
     entity: light.led_front
     master: light.led_front_main       # włącznik główny WLED, jeśli jest osobną encją
     live: sensor.wlvp_led_front        # integracja WLED Live View Proxy: prawdziwe kolory każdej diody
-  sople: { entity: switch.sople, season: input_boolean.swieta }   # season: czy w ogóle są, entity: czy świecą
+  sople: { entity: switch.sople, season: input_boolean.przyklad_swieta }   # season: czy w ogóle są, entity: czy świecą
   girlanda: { entity: switch.gniazdo }   # 50 kolorowych żaróweczek na pergoli; tylko gdy trwa okres z sople.season
   taras: { entity: light.taras }         # kinkiety przy oknie tarasu; tak samo kinkiet_sypialnia i kinkiety_wejscie
   podjazd: { entity: light.podjazd }     # lampy przy podjeździe i światło w garażu: widok z zewnątrz i rzut działki; wymagają sekcji plot
@@ -159,7 +159,7 @@ Zbliżenie: dotknij pomieszczenie, a kamera do niego podleci, reszta domu się p
 
 Telewizor pokazuje planszę rozpoznanej aplikacji (`app_name`, a gdy jej brak - `source`, potem `app_id`). Home Assistant nie podaje bieżących kolorów Ambilight, więc poświata bierze je z planszy, a w trybie ręcznym ze stałego koloru lampy.
 
-Nieznane encje: wpis, którego karta nie zna, albo encja, której nie ma w Home Assistant, nie blokuje widoku. W rogu pojawia się przycisk `⚠ Nieznane`, a pod nim lista z miejscem w konfiguracji. Gdy wszystko się zgadza, przycisku nie ma.
+Nieznane encje: wpis, którego karta nie zna, albo encja, której nie ma w Home Assistant, nie blokuje widoku. W rogu pojawia się przycisk `⚠ Nieznane`, a pod nim lista z miejscem w konfiguracji. Tak samo pokazuje `⚠ Bez odczytu`, gdy okno, brama albo czujnik istnieje, ale nie odpowiada. Gdy wszystko się zgadza, przycisku nie ma.
 
 Okienko akwarium: `light` i `input_boolean` przełączają się od razu, `switch` dopiero z `toggle: true` (bez tego dotknięcie otwiera okno encji), żeby przypadkiem nie wyłączyć filtra ani grzałki. Przytrzymanie otwiera okno encji.
 
@@ -217,7 +217,7 @@ Przy `room: dom` dotknięcie wchodzi w pokój, a u góry są miniatury pozostał
 ```yaml
 type: custom:floorplan-room-card
 room: salon
-season: input_boolean.swieta          # wersja świąteczna albo zwykła
+season: input_boolean.przyklad_swieta          # wersja świąteczna albo zwykła
 shutter: cover.salon
 tv: { entity: media_player.tv, ambilight: light.ambilight }
 aquarium: { light: light.akwarium }   # okienko jak w głównej karcie
@@ -236,7 +236,7 @@ Cały dom zamiast `shutter` przyjmuje `rooms` i `shutters`, a lampy nazywają si
 ```yaml
 type: custom:floorplan-room-card
 room: dom
-season: input_boolean.swieta
+season: input_boolean.przyklad_swieta
 rooms: { wc: { light: light.wc }, pokoj_pn: { light: light.pokoj, name: Mój pokój } }
 shutters: { salon: cover.salon, kuchnia: { entity: cover.kuchnia } }
 lamps: { jadalnia_1: { entity: light.jadalnia_srodek } }

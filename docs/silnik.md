@@ -88,7 +88,7 @@ Bez cięcia sprzętowego `warm` najpierw szykuje przez `compileAsync` programy z
 - Pasek LED z podglądem na żywo w innym pokoju niż przybliżony ustawia tylko `dirty`; barwy wejdą z następną klatką (`setLeds`). Strefy otwarte liczą się tu jako jedna przestrzeń (`OPEN_PLAN`).
 
 ### Ostrość w ruchu
-`SHARP` to gęstość ekranu, najwyżej 2. `LIGHT` to 55% tego, nie mniej niż 0,75. Gdy wygładzona średnia czasu klatki w ruchu przekroczy `LATE` (26 ms), `draw` przechodzi na `LIGHT` i zapamiętuje to w `heavy` osobno dla domu i pokoju. Od tej pory ruch w tym widoku zaczyna się od razu lżej. `sharpen` przywraca 180 ms po zatrzymaniu pełną ostrość i tło w pełnej rozdzielczości (`soft` pamięta, że było w połowie).
+`SHARP` to gęstość ekranu, najwyżej 2. `LIGHT` to 55% tego, nie mniej niż 0,75. Gdy wygładzona średnia czasu klatki w ruchu przekroczy `LATE` (26 ms) i trwa to co najmniej trzy klatki z rzędu, `draw` przechodzi na `LIGHT` i zapamiętuje to w `heavy` osobno dla domu, pokoju i widoku z zewnątrz; podczas wczytywania nie zapamiętuje. Od tej pory ruch w tym widoku zaczyna się od razu lżej. `sharpen` przywraca 180 ms po zatrzymaniu pełną ostrość i tło w pełnej rozdzielczości (`soft` pamięta, że było w połowie).
 
 ## 5. Warstwy (`LAYER` w `batch.js`)
 
@@ -172,6 +172,8 @@ Zmienia do tego na chwilę prawdziwe materiały i zaraz je przywraca (`saved`); 
 | `far` | uproszczony kształt do widoku domu |
 | `tap` | co znaczy dotknięcie: `[rodzaj, id]`; liczy się najbliższy wpis w górę drzewa |
 | `span`, `batch`, `shade`, `sides` | wpisuje silnik: obrys w planie, bryła zbiorcza, cień oddany bryle zbiorczej, strony półprzejrzystości |
+
+**Pułapka:** materiał `TOUCH` jest wspólny dla wszystkich domów na stronie. `dispose` sceny musi go zwolnić (`TOUCH.dispose()`), inaczej trzyma zamknięty dom w pamięci.
 
 **Pułapka:** pola dotyku (`TOUCH`, `colorWrite: false`) nie mogą trafić do półprzejrzystych. Zapisałyby głębię i zostawiły siatkę; odsiewa je `seen`. Powinny też mieć wyłączony cień.
 

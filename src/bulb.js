@@ -61,12 +61,13 @@ export function createBulb(root, x, z, y) {
   root.add(bulb);
   let lit = false, stale = true;                   // cień zgaszonej lampy poczeka do jej zapalenia
   const cast = () => { if (lit && stale) { stale = false; bulb.shadow.needsUpdate = true; } };
+  bulb.userData.recast = () => { stale = true; cast(); };
   const color = rgb => bulb.color.setRGB(...rgb.map(v => v / 255), THREE.SRGBColorSpace);
   return {
     // sama barwa i moc, bez liczenia cieni: dla kolorów zmieniających się wiele razy na sekundę
     tint(rgb, power) { color(rgb); if (lit) bulb.intensity = power; },
     linear: () => bulb.color.toArray(),
-    refresh() { stale = true; cast(); },
+    refresh: bulb.userData.recast,
     set(on, rgb, power) { lit = !!on; color(rgb); bulb.intensity = on ? power : 0; cast(); },
   };
 }

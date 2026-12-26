@@ -3,7 +3,7 @@ import { WINDOWS, ROOMS } from './plan.js';
 import { icon, tankSensor } from './popup.js';
 import { houseTime, clockText } from './time.js';
 import { make } from './sheet.js';
-import { outdoorNow } from './states.js';
+import { outdoorNow, lampsNow } from './states.js';
 
 export const DAY = 24 * 3600000, STEP = 5 * 60000;
 const values = o => Object.values(o || {});
@@ -19,7 +19,7 @@ export function timelineEntities(c) {
 export function tracksOf(ids, history) {
   return Object.fromEntries(ids.map(id => {
     let a = {};
-    return [id, (history[id] || []).map(r => { const at = new Date((r.lc ?? r.lu) * 1000); return { t: +at, state: r.s, attributes: a = r.a ?? a, last_changed: at.toISOString() }; }).sort((x, y) => x.t - y.t)];
+    return [id, (history[id] || []).map(r => { return { t: r.lu * 1000, state: r.s, attributes: a = r.a ?? a, last_changed: new Date((r.lc ?? r.lu) * 1000).toISOString() }; }).sort((x, y) => x.t - y.t)];
   }));
 }
 const UNKNOWN = { state: 'unknown', attributes: {} };
@@ -40,7 +40,7 @@ export function eventsOf(c, tracks, states) {
     const members = states[r.light]?.attributes?.entity_id;       // grupa: zdarzenia dają jej lampy, żeby nic się nie powtarzało
     if (!(Array.isArray(members) && members.some(m => lamps.has(m)))) follow(r.light, room(id), 'światło włączone', 'światło zgaszone');
   }
-  for (const l of [...values(c.lamps), ...outdoorNow(c, states)]) follow(l.entity, called(l.entity), 'włączone', 'wyłączone');
+  for (const l of [...lampsNow(c, states).map(([, l]) => l), ...outdoorNow(c, states)]) follow(l.entity, called(l.entity), 'włączone', 'wyłączone');
   for (const [id, d] of Object.entries(c.doors || {})) follow(d.entity, id === 'wejsciowe' ? 'Drzwi wejściowe' : `${room(id)}, drzwi`, 'otwarte', 'zamknięte');
   for (const w of WINDOWS) {
     for (const s of w.sashes) follow(c.windows?.[s]?.entity, `${room(w.id)}, okno`, 'otwarte', 'zamknięte');
@@ -116,4 +116,4 @@ export const TIMELINE_CSS = `
   .timeline input::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:34px;border-radius:8px;border:2px solid #0c111b;background:#f4f7ff}
   .timeline input::-moz-range-thumb{width:20px;height:30px;border-radius:8px;border:2px solid #0c111b;background:#f4f7ff}
   .timeline input:focus-visible{outline:2px solid rgb(var(--a));border-radius:8px}.timeline .hours{display:flex;justify-content:space-between;font-size:12px;color:#c3cfdf;padding:0 2px}
-  .past .bar>*:not(.back):not(.room),.past .hive,.past .hive-dim,.past .badges,.past .alarms,.past .alarm-rooms{display:none!important}.past .bar{bottom:186px}`;
+  .past .bar>*:not(.back):not(.room),.past .hive,.past .hive-dim,.past .badges{display:none!important}.past .bar{bottom:186px}`;

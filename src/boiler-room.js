@@ -9,7 +9,7 @@ import { placeBagCart } from './bag-cart.js';
 import { createLocalLamp } from './local-lamp.js';
 
 export function furnishBoilerRoom({ root, mat: shared, wallHeight, floor }) {
-  const { mat, textured, add, box, cyl, rod, onWall, paintWalls, materials, isLamp } = createKit({ root, mat: shared, wallHeight, room: 'kotlownia' });
+  const { group, mat, textured, add, box, cyl, rod, onWall, paintWalls, materials, isLamp } = createKit({ root, mat: shared, wallHeight, room: 'kotlownia' });
   const red = mat(0xd31512, { roughness: 0.4 }), graphite = mat(0x3f444a, { roughness: 0.55 }), black = mat(0x17181a, { roughness: 0.6 });
   const steel = mat(0xb4b8bc, { roughness: 0.35, metalness: 0.4 }), brass = mat(0xb08a4a, { roughness: 0.35, metalness: 0.4 }), white = mat(0xeeebe4, { roughness: 0.5 });
   const lathe = (pts, m, x, y, z = 0) => add(new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(...p)), 48), m, x, z, y);
@@ -127,7 +127,7 @@ export function furnishBoilerRoom({ root, mat: shared, wallHeight, floor }) {
   // --- przyłącze wody na ścianie okna: rura miedziana i biała, manometr z zaworem bezpieczeństwa, zawory, wodomierz ---
   {
     const { y, copper: z, white: zw, from, split, meter, end } = R.water, wall = 861.5;
-    const copper = mat(0x8a5530, { roughness: 0.4, metalness: 0.35 }), plastic = mat(0xe9e4d3, { roughness: 0.5 }), blue = mat(0x1d4f9e, { roughness: 0.45 }), lever = mat(0xb8231c, { roughness: 0.5 });
+    const copper = mat(0x8a5530, { roughness: 0.4, metalness: 0.35 }), plastic = mat(0xe9e4d3, { roughness: 0.5 }), blue = mat(0x1d4f9e, { roughness: 0.45 }), lever = mat(0xb8231c, { roughness: 0.5 }), first = root.children.length, mine = group.children.length;
     const nut = (px, r, len, m, pz = z, py = y) => add(new THREE.CylinderGeometry(r, r, len, 6).rotateZ(Math.PI / 2), m, px, pz, py);
     const yw = y - 2;                                                           // biała idzie niżej i odrobinę bliżej pokoju
     rod([from, z, wall], [from, z, y], 1.9, brass); add(new THREE.SphereGeometry(2.3, 16, 12), brass, from, z, y); nut(from - 4, 2.6, 4, brass);
@@ -153,6 +153,7 @@ export function furnishBoilerRoom({ root, mat: shared, wallHeight, floor }) {
     add(new THREE.CylinderGeometry(3.9, 3.9, 0.7, 28), black, meter - 1, z + 6.9, y);
     box([meter - 3.2, y - 1, meter + 1.2, y + 1], z + 7.2, z + 7.35, white);
     nut(end + 7, 2.6, 5, brass); add(new THREE.SphereGeometry(2, 16, 12), brass, end, z, y); rod([end, z, y], [end, 0.3, y], 1.6, plastic); nut(end + 3, 2.2, 3, brass);
+    for (const o of [...root.children.slice(first), ...group.children.slice(mine)]) o.traverse(m => { m.userData.wall = [1, 862]; });      // wisi na ścianie okna i znika razem z nią
   }
 
   // --- bojler i naczynia ---

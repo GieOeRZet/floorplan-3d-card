@@ -1,5 +1,6 @@
 import { createScene, loadPicture } from './scene.js';
-import { ROOMS, WINDOWS, LAMPS, PICTURES, OUTDOOR, LAMP_ROOMS, DEFAULT_WALL_H } from './plan.js';
+import { ROOMS, LAMPS, PICTURES, OUTDOOR, DEFAULT_WALL_H } from './plan.js';
+import { tapOf, lampEntity } from './tap.js';
 import { PLOT_PARTS } from './plot-touch.js';
 import { OPENINGS, SHUTTERS, gateOpen, openingValue, shutterClosed, lampColor, seasonOn, outdoorLit, isNight } from './states.js';
 import { sunPosition, weatherOf } from './daylight.js';
@@ -25,11 +26,9 @@ import { createDevice, DEVICE_CSS } from './device.js';
 import { createPeople, PEOPLE_CSS } from './people.js';
 import { press } from './popup.js';
 import { createRoomsBar, ROOMS_BAR, ROOMS_BAR_CSS } from './rooms-bar.js';
-import { dropUnknown, usedEntities, missingEntities, createProblems, PROBLEMS_CSS } from './problems.js';
+import { dropUnknown, usedEntities, missingEntities, silentEntities, createProblems, PROBLEMS_CSS } from './problems.js';
 
 const NEUTRAL = [255, 253, 250];
-// żyrandol w sypialni bez własnych encji świeci razem ze światłem pokoju
-const lampEntity = (c, id) => c.lamps?.[id]?.entity ?? (id.startsWith('sypialnia_') ? c.rooms?.sypialnia?.light : undefined);
 const CHIPS = { halogen_rogi: 'Rogi', halogen_srodki: 'Środki', led_front: 'LED front', sople: 'Sople', girlanda: 'Girlanda', taras: 'Taras', kinkiet_sypialnia: 'Kinkiet', kinkiety_wejscie: 'Wejście', podjazd: 'Podjazd', garaz: 'Garaż' };
 const STRIPS = ['pasek_pd', 'pasek_salon', 'pasek_rtv', 'lustro_wc'];      // paski we wnętrzu z podglądem kolorów na żywo
 
@@ -67,7 +66,11 @@ class Floorplan3dCard extends HTMLElement {
   getGridOptions() { return { columns: 'full', rows: 8 }; }
   static getStubConfig() { return {}; }
 
-  _destroy(keep = false) { clearTimeout(this._roomsTimer); this._rooms = this._roomsTag = null; this._past = null; this._wall?.dispose(); this._watcher?.dispose(); this._bridge?.dispose(); this._watcher = this._bridge = null; this._wall = this._people = this._energy = this._timeline = this._device = null; this._shown = {}; this._snowAt = 0; this._farewell = this._heatButton = null; this._zoom = null; clearInterval(this._clock); this._nature = null; this._stopLive(); this._hive?.dispose(); this._hive = this._dock = this._badges = null; if (this._scene) (keep && !this._scene.lost ? park(this._sceneKey, this._scene) : this._scene.dispose()); this._scene = null; this._last = null; this._shownTime = null; }
+  _destroy(keep = false) {
+    // otwarte okienka zamykamy: mają własne zegary, a oś dnia po powrocie trzymałaby dom w przeszłości
+    for (const part of [this._timeline, this._popup, this._dock, this._problems, this._farewell, this._energy, this._device]) part?.hide();
+    clearTimeout(this._roomsTimer); this._rooms = this._roomsTag = null; this._past = null; this._wall?.dispose(); this._watcher?.dispose(); this._bridge?.dispose(); this._watcher = this._bridge = null; this._wall = this._people = this._energy = this._timeline = this._device = null; this._shown = {}; this._snowAt = 0; this._farewell = this._heatButton = null; this._zoom = null; clearInterval(this._clock); this._nature = null; this._stopLive(); this._hive?.dispose(); this._hive = this._dock = this._badges = null; if (this._scene) (keep && !this._scene.lost ? park(this._sceneKey, this._scene) : this._scene.dispose()); this._scene = null; this._last = null; this._shownTime = null;
+  }
 
   _build() {
     const c = this._config, started = performance.now(); let loaded = 0, fresh = true;
@@ -95,7 +98,7 @@ class Floorplan3dCard extends HTMLElement {
     };
     this._sky = createSky(box);
     this._rooms = this._withRooms ? createRoomsBar(box, c.rooms, id => this._zoomTo(id)) : null;
-    this._alarms = createAlarms(box, id => { if (this._outside) { this._outside = false; this._showView(); } this._zoomTo(id); });
+    this._alarms = createAlarms(box, id => { if (!this._scene) return; this._timeline?.hide(); this._hive?.close(); if (this._outside) { this._outside = false; this._showView(); } this._zoomTo(id); });
     if (c.menu) {
       this._hive = createHive(box, c.menu, {
         onToggle: item => item.master ? this._toggle(item) : actions.onToggle(item.entity),
@@ -105,7 +108,7 @@ class Floorplan3dCard extends HTMLElement {
         onUnpick: () => { this._dock.hide(); this._hive?.dock(0); },
         onPopup: name => this._openPopup(name),
         onOpen: open => { this._covered = open && box.clientWidth < 700;      // menu przykrywa dom: paski na żywo raz na sekundę
-          this._alarms.show(!open); this._badges?.show(open); return this._badges?.height() || 0; },
+          this._badges?.show(open); const top = this._badges?.height() || 0; const strip = this._alarms.under(open ? top : 0); return open ? top + strip : top; },
       });
       if (c.menu.badges?.length) this._badges = createBadges(box, c.menu.badges, { onOpen: b => this._openBadge(b), onMore: id => this._moreInfo(id), onToggle: id => this._hass?.callService('homeassistant', 'toggle', { entity_id: id }) });
       this._dock = createPopup(box, { ...actions, dock: true, onHide: () => this._hive.dock(0) });
@@ -150,7 +153,8 @@ class Floorplan3dCard extends HTMLElement {
         // system zabrał kartę graficzną (np. aplikacja długo w tle): budujemy dom od nowa, ale nie w kółko
         // po kilku próbach w ciągu minuty mówimy, co się stało, zamiast zostawić obraz, który na nic nie reaguje
         onLost: () => {
-          const now = performance.now(), again = () => { if (!this._scene?.lost || !this.isConnected) return; this._destroy(); this._build(); };
+          const now = performance.now(), scene = this._scene, again = () => { if (!scene || this._scene !== scene || !this.isConnected) return;      // także gdy karta graficzna już wróciła: jej pamięć jest pusta
+            this._destroy(); this._build(); };
           this._lost = [...(this._lost || []).filter(t => now - t < 60000), now];
           if (this._lost.length <= 3) { setTimeout(again, 300 * this._lost.length); return; }
           const b = root.querySelector('.view').appendChild(Object.assign(document.createElement('button'), { className: 'again', type: 'button', textContent: 'Urządzenie wstrzymało obraz 3D. Dotknij, aby wczytać dom ponownie' }));
@@ -161,21 +165,14 @@ class Floorplan3dCard extends HTMLElement {
         onBack: () => this._zoomTo(null),          // także przy room_zoom: false, bo pokój przybliża też pasek alarmu
         // lampa: przełącz światło; drzwi/okno/roleta: okno "więcej informacji" encji
         onTap: (kind, id) => {
-          const cfg = this._config;
           if (this._past) return;                       // podgląd przeszłości niczym nie steruje
-          if (kind === 'surface') { if (LAMP_ROOMS.includes(id)) return; kind = 'room'; }      // meble i podłoga nie włączają światła, gdy jest lampa
-          if (kind === 'plot') { this._openGate(cfg.plot?.[id]?.entity); return; }
-          if (kind === 'boiler') { if (cfg.boiler?.[id]) this._moreInfo(cfg.boiler[id]); return; }
-          if (kind === 'aircon') { this._openPopup('aircon'); return; }
-          if (kind === 'aquarium' && cfg.aquarium) { this._popup.open(cfg.aquarium); return; }
-          const split = { lamp: cfg.lamps, outdoor: cfg.outdoor }[kind]?.[id];
-          if (split?.master) { this._toggle(split); return; }
-          const entity = { room: cfg.rooms?.[id]?.light, door: cfg.doors?.[id]?.entity,
-            // okno bez własnej encji otwiera swoją roletę (zwinięta jest trudna do trafienia)
-            window: cfg.windows?.[id]?.entity ?? cfg.shutters?.[WINDOWS.find(w => w.sashes.includes(id))?.id]?.entity, shutter: cfg.shutters?.[id]?.entity, lamp: lampEntity(cfg, id), outdoor: cfg.outdoor?.[id]?.entity, tv: cfg.tv?.entity }[kind];
-          if (!entity) return;
-          if (['room', 'lamp', 'outdoor'].includes(kind)) this._hass?.callService('homeassistant', 'toggle', { entity_id: entity });
-          else this._moreInfo(entity);
+          const t = tapOf(this._config, kind, id);
+          if (!t) return;
+          if (t.act === 'gate') this._openGate(t.entity);
+          else if (t.act === 'more') this._moreInfo(t.entity);
+          else if (t.act === 'popup') this._openPopup(t.name);
+          else if (t.act === 'toggle') this._toggle(t.item);
+          else actions.onToggle(t.entity);
         },
       };
       // wracając z innego pulpitu, bierzemy ten sam, gotowy dom
@@ -186,7 +183,7 @@ class Floorplan3dCard extends HTMLElement {
     } catch (e) {
       // np. przeglądarka bez WebGL: powiedz dlaczego, zamiast zostawić pusty ekran
       console.error('floorplan-3d-card', e);
-      bar.remove(); this._sync();
+      bar.remove(); this._sync(); this._clock = setInterval(() => this._syncAlarms(), 5000);
       const view = root.querySelector('.view');
       view.style.cssText = 'display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box;text-align:center;color:var(--primary-text-color,#cfd6df)';
       view.textContent = `Nie udało się uruchomić widoku 3D: ${e.message}`;
@@ -197,25 +194,26 @@ class Floorplan3dCard extends HTMLElement {
     this._device = createDevice(box, c, { scene: () => this._scene, wall: () => this._wall, loadTime: () => loaded, touches: () => this._watcher.text(), unlock: () => { if (!this._scene || !this._watcher) return; this._watcher.mark('zamknięcie'); this._scene.revive(); }, go: (id, end) => { this._outside = id === 'outside'; if (this._outside || end) this._zoom = null; this._showView(); this._scene.zoomTo(this._outside ? null : id); if (!end) { this._zoom = this._outside ? null : id; this._showView(); } } });
     const wait = bar.appendChild(Object.assign(document.createElement('div'), { className: 'load', textContent: 'Wczytuję wyposażenie…', hidden: !fresh }));
     this._scene.ready?.then?.(() => { loaded = performance.now() - started; wait.remove(); }, e => { wait.textContent = `Nie wczytano wyposażenia: ${e.message}`; });
-    this._clock = setInterval(() => { this._wall.tick(); this._tick(); this._syncNature(); this._syncExtras(); }, 5000);
+    this._clock = setInterval(() => { this._wall.tick(); this._tick(); this._syncAlarms(); this._syncNature(); this._syncExtras(); }, 5000);
     this._sync();
     this._showView();
-    if (fresh) this._loadPictures(this._scene);
+    if (!this._scene.pictured) this._loadPictures(this._scene);
   }
 
   // prywatne obrazy: adres pliku JSON { nazwa: "data:image/..." } (z pictures_key: zaszyfrowanego) albo taki obiekt wprost
   async _loadPictures(scene) {
     const src = this._config.pictures;
     if (!src) return;
+    scene.pictured = true;                    // dom odłożony na chwilę zostaje ten sam, więc obrazy trafiają do niego także po wyjściu z pulpitu
     try {
       const response = typeof src === 'string' ? await fetch(src) : null;
       if (response && !response.ok) throw new Error(`${src}: ${response.status}`);
       const all = response ? openPictures(await response.arrayBuffer(), this._config.pictures_key) : src;
       await Promise.all(PICTURES.filter(id => String(all[id]).startsWith('data:image/')).map(async id => {
         const texture = await loadPicture(all[id]);
-        if (this._scene === scene) scene.setPicture(id, texture); else texture.dispose();
+        if (scene.gone) texture.dispose(); else scene.setPicture(id, texture);
       }));
-    } catch (e) { console.warn('floorplan-3d-card: nie wczytano obrazów', e); }
+    } catch (e) { scene.pictured = false; console.warn('floorplan-3d-card: nie wczytano obrazów', e); }
   }
 
   // w podglądzie przeszłości dom rysuje się z dawnych stanów i dawnej godziny; menu i okienka zostają przy bieżących
@@ -345,13 +343,19 @@ class Floorplan3dCard extends HTMLElement {
     this._scene.setNature(next);
   }
 
-  // alarmy, mapa temperatur, kocioł i śnieg: rysowane tylko, gdy coś się zmieni
+  // zawsze z bieżących stanów, także przy otwartej osi dnia i bez widoku 3D
+  _syncAlarms() {
+    const h = this._hass, alarms = h ? activeAlarms(this._config, h.states, Date.now(), houseTime(new Date(), h.config?.time_zone)[0]) : [], now = JSON.stringify(alarms);
+    if (!this._alarms || this._shown.alarms === now) return;
+    this._shown.alarms = now; this._alarms.update(alarms); this._hive?.place();
+    if (this._scene) this._alarms.place(id => this._scene.outline(id));
+  }
+
+  // mapa temperatur, kocioł i śnieg: rysowane tylko, gdy coś się zmieni
   _syncExtras() {
     const c = this._config, states = this._states;
     if (!states || !this._scene) return;
     const changed = (key, value) => { const now = JSON.stringify(value); if (this._shown[key] === now) return false; this._shown[key] = now; return true; };
-    const alarms = this._past ? [] : activeAlarms(c, states, Date.now(), houseTime(new Date(), this._hass.config?.time_zone)[0]);
-    if (changed('alarms', alarms)) { this._alarms.update(alarms); this._alarms.place(id => this._scene.outline(id)); }
     const heat = this._heat ? heatOf(c.temperatures, states) : null;
     if (changed('heat', heat)) this._scene.setHeat(heat);
     if (c.boiler) {
@@ -380,16 +384,17 @@ class Floorplan3dCard extends HTMLElement {
   _sync() {
     // menu działa też wtedy, gdy przeglądarka nie potrafi pokazać widoku 3D
     for (const part of [this._popup, this._farewell, this._dock, this._badges, this._hive, this._energy, this._people, this._wall]) part?.update(this._hass);
+    this._syncAlarms();
     if (!this._scene) return;
     this._tick();
     this._syncNature();
     this._syncExtras();
-    this._problems.show(this._unknown, this._hass ? missingEntities(this._used, this._hass.states) : []);
+    this._problems.show(this._unknown, this._hass ? missingEntities(this._used, this._hass.states) : [], this._hass ? silentEntities(this._config, this._hass.states) : []);
     const c = this._config, states = this._states || {};
     // odświeżaj tylko, gdy zmieniła się któraś z naszych encji
     const ids = [...Object.values(c.rooms || {}).map(r => r.light),
       ...['doors', 'windows', 'shutters', 'lamps', 'outdoor', 'plot'].flatMap(k => Object.values(c[k] || {}).flatMap(x => [x.entity, x.master, x.live])),
-      c.outdoor?.sople?.season, c.night?.entity, c.tv?.entity, c.tv?.ambilight, c.aquarium?.light];
+      c.outdoor?.sople?.season, c.night?.entity, c.tv?.entity, c.tv?.ambilight, c.aquarium?.light, c.daylight?.weather];
     const last = ids.map(id => states[id]);
     if (this._last && last.every((s, i) => s === this._last[i])) return;
     this._last = last;

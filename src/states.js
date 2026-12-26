@@ -52,6 +52,13 @@ export function outdoorNow(cfg, states) {
   return Object.entries(cfg?.outdoor || {}).filter(([id]) => id !== 'girlanda' || seasonOn(cfg.outdoor.sople, states)).map(([, o]) => o);
 }
 
+/** Lampy, które teraz istnieją: gniazda ozdób świątecznych poza świętami mogą zasilać co innego. */
+export const FESTIVE = ['choinka', 'domki', 'gwiazdy_kuchnia'];
+export function lampsNow(cfg, states) {
+  const season = seasonOn(cfg?.outdoor?.sople, states);
+  return Object.entries(cfg?.lamps || {}).filter(([id]) => season || !FESTIVE.includes(id));
+}
+
 /** Światło z osobnym włącznikiem głównym (WLED: segment bywa "on" przy zgaszonym pasku) świeci, gdy oba są włączone. */
 export function outdoorLit(cfg, states) {
   return states[cfg?.entity]?.state === 'on' && (!cfg.master || states[cfg.master]?.state === 'on');

@@ -1,6 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { activeAlarms } from '../src/alarms.js';
+import { silentEntities } from '../src/problems.js';
+import { groupCell } from '../src/hive.js';
+import { tracksOf } from '../src/timeline.js';
+import { WINDOWS } from '../src/plan.js';
 import { checklist, plural } from '../src/farewell.js';
 import { heatColor, heatOf } from '../src/heat.js';
 import { fallOf, snowCover, weatherRows } from '../src/weather.js';
@@ -35,14 +39,16 @@ test('drzwi po kilku minutach, zamek tylko w nocy, kocioł z opisem, bez sekcji 
 
 test('dobranoc: grupa rozłożona na lampy, włącznik główny, roleta przy otwartym oknie też się opuszcza', () => {
   const c = { rooms: { kuchnia: { light: 'light.grupa' }, sypialnia: { light: 'light.s' } }, lamps: { kuchnia_sufit: { entity: 'light.a' }, pasek_rtv: { entity: 'light.led', master: 'light.led_main' }, choinka: { entity: 'light.ch' } },
-    outdoor: { taras: { entity: 'light.t' } }, windows: { kuchnia_p: { entity: 'binary_sensor.k' } }, shutters: { kuchnia: { entity: 'cover.k' }, salon: { entity: 'cover.s' } },
+    outdoor: { taras: { entity: 'light.t' }, sople: { season: 'input_boolean.sezon' } }, windows: { kuchnia_p: { entity: 'binary_sensor.k' } }, shutters: { kuchnia: { entity: 'cover.k' }, salon: { entity: 'cover.s' } },
     menu: { rooms: { salon: [{ entity: 'light.led' }] }, alerts: [{ entity: 'cover.brama', name: 'Brama' }] } };
   const on = { state: 'on', attributes: {} }, up = { state: 'open', attributes: { current_position: 80 } };
-  const s = { 'light.grupa': { state: 'on', attributes: { entity_id: ['light.a', 'light.b'] } }, 'light.a': on, 'light.b': { state: 'off', attributes: {} }, 'light.s': on, 'light.led': on, 'light.led_main': on, 'light.ch': on, 'light.t': on, 'binary_sensor.k': on, 'cover.k': up, 'cover.s': up, 'cover.brama': { state: 'open' } };
+  const s = { 'light.grupa': { state: 'on', attributes: { entity_id: ['light.a', 'light.b'] } }, 'light.a': on, 'light.b': { state: 'off', attributes: {} }, 'light.s': on, 'light.led': on, 'light.led_main': on, 'light.ch': on, 'light.t': on, 'input_boolean.sezon': on, 'binary_sensor.k': on, 'cover.k': up, 'cover.s': up, 'cover.brama': { state: 'open' } };
   const r = checklist(c, s, { keep: ['sypialnia'] });
   assert.deepEqual(r.lights.map(l => [l.key, l.entities, l.checked]), [['light:sypialnia', ['light.s'], false], ['light:salon', ['light.led_main'], true], ['light:kuchnia', ['light.a'], true], ['festive', ['light.ch'], true], ['outdoor', ['light.t'], false]]);
   assert.deepEqual(r.covers.map(x => [x.key, x.checked]).sort(), [['cover:kuchnia', true], ['cover:salon', true]]);
-  assert.deepEqual(r.open.map(x => x.name), ['Brama']);
+  assert.deepEqual(r.open.map(x => x.name), ['Brama', 'Kuchnia: okno']);
+  // poza świętami do gniazd ozdób bywa podłączone co innego
+  assert.ok(!checklist(c, { ...s, 'input_boolean.sezon': { state: 'off', attributes: {} } }).lights.some(l => l.key === 'festive' || l.entities.includes('light.ch')));
   assert.deepEqual([1, 3, 5, 12, 22].map(n => plural(n, 'a', 'b', 'c')), ['a', 'b', 'c', 'c', 'b']);
 });
 
@@ -80,4 +86,29 @@ test('zapas pelletu: procent z pojemności, bez niej kilogramy, martwy czujnik n
   assert.deepEqual(fuelOf({ state: '0' }, { state: '135' }), { kg: 0, percent: 0 });
   assert.equal(fuelOf({ state: 'unavailable' }, { state: '135' }), null);
   assert.equal(fuelOf(undefined, undefined), null);
+});
+
+test('brak odczytu nie udaje, że wszystko jest zamknięte', () => {
+  const dead = { state: 'unavailable', attributes: {} }, shut = { state: 'off', attributes: {} };
+  const c = { menu: { alerts: [{ entity: 'cover.brama', name: 'Brama' }] }, windows: { kuchnia_p: { entity: 'binary_sensor.okno' } }, doors: { wejsciowe: { entity: 'binary_sensor.drzwi' } }, alarms: { items: [{ entity: 'binary_sensor.woda', name: 'Woda' }], lock: 'binary_sensor.zamek' } };
+  const s = { 'cover.brama': dead, 'binary_sensor.okno': { ...shut, state: 'on' }, 'binary_sensor.drzwi': shut, 'binary_sensor.woda': dead, 'binary_sensor.zamek': shut };
+  const r = checklist(c, s);
+  assert.deepEqual(r.silent.map(x => x.name), ['Brama']);
+  assert.deepEqual(r.open.map(x => x.entity), ['binary_sensor.okno'], 'okno z planu pilnowane bez wpisu w menu');
+  assert.deepEqual(silentEntities(c, s).map(x => x.name), ['Brama', 'Woda']);
+  assert.equal(silentEntities(c, {}).length, 0, 'encje, których nie ma, pokazuje osobna lista');
+  const group = { name: 'Bramy', items: ['cover.a', 'cover.brama'] };
+  assert.equal(groupCell(group, { ...s, 'cover.a': { state: 'closed', attributes: {} } }).sub, 'milczy: 1');
+  assert.equal(groupCell(group, { ...s, 'cover.a': { state: 'open', attributes: {} } }).sub, 'otwarte: 1');
+  assert.equal(groupCell({ name: 'Ś', items: ['light.a'] }, { 'light.a': dead }).sub, 'milczy: 1');
+});
+
+test('mróz: liczy się skrzydło otwarte najdłużej, a zapis z historii stoi w chwili odczytu', () => {
+  const now = 1e12, open = min => ({ state: 'on', last_changed: new Date(now - min * 60000).toISOString(), attributes: {} }), pair = WINDOWS.find(w => w.sashes.length > 1);
+  const c = { alarms: { outdoor_temperature: 'sensor.t' }, windows: Object.fromEntries(pair.sashes.map((id, i) => [id, { entity: `binary_sensor.${i}` }])) };
+  const s = { 'sensor.t': { state: '-5', attributes: {} }, 'binary_sensor.0': open(1), 'binary_sensor.1': open(60) };
+  assert.equal(activeAlarms(c, s, now, 12).length, 1);
+  assert.equal(activeAlarms(c, { ...s, 'binary_sensor.1': open(2) }, now, 12).length, 0);
+  const [, late] = tracksOf(['climate.a'], { 'climate.a': [{ s: 'heat', a: { t: 20 }, lu: 100 }, { s: 'heat', a: { t: 21 }, lc: 100, lu: 400 }] })['climate.a'];
+  assert.equal(late.t, 400000);
 });

@@ -1,24 +1,23 @@
 // "Dobranoc" i "Wychodzę": co świeci i które rolety są podniesione. Zaznaczone rzeczy gasi i opuszcza jeden przycisk.
 import { ROOMS, WINDOWS } from './plan.js';
 import { isDead, normalize, icon } from './popup.js';
-import { outdoorLit, outdoorNow } from './states.js';
+import { outdoorLit, outdoorNow, lampsNow, FESTIVE } from './states.js';
 import { openAlerts, openness } from './hive.js';
 
 const LAMP_ROOM = { lustro_wc: 'wc', sypialnia_1: 'sypialnia', sypialnia_2: 'sypialnia', panele_pn: 'pokoj_pn', pasek_pd: 'pokoj_pd', pasek_salon: 'salon', pasek_rtv: 'salon', szafka: 'salon', jadalnia_1: 'jadalnia', jadalnia_2: 'jadalnia', kuchnia_sufit: 'kuchnia', kuchnia_blat: 'kuchnia' };
-const FESTIVE = ['choinka', 'domki', 'gwiazdy_kuchnia'];
 
-/** { lights, covers, open }: wiersze { key, name, entities, checked, note }. mode = { keep: pokoje, w których światło zostaje }. */
+/** { lights, covers, open, silent }: wiersze { key, name, entities, checked, note }; silent = o czym karta nic nie wie, bo nie ma odczytu. mode = { keep: pokoje, w których światło zostaje }. */
 export function checklist(config, states, mode = {}) {
   const lit = item => outdoorLit(item, states), named = id => config.rooms?.[id]?.name || ROOMS.find(r => r.id === id).name;
+  const lamps = lampsNow(config, states), gone = new Set(Object.entries(config.lamps || {}).filter(q => !lamps.some(l => l[0] === q[0])).map(([, l]) => l?.entity));
   // grupa świateł -> jej członkowie, żeby nic się nie powtarzało
   const leaves = item => { const m = states[item.entity]?.attributes?.entity_id; return Array.isArray(m) && !item.master ? m.flatMap(entity => leaves({ entity })) : [item]; };
   const row = (key, name, items, checked, more = {}) => {
-    const on = new Map(items.filter(i => i?.entity).flatMap(leaves).filter(lit).map(i => [i.entity, i.master || i.entity]));
+    const on = new Map(items.filter(i => i?.entity).flatMap(leaves).filter(i => !gone.has(i.entity)).filter(lit).map(i => [i.entity, i.master || i.entity]));
     // ta sama lampa z włącznikiem głównym i bez: liczy się raz
     for (const i of items) if (i?.master && on.has(i.entity)) on.set(i.entity, i.master);
     return on.size ? [{ key, name, entities: [...new Set(on.values())], count: on.size, checked, ...more }] : [];
   };
-  const lamps = Object.entries(config.lamps || {});
   const lights = ROOMS.flatMap(({ id }) => row(`light:${id}`, named(id), [
     { entity: config.rooms?.[id]?.light }, ...lamps.filter(([l]) => LAMP_ROOM[l] === id).map(([, l]) => l),
     ...(config.menu?.rooms?.[id] || []).map(normalize).filter(i => i.entity.startsWith('light.')),
@@ -34,9 +33,18 @@ export function checklist(config, states, mode = {}) {
     return [{ key: `cover:${w.id}`, name: named(w.id), entities: [entity], checked: true, note: ajar ? 'okno otwarte' : openness(s) < 100 ? `${openness(s)}%` : undefined }];
   });
   const lock = config.alarms?.lock?.entity ?? config.alarms?.lock;
-  const open = openAlerts(config.menu?.alerts, states).map(a => ({ key: a.entity, name: a.name || a.entity, icon: a.icon, entity: a.entity }));
+  const alerts = (config.menu?.alerts || []).map(normalize), listed = new Set(alerts.map(a => a.entity));
+  // okna i drzwi wejściowe z planu pilnujemy też wtedy, gdy nie ma ich na liście menu
+  for (const [item, name] of [...WINDOWS.flatMap(w => w.sashes.map(id => [config.windows?.[id], `${named(w.id)}: okno`])), [config.doors?.wejsciowe, 'Drzwi wejściowe']]) if (item?.entity && !listed.has(item.entity)) { listed.add(item.entity); alerts.push({ entity: item.entity, name }); }
+  const open = openAlerts(alerts, states).map(a => ({ key: a.entity, name: a.name || a.entity, icon: a.icon, entity: a.entity }));
   if (states[lock]?.state === 'on') open.push({ key: lock, name: 'Zamek w drzwiach', icon: 'mdi:lock-open-variant', entity: lock });
-  return { lights, covers, open };
+  const mute = new Map(), ask = (entity, name) => { if (entity && isDead(states[entity]) && !mute.has(entity)) mute.set(entity, name || states[entity]?.attributes?.friendly_name || entity); };
+  for (const a of alerts) ask(a.entity, a.name);
+  ask(lock, 'Zamek w drzwiach');
+  for (const w of WINDOWS) ask(config.shutters?.[w.id]?.entity, `${named(w.id)}: roleta`);
+  for (const { id } of ROOMS) ask(config.rooms?.[id]?.light, `${named(id)}: światło`);
+  for (const [, l] of lamps) ask(l?.entity);
+  return { lights, covers, open, silent: [...mute].map(([entity, name]) => ({ key: entity, name, entity })) };
 }
 
 /** Odmiana: 1 roletę, 2 rolety, 5 rolet. */
@@ -63,9 +71,10 @@ export function createFarewell(host, config, { onCall, onMore }) {
       b.onclick = () => { chosen.set(r.key, !on(r)); draw(); };
     };
     section('Zamknij ręcznie', list.open, (r, g) => { const b = make('button', 'tile alert', g); b.type = 'button'; icon({ icon: r.icon || 'mdi:window-open-variant' }, b); make('span', 'name', b, r.name); b.onclick = () => onMore(r.entity); });
+    section('Bez odczytu, sprawdź sam', list.silent, (r, g) => { const b = make('button', 'tile', g); b.type = 'button'; icon({ icon: 'mdi:help-circle-outline' }, b); make('span', 'name', b, r.name); b.onclick = () => onMore(r.entity); });
     section('Świeci', list.lights, pick('light.x')); section('Rolety podniesione', list.covers, pick('cover.x'));
     const off = list.lights.filter(on), down = list.covers.filter(on), n = down.length;
-    if (!list.lights.length && !list.covers.length && !list.open.length) make('p', '', body, 'Wszystko zgaszone i zamknięte.');
+    if (!list.lights.length && !list.covers.length && !list.open.length) make('p', '', body, list.silent.length ? 'Reszta jest zgaszona i zamknięta.' : 'Wszystko zgaszone i zamknięte.');
     go.hidden = !off.length && !n;
     go.textContent = [off.length && 'Zgaś zaznaczone', n && `${off.length ? 'opuść' : 'Opuść'} ${n} ${plural(n, 'roletę', 'rolety', 'rolet')}`].filter(Boolean).join(' i ');
     go.onclick = () => {

@@ -1,6 +1,7 @@
 #!/bin/bash
 # Cały rysunek salonu od modelu do dist/ (ok. 1 min). Wymaga: pip install opencv-python-headless embreex pillow
 set -e
+unset FLOORPLAN_PICTURES FLOORPLAN_NAMES FLOORPLAN_ORIENTATION FLOORPLAN_PREVIEW      # wynik trafia do publicznego dist/
 cd "$(dirname "$0")/../.."; R=$PWD
 # kopia modelu bez prywatnych obrazów; szczeliny w szafce 1,5 cm
 rm -rf pub/model; mkdir -p pub/model/dist pub/model/pub pub/pokoj; cp -r src build.mjs package.json pub/model/; ln -s "$R/node_modules" pub/model/node_modules

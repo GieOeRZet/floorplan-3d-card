@@ -53,7 +53,7 @@ export function furnishBathroom({ root, mat: shared, wallHeight, ambient, floor 
 
   // --- wanna w obudowie z płytek, złota bateria ze słuchawką ---
   {
-    const { rect: [x0, y0, x1, y1], h } = R.bath, r = [x0, y0, x1, y1];
+    const { rect: [x0, y0, x1, y1], h } = R.bath, r = [x0, y0, x1, y1], from = group.children.length;
     tiled([x0, y1 - 3, X1 - 0.5, y1 - 0.8], 0.3, h - 3.6); tiled([x1, y0, X1 - 0.5, y1 - 3], 0.3, h - 2);
     // niecka cofnięta za płytki, nad nimi wystaje tylko rant
     tub([x0 + 3.2, y0 + 3.2, x1 - 3.2, y1 - 3.2], 6, h - 3.6, 17, 2.8, 7.7, ceramic); tub(r, h - 3.6, h, 0, 6, 9, ceramic);
@@ -65,6 +65,7 @@ export function furnishBathroom({ root, mat: shared, wallHeight, ambient, floor 
     box([s - 2, Y0 + 0.5, s + 2, Y0 + 5], z + 4, z + 9, gold); rod([s, z - 2, Y0 + 6], [s, z + 20, Y0 + 9], 1.1, gold); box([s - 3, Y0 + 7, s + 3, Y0 + 11], z + 18, z + 27, gold, 1);
     const hose = [[s, z - 2, Y0 + 6], [s - 3, z - 26, Y0 + 14], [s + 2, h - 34, Y0 + 26], [s + 15, h - 33, Y0 + 28], [x - 4, z - 28, Y0 + 13], [x - 3, z - 3, Y0 + 6]];
     add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(hose.map(p => new THREE.Vector3(...p))), 48, 0.7, 8), gold);
+    for (const m of group.children.slice(from)) m.userData.stands = -1;      // niska: nie blaknie, także obudowa przy szafce
   }
 
   // --- szafka wisząca: biały połysk, blat i boki jak beton, umywalka nablatowa ---
@@ -160,7 +161,7 @@ export function furnishBathroom({ root, mat: shared, wallHeight, ambient, floor 
     for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283, at = ([r, z]) => new THREE.Vector3(Math.cos(a) * r, z, Math.sin(a) * r); for (let k = 0; k < 2; k++) wires.push(new THREE.TubeGeometry(new THREE.LineCurve3(at(ring[k]), at(ring[k + 1])), 1, 0.35, 5)); }
     for (const [r, z] of [ring[0], ring[2]]) wires.push(new THREE.TorusGeometry(r, 0.45, 6, 32).rotateX(Math.PI / 2).translate(0, z, 0));
     const zt = 216, parts = [add(mergeGeometries(wires), gold, x, zt, y), cyl(3, 3, 9, gold, x, zt - 8, y), rod([x, zt, y], [x, wallHeight - 4, y], 0.5, black), cyl(6, 6, 3, black, x, wallHeight - 4.5, y), add(new THREE.SphereGeometry(4, 20, 16), glow, x, zt - 14, y)];
-    isLamp(...parts);
+    isLamp(...parts); for (const m of parts) m.userData.stands = -1;      // wisi pod sufitem, choć blisko kabiny
   }
   const L = R.lamp, bulb = createBulb(root, L.x, L.z, L.y);
   return {

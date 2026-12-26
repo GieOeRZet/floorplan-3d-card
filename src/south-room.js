@@ -80,7 +80,7 @@ export function furnishSouthRoom({ root, mat: shared, wallHeight, ambient, floor
 
   // --- biurko: monitor, laptop, klawiatura, podkładka, lampka na wysięgniku ---
   {
-    const { rect: [x0, y0, x1, y1], h } = R.desk;
+    const { rect: [x0, y0, x1, y1], h } = R.desk, from = group.children.length;
     box([x0, y0, x1, y1], h - 2.5, h, black, 1);
     for (const x of [x0 + 14, x1 - 14]) { box([x - 3.5, y0 + 2, x + 3.5, y1 - 2], 0.4, 3.5, black); box([x - 4, y0 + 22, x + 4, y0 + 30], 3, h - 2, black); }
     const mx = x0 + 76;
@@ -105,6 +105,7 @@ export function furnishSouthRoom({ root, mat: shared, wallHeight, ambient, floor
     add(new THREE.SphereGeometry(1, 16, 10).scale(3, 1.8, 5), dark, x1 - 14, h + 1.6, y0 + 41);
     const ax = x0 + 6, ay = y0 + 8;
     rod([ax, h, ay], [ax, h + 52, ay], 1, black); rod([ax, h + 52, ay], [ax + 6, h + 78, ay + 12], 1, black); rod([ax + 6, h + 78, ay + 12], [ax + 20, h + 74, ay + 34], 1.4, black);
+    for (const o of group.children.slice(from)) o.traverse(m => { m.userData.stands = -1; });      // niskie: nie blaknie razem z szafą obok
   }
   // --- fotel gamingowy: czarny z białą lamówką ---
   {

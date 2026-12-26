@@ -2,6 +2,7 @@
 import { ROOMS, LAMPS, OUTDOOR } from './plan.js';
 import { OPENINGS, SHUTTERS } from './states.js';
 import { PLOT_PARTS } from './plot-touch.js';
+import { isDead, normalize } from './popup.js';
 
 const openings = kind => OPENINGS.filter(o => o.kind === kind).map(o => o.id);
 const SECTIONS = {
@@ -48,21 +49,28 @@ export function usedEntities(config) {
 
 export const missingEntities = (used, states) => used.filter(({ entity }) => !states[entity]);
 
+/** Pilnowane rzeczy, które istnieją, ale teraz nie odpowiadają: okna, drzwi, rolety, bramy, zamek i czujniki alarmów. */
+export function silentEntities(config, states) {
+  const all = [...(config.menu?.alerts || []).map(normalize), ...['windows', 'doors', 'shutters', 'plot'].flatMap(k => Object.values(config[k] || {})), ...(config.alarms?.items || []), { entity: config.alarms?.lock?.entity ?? config.alarms?.lock, name: 'Zamek w drzwiach' }], found = new Map();
+  for (const { entity, name } of all) if (states[entity] && isDead(states[entity]) && !found.has(entity)) found.set(entity, name || states[entity].attributes?.friendly_name || entity);
+  return [...found].map(([entity, name]) => ({ entity, name }));
+}
+
 /** Panel z listą; korzysta ze stylu okienka akwarium. */
 export function createProblems(host, button) {
   const el = host.appendChild(document.createElement('div')); el.className = 'popup problems'; el.hidden = true;
   const make = (tag, className, parent, text = '') => parent.appendChild(Object.assign(document.createElement(tag), { className, textContent: text }));
   const box = make('div', 'sheet', el), head = make('header', '', box), body = make('div', '', box);
-  make('b', '', head, 'Nieznane encje');
+  make('b', '', head, 'Do sprawdzenia');
   const close = make('button', 'close', head, '✕'); close.type = 'button'; close.setAttribute('aria-label', 'Zamknij');
   const hide = () => { el.hidden = true; };
   close.onclick = hide; el.onclick = e => { if (e.target === el) hide(); };
   button.onclick = () => { el.hidden = false; };
   let shown;
-  return { hide, show(unknown, missing) {
-    const now = JSON.stringify([unknown, missing]), count = unknown.length + missing.length;
+  return { hide, show(unknown, missing, silent = []) {
+    const now = JSON.stringify([unknown, missing, silent]), odd = unknown.length + missing.length, count = odd + silent.length;
     if (now === shown) return;
-    shown = now; button.hidden = !count; button.textContent = `⚠ Nieznane: ${count}`;
+    shown = now; button.hidden = !count; button.textContent = `⚠ ${!silent.length ? 'Nieznane' : odd ? 'Do sprawdzenia' : 'Bez odczytu'}: ${count}`;
     if (!count) hide();
     const group = (title, hint, rows) => {
       if (!rows.length) return;
@@ -70,6 +78,7 @@ export function createProblems(host, button) {
       for (const [main, note] of rows) { const row = make('div', 'problem', body); make('b', '', row, main); make('small', '', row, note); }
     };
     body.replaceChildren();
+    group('Bez odczytu', 'Karta nie wie, czy są otwarte, czy zamknięte: urządzenie nie ma teraz łączności z Home Assistant. Na modelu wyglądają jak zamknięte.', silent.map(s => [s.name, s.entity]));
     group('Nie ma ich w Home Assistant', 'Encja została usunięta, ma inną nazwę albo jej integracja jeszcze się nie uruchomiła.', missing.map(m => [m.entity, m.where]));
     group('Tej wersji karty nieznane', 'Zwykle znaczy to, że aplikacja trzyma w pamięci starszą wersję karty: zamknij ją całkiem i otwórz ponownie. Inaczej sprawdź pisownię.', unknown.map(u => [`${u.kind}: ${u.id}`, u.entity || 'bez encji']));
   } };

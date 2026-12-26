@@ -48,7 +48,7 @@ Po aktualizacji zamknij aplikację całkiem i otwórz ją ponownie, żeby nie dz
 | `windows.<skrzydło>.tilt_angle` | stopnie | taki, by góra skrzydła odeszła o 9 cm | uchył; `open_angle` znaczy to samo i ma pierwszeństwo |
 | `shutters.<roleta>.entity` | `cover` | brak | `current_position` (100 = podniesiona), bez niej `closed` = opuszczona |
 
-- Bez encji: drzwi uchylone, okna zamknięte, rolety podniesione. Czujnik bez odczytu liczy się jako zamknięty.
+- Bez encji: drzwi uchylone, okna zamknięte, rolety podniesione. Czujnik bez odczytu jest rysowany jako zamknięty, ale karta o tym mówi: przycisk `⚠ Bez odczytu`, w menu `milczy: n`, a w „Dobranoc” osobna lista.
 - Okno bez własnej encji otwiera po dotknięciu okno swojej rolety.
 
 Identyfikatory:
@@ -234,6 +234,8 @@ Wszystkie pola są opcjonalne. Okienko otwiera się z menu (`popup: ventilation`
 Praca palnika pochodzi z `boiler.burner` i `boiler.power`. Okienko potrzebuje `total` ze statystykami albo `boiler.burner`; z samym `power` lub `fuel` pokazuje „Brak danych”.
 
 ### Dobranoc i Wychodzę (`goodnight`, `leaving`)
+
+Okna i drzwi wejściowe z `windows` i `doors` są sprawdzane także wtedy, gdy nie ma ich w `menu.alerts`. Lampy świąteczne (`choinka`, `domki`, `gwiazdy_kuchnia`) i `girlanda` pojawiają się na liście tylko w sezonie, bo poza nim do gniazda bywa podłączone co innego.
 
 Lista świecących świateł (także z `menu.rooms`), włączonego telewizora i podniesionych rolet z jednym przyciskiem, który gasi i opuszcza zaznaczone. Rzeczy z `menu.alerts` i zamek z `alarms.lock` są w części „Zamknij ręcznie”. Światła na zewnątrz są domyślnie niezaznaczone.
 
@@ -436,6 +438,7 @@ lamps: { jadalnia_1: { entity: light.przyklad_stol } }
 
 | Objaw | Co sprawdzić |
 |---|---|
+| `⚠ Bez odczytu: n` w rogu | okno, drzwi, roleta, brama, zamek albo czujnik alarmu istnieje, ale nie odpowiada (`unavailable`, `unknown`); karta nie wie, czy jest zamknięty |
 | `⚠ Nieznane: n` w rogu | dotknij: lista encji, których nie ma w Home Assistancie, i wpisów, które karta pominęła: nieznanych (literówka albo stara wersja w pamięci) i pustych. Pusty pokój w `rooms` jest pomijany bez komunikatu, a literówek w nazwach samych opcji karta nie wykrywa |
 | błąd karty o `view`, `style` lub `daylight.orientation` | niedozwolona wartość; `daylight` wymaga liczby w `orientation` |
 | „Nie udało się uruchomić widoku 3D” | przeglądarka nie udostępnia WebGL; menu działa dalej |

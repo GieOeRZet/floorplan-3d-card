@@ -29,7 +29,7 @@ Jedyne miejsce na wymiary i identyfikatory. Moduły pokoi czytają stąd stałe 
 | Stała | Zawartość |
 |---|---|
 | `SIZE` | obrys 1316 × 944 |
-| `PLINTH_Z`, `GROUND_Z` | spód cokołu −14, teren −28 |
+| `PLINTH_Z`, `GROUND_Z` | góra cokołu −14, teren −28 |
 | `DEFAULT_WALL_H`, `DOOR_H` | ściany 260, otwór drzwiowy 205 |
 | `WALLS` | prostokąty ścian; mogą na siebie zachodzić, bo `houseFaces` (`house.js`) i `buildMesh` (`walls.js`) robią z nich jedną szczelną siatkę |
 | `CHIMNEY` | trzon komina |
@@ -277,6 +277,8 @@ Nowa lampa z własnym identyfikatorem wymaga wpisu w `LAMPS` (`plan.js`), obsłu
 **Automatyczna ściana.** `survey` samo dopisuje `wall` bryle, która zaczyna się wyżej niż 20 cm i cała mieści się w pasie ok. 4 cm od lica. Podobnie traktuje rzecz we wnęce okna, której środek leży za licem, a do pokoju wystaje mniej niż 12 cm. Rzecz na parapecie postawiona przed skrzydłem ma środek przed licem, więc `wall` trzeba jej nadać samemu (`onWall`), jak doniczkom w `bathroom.js`.
 
 **Automatyczne blaknięcie.** `findBlockers` szuka mebli zasłaniających pokój od strony widza. Zaczyna od brył wyższych niż 90 cm, stojących przy podłodze lub dotykających ściany, sięgających od niej najwyżej 66 cm (`HUG`), a dotykających jej najwyżej 96 cm (`DEEP`). Potem dołącza to, co stoi na nich, w nich i przylega frontami. Bryła sięgająca od tej ściany dalej niż 96 cm od tej strony nie zblaknie.
+
+Bryły niższe niż 4 cm (dywany, spody) są pomijane, chyba że mają `stands`. Niski mebel obok wysokiego, lampa blisko ściany i skrzydło drzwi mają `stands = -1`. Pilnuje tego `test/model.test.js`.
 
 Stąd zasada: mebel w narożniku, dłuższy niż 96 cm wzdłuż jednej ze ścian, musi mieć `stands` na **wszystkich** bryłach. Inaczej od strony bocznej ściany zblakną same drzwi, a korpus zostanie.
 

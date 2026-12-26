@@ -82,8 +82,10 @@ Obie karty w `dist/` powstają przy każdym budowaniu, także z `FLOORPLAN_PREVI
 | `problems` | nieznane i puste wpisy są pomijane, alarm z literówką zostaje bez pokoju, brakujące encje wypisane raz |
 | `room-house` | opis gotowego rysunku domu w `dist/`: wszystkie pokoje i mapy światła w atlasie; odczyt starszego opisu jednego pokoju |
 | `room-lights` | kolory lamp i pasków na karcie rysunkowej, przejście dnia w noc |
+| `model` | cały model na atrapie karty graficznej (`atrapa.js`): składa się, meble bledną tylko od swojej ściany, zgaszone lampy nie liczą cieni, ostrość w ruchu, zamknięcie domu |
 | `rooms-bar` | kadr i obrys miniatury pomieszczenia |
 | `states` | domyślne uchylenia, sterowanie encją, rolety, przeszklenia drzwi, strefa dzienna, kolor lampy RGBIC, wyposażenie `wc`, osobne sterowanie drzwi i okna o tym samym id |
+| `tap` | co robi dotknięcie: przełączają się tylko światła, brama i roleta otwierają okienko, meble i podłoga nic |
 | `touch-bridge` | odtwarzanie `pointer*` z `touch*` bez dublowania; palce, których puszczenia nikt nie zgłosił |
 | `touch-watch` | które przeciągnięcie powinno było obrócić dom |
 | `touch` | co jest lampą, szukanie wokół palca, zegar, podwójne dotknięcie |

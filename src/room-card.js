@@ -40,7 +40,7 @@ class FloorplanRoomCard extends HTMLElement {
   _destroy() {
     cancelAnimationFrame(this._frame); this._frame = 0; clearInterval(this._clock); this._size?.disconnect();
     for (const f of Object.values(this._live || {})) f.end();
-    this._view?.dispose(); this._view = this._popup = this._data = this._season = null; this._live = {}; this._now = { shade: null, lights: {} }; this._screen = undefined; this._focus = null; this._place = null; this._mixed = this._shown = '';
+    this._view?.dispose(); this._view = this._popup = this._data = this._season = null; this._live = {}; this._now = { shade: null, lights: {} }; this._screen = undefined; this._focus = null; this._place = null; this._retry = 0; this._mixed = this._shown = '';
   }
 
   _build() {
@@ -72,7 +72,7 @@ class FloorplanRoomCard extends HTMLElement {
 
   // --- wczytywanie: zestaw świąteczny albo zwykły ---
   async _load(season) {
-    if (this._season === season) return;
+    if (this._season === season || Date.now() < this._retry) return;      // po błędzie próbujemy co pół minuty, a nie przy każdej zmianie w domu
     this._season = season;
     const name = `${this._config.assets || HERE}pokoj-${this._config.room}-${season ? 'swieta' : 'zwykly'}`, view = this._view;
     try {
@@ -82,7 +82,7 @@ class FloorplanRoomCard extends HTMLElement {
       g.drawImage(tap, 0, 0); this._taps = g.getImageData(0, 0, tap.width, tap.height);
       this._data = view.load(data, image, lights); this._house = !!data.rooms; this._mixed = this._shown = ''; if (this._house) { view.setRooms(this._taps); this._thumbs(); } image.close(); lights.close(); this._note.textContent = '';
       this._fit(); this._apply(); this._draw();
-    } catch (e) { this._note.textContent = `Nie wczytano pokoju: ${e.message}`; this._season = null; }
+    } catch (e) { if (this._view !== view) return; this._note.textContent = `Nie wczytano pokoju: ${e.message}`; this._season = null; this._retry = Date.now() + 30000; }
   }
 
   // --- stan encji ---
@@ -231,7 +231,8 @@ class FloorplanRoomCard extends HTMLElement {
     const middle = () => { const p = [...fingers.values()], n = p.length; return { x: p.reduce((s, q) => s + q[0], 0) / n, y: p.reduce((s, q) => s + q[1], 0) / n, d: n > 1 ? Math.hypot(p[0][0] - p[1][0], p[0][1] - p[1][1]) : 0 }; };
     const grab = () => { start = fingers.size ? { ...middle(), place: { ...this._place } } : null; };
     const zoom = (x, y, k, from) => { const base = from || this._place; this._move({ k: base.k * k, x: x - (x - base.x) * k, y: y - (y - base.y) * k }); };
-    node.addEventListener('pointerdown', e => { if (!this._data) return; node.setPointerCapture?.(e.pointerId); fingers.set(e.pointerId, at(e)); if (fingers.size === 1) { moved = held = false; const p = at(e); clearTimeout(timer); timer = setTimeout(() => { if (!moved) { held = true; this._hit(p, true); } }, HOLD); } else { moved = true; clearTimeout(timer); } grab(); });
+    node.addEventListener('pointerdown', e => { if (!this._data) return; if (e.isPrimary) fingers.clear();      // palec, którego puszczenia przeglądarka nie zgłosiła, udawałby drugi
+      node.setPointerCapture?.(e.pointerId); fingers.set(e.pointerId, at(e)); if (fingers.size === 1) { moved = held = false; const p = at(e); clearTimeout(timer); timer = setTimeout(() => { if (!moved) { held = true; this._hit(p, true); } }, HOLD); } else { moved = true; clearTimeout(timer); } grab(); });
     node.addEventListener('pointermove', e => {
       if (!fingers.has(e.pointerId) || !start) return;
       fingers.set(e.pointerId, at(e)); const m = middle();

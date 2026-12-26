@@ -57,17 +57,18 @@ export function menuCell(alerts, states) {
   return { label, icon, sub, tone: 'bad' };
 }
 
+const silent = (items, states) => items.filter(i => isDead(states[i.entity])).length;
 /** Podpis grupy: ile otwartych, ile świeci, jaka temperatura. */
 export function groupCell(group, states) {
   const items = (group.items || []).map(normalize), cell = { label: group.name, icon: group.icon, tone: '', sub: '' };
   if (group.popup) { const s = states[group.entity]; return { ...cell, sub: isDead(s) ? '' : s.state }; }
   const of = d => items.filter(i => domainOf(i) === d), covers = of('cover'), climate = of('climate'), lights = of('light');
   if (covers.length) {
-    const open = covers.filter(i => isOpen(states[i.entity])).length;
-    return { ...cell, sub: open ? `otwarte: ${open}` : 'zamknięte', tone: open ? (group.hold ? 'bad' : 'on') : '' };
+    const open = covers.filter(i => isOpen(states[i.entity])).length, mute = silent(covers, states);
+    return { ...cell, sub: open ? `otwarte: ${open}` : mute ? `milczy: ${mute}` : 'zamknięte', tone: open ? (group.hold ? 'bad' : 'on') : '' };
   }
   if (climate.length) return { ...cell, sub: degrees(states[climate[0].entity]?.attributes?.current_temperature), tone: climate.some(i => states[i.entity]?.attributes?.hvac_action === 'heating') ? 'heat' : '' };
-  if (lights.length) { const on = [...lights, ...of('switch')].filter(i => isOn(i, states)).length; return { ...cell, sub: on ? `świeci: ${on}` : 'zgaszone', tone: on ? 'on' : '' }; }
+  if (lights.length) { const all = [...lights, ...of('switch')], on = all.filter(i => isOn(i, states)).length, mute = silent(all, states); return { ...cell, sub: on ? `świeci: ${on}` : mute ? `milczy: ${mute}` : 'zgaszone', tone: on ? 'on' : '' }; }
   return cell;
 }
 
@@ -141,7 +142,7 @@ export function createHive(host, config, { onToggle, onOff, onMore, onPick, onUn
     show(id) { if (id === room) return; room = id; unpick(); if (level) level = 'home'; draw(!!level); },
     open(name) { const g = groups.find(x => x.name === name); if (g) { unpick(); level = g; draw(true); } },
     dock(height) { dockHeight = height; if (!height) picked = null; mark(); place(); },
-    close, dispose: () => observer.disconnect(),
+    close, place, dispose: () => observer.disconnect(),
   };
 }
 

@@ -50,7 +50,7 @@ export function furnishLivingRoom({ root, mat: shared, wallHeight, ambient, floo
     box([cx1 - 0.1, C.y0, cx1 + 0.3, C.y1], C.z0, C.h - 2.1, TOUCH, 0, g).castShadow = false;      // szczelina jest węższa niż palec: dotyk łapie cały front
     for (const x of [x0 + 4, cx1 - 6]) for (const y of [C.y0 + 5, (C.y0 + C.y1) / 2, C.y1 - 5]) box([x - 1.2, y - 1.2, x + 1.2, y + 1.2], 0.3, C.z0, chrome);
     box([x0 + 6, R.tv.y - 42, x0 + 15, R.tv.y + 42], C.h, C.h + 6, black, 1);
-    for (const rect of R.speakers) box(rect, 0.3, 41, black, 0.8).userData.hugs = true;      // w zbliżeniu blakną razem z szafką
+    for (const rect of R.speakers) Object.assign(box(rect, 0.3, 41, black, 0.8).userData, { hugs: true, stands: 0 });      // w zbliżeniu blakną razem z szafką, tylko od jej ściany
   }
 
   // --- telewizor na ścianie ---

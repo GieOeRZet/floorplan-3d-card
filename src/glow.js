@@ -26,6 +26,7 @@ export function createGlow(geo, fall, { from = 0, to = 1, spread = 0.09, tint = 
   for (const t of [map, alphaMap]) { t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; }
   const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map, alphaMap, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, forceSinglePass: true,
     color: new THREE.Color(tint).multiplyScalar(strength) }));
+  mesh.userData.solid = true;                    // światło, nie mebel: w zbliżeniu niczego przy sobie nie wygasza
   mesh.visible = false; mesh.raycast = () => {};
   return {
     mesh,

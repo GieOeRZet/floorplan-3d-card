@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { halved } from './room-kit.js';
+import { halved, TOUCH } from './room-kit.js';
 import { hardwareClip, createFloorMask, createBackdrop } from './gpu.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { furnishWc } from './wc.js';
@@ -174,8 +174,8 @@ export function createScene(container, opts) {
     const core = mesh(new THREE.BoxGeometry(x1 - x0 - 0.2, h, y1 - y0 - 0.2), mat(0x9a9691));      // rdzeń pod płytkami, nie w ich płaszczyźnie
     core.position.set((x0 + x1) / 2 + 0.1, h / 2, (y0 + y1) / 2 - 0.1);
     core.userData.tap = ['surface', room];
-    tiledFace({ room, n: 'w', at: x0, span: [y0, y1], joint: y1 - 75, z: [0, h], zJoint: h }, darkTiles);
-    tiledFace({ room, n: 's', at: y1, span: [x0, x1], joint: x0, z: [0, h], zJoint: h }, darkTiles);
+    const fronts = [tiledFace({ room, n: 'w', at: x0, span: [y0, y1], joint: y1 - 75, z: [0, h], zJoint: h }, darkTiles),
+      tiledFace({ room, n: 's', at: y1, span: [x0, x1], joint: x0, z: [0, h], zJoint: h }, darkTiles)];
     // wierzch: ta sama płytka co front; ściemniona, bo pozioma płaszczyzna łapie więcej światła
     const topMat = darkTiles.clone(); topMat.color.setScalar(0.8);
     const top = new THREE.PlaneGeometry(x1 - x0, y1 - y0).rotateX(-Math.PI / 2).translate((x0 + x1) / 2, h + 0.1, (y0 + y1) / 2);
@@ -187,6 +187,7 @@ export function createScene(container, opts) {
     shelf.userData.tap = ['surface', room];
     const trim = mesh(new THREE.BoxGeometry(1.2, 1.2, y1 - y0), new THREE.MeshStandardMaterial({ color: 0xd8d4cc, roughness: 0.35, metalness: 0.3 }));
     trim.position.set(x0, h, (y0 + y1) / 2);        // listwa narożna na krawędzi półki
+    for (const m of [core, ...fronts.map(f => f.m), shelf, trim]) m.userData.stands = 2;      // plecami do ściany wschodniej; bok przy ścianie północnej się nie liczy
   }
 
 
@@ -527,6 +528,7 @@ export function createScene(container, opts) {
       part(new THREE.BoxGeometry(1.6, 1.6, 4), steel, d.w - 6, 105, z + k * 2);
       part(new THREE.BoxGeometry(13, 1.6, 1.4), steel, d.w - 11.7, 105, z + k * 4);
     }
+    pivot.traverse(m => { m.userData.stands = -1; });      // skrzydło znika ze swoją ścianą, nie jest meblem przy sąsiedniej
     movers.set(d.id, deg => {
       const r = THREE.MathUtils.degToRad(deg);
       const x = d.closed[0] * Math.cos(r) + d.swing[0] * Math.sin(r);
@@ -862,7 +864,7 @@ export function createScene(container, opts) {
     if (blockers.has(key)) return blockers.get(key);
     const reach = p => side < 2 ? p.b[k] - rect[side] : rect[side] - p.a[k], gap = p => side < 2 ? p.a[k] - rect[side] : rect[side] - p.b[k];
     const mid = (p, i) => (p.a[i] + p.b[i]) / 2, shared = (p, q, i) => Math.min(p.b[i], q.b[i]) - Math.max(p.a[i], q.a[i]);
-    const row = walls[side] ? pieces.filter(p => (p.o.userData.stands ?? side) === side && (p.z[1] > 4 || p.b[0] - p.a[0] + p.b[1] - p.a[1] < 24) && p.z[0] < 240 && reach(p) > 0 && reach(p) <= DEEP && [0, 1].every(i => mid(p, i) > rect[i] && mid(p, i) < rect[i + 2])) : [];
+    const row = walls[side] ? pieces.filter(p => (p.o.userData.stands ?? side) === side && (p.o.userData.stands !== undefined || p.z[1] > 4 || p.b[0] - p.a[0] + p.b[1] - p.a[1] < 24) && p.z[0] < 240 && reach(p) > 0 && reach(p) <= DEEP && [0, 1].every(i => mid(p, i) > rect[i] && mid(p, i) < rect[i + 2])) : [];
     // wysokie bryły dotykające ściany, potem wszystko, co stoi w ich obrysie albo pod nimi
     const found = new Set(row.filter(p => p.o.userData.hugs || p.z[1] > 90 && p.z[0] < 150 && (p.z[0] < 30 || gap(p) < 4) && (reach(p) <= HUG || gap(p) < 8)));
     for (let grown = true; grown;) {
@@ -936,16 +938,17 @@ export function createScene(container, opts) {
   };
   // Mebel półprzejrzysty nie rzuca cienia: inaczej na podłodze zostają plamy i kreski światła po szafie, której prawie nie widać.
   let shaded = '', lent = null, owed = false;      // owed: słońce policzyło cień bez tych mebli
+  let still = false;                           // miniatura: jedna klatka całego domu ze światłem i cieniami bieżącego widoku
   const fitShades = () => {
     const kit = zoom && blend && !tween ? kits.get(zoom.id) : null, now = kit?.shades.parts.length ? zoom.id + zoom.near.map(Number).join('') : '';
-    if (now === shaded) { if (lent && sun.shadow.needsUpdate) owed = true; return; } shaded = now;
+    if (now === shaded || still) { if (lent && sun.shadow.needsUpdate) owed = true; return; } shaded = now;
     if (owed) { owed = false; sun.shadow.needsUpdate = true; }
     if (lent) { for (const m of lent.whole) m.visible = true; for (const m of lent.parts) m.visible = false; }
     const rect = (kit ?? lent).rect; lent = null;
     if (now) { lent = { ...kit.shades, rect: zoom.rect }; for (const m of lent.whole) m.visible = false; for (const m of lent.parts) m.visible = !m.userData.sides.some(i => zoom.near[i]); }
     if (lent && sun.shadow.needsUpdate) owed = true;
     const p = new THREE.Vector3(), [x0, y0, x1, y1] = lent?.rect ?? rect;
-    for (const l of casters) { root.worldToLocal(l.getWorldPosition(p)); if (p.x > x0 && p.x < x1 && p.z > y0 && p.z < y1 && p.y < wallHeight + 5) l.shadow.needsUpdate = true; }
+    for (const l of casters) { root.worldToLocal(l.getWorldPosition(p)); if (p.x > x0 && p.x < x1 && p.z > y0 && p.z < y1 && p.y < wallHeight + 5) { if (l.userData.recast) l.userData.recast(); else l.shadow.needsUpdate = true; } }
   };
   const pickNear = () => {
     if (nearRoom === zoom.id) return; nearRoom = zoom.id;
@@ -1024,15 +1027,15 @@ export function createScene(container, opts) {
 
   // Obraz w ruchu: gdy urządzenie nie nadąża, liczymy mniej pikseli, a po zatrzymaniu wracamy do pełnej ostrości
   const SHARP = renderer.getPixelRatio();
-  let grip = false, slow = 0, settle = 0;
+  let grip = false, slow = 0, late = 0, settle = 0, furnished = false, dead = false;
   const LIGHT = Math.max(0.75, SHARP * 0.55), LATE = 26;      // ostrość w ruchu i czas klatki (ms), od którego się włącza
-  const heavy = { house: false, room: false };      // widoki, w których to urządzenie już raz nie nadążyło: tam ruch zaczyna się od razu lżej
-  const sharpen = () => { settle = 0; if (grip || tween) return; slow = 0; if (renderer.getPixelRatio() !== SHARP || soft) { renderer.setPixelRatio(SHARP); draw(); } };
+  const heavy = { house: false, room: false, outside: false };      // widoki, w których to urządzenie już raz nie nadążyło: tam ruch zaczyna się od razu lżej; pojedyncze przycięcie i wczytywanie się nie liczą
+  const sharpen = () => { settle = 0; if (grip || tween) return; slow = late = 0; if (renderer.getPixelRatio() !== SHARP || soft) { renderer.setPixelRatio(SHARP); draw(); } };
   const draw = () => {
     const moving = grip || tween;
-    if (moving) { const t = performance.now(); requestAnimationFrame(() => { if (!grip && !tween) return; slow = slow * 0.6 + Math.min(200, performance.now() - t) * 0.4; }); clearTimeout(settle); settle = setTimeout(sharpen, 180); }
-    const view = zoom ? 'room' : 'house';
-    if (moving && (heavy[view] || slow > LATE) && renderer.getPixelRatio() === SHARP) { heavy[view] = true; slow = 0; renderer.setPixelRatio(LIGHT); }
+    if (moving) { const t = performance.now(); requestAnimationFrame(() => { if (!grip && !tween) return; const took = performance.now() - t; slow = slow * 0.6 + Math.min(200, took) * 0.4; late = took > LATE ? late + 1 : 0; }); clearTimeout(settle); settle = setTimeout(sharpen, 180); }
+    const view = outside ? 'outside' : zoom ? 'room' : 'house';
+    if (moving && (heavy[view] || (slow > LATE && late > 2)) && renderer.getPixelRatio() === SHARP) { heavy[view] = furnished; slow = late = 0; renderer.setPixelRatio(LIGHT); }
     paint(!!moving); hand.onDraw?.();
   };
 
@@ -1109,7 +1112,7 @@ export function createScene(container, opts) {
       place(mix(from.el, to.el, e), mix(from.az, to.az, e));
       if (k < 1) { controls.enabled = false; tween = requestAnimationFrame(step); draw(); return; }
       tween = 0;
-      if (!id) zoom = null;
+      if (!id) { zoom = null; setTimeout(warm, 1000); }
       controls.target.copy(target); limits();
       controls.enabled = interactive; controls.update(); render();
     };
@@ -1135,8 +1138,11 @@ export function createScene(container, opts) {
       renderer.shadowMap.autoUpdate = auto; renderer.clippingPlanes = []; clip(false); zoom = null;
     }
   };
-  const warm = async () => {
-    if (warmed || !await calm()) return;
+  // przerwane (zbliżeniem albo widokiem z zewnątrz) przygotowanie zaczyna się znowu po powrocie do domu
+  let warming = false;
+  const warm = async () => { if (warmed || warming || !furnished) return; warming = true; try { await prepare(); } finally { warming = false; } };
+  const prepare = async () => {
+    if (!await calm()) return;
     const start = performance.now();
     if (!clip.has) { renderer.clippingPlanes = cuts; if (drawing) renderer.setRenderTarget(drawing.target); const all = renderer.compileAsync(scene, camera); renderer.setRenderTarget(null); renderer.clippingPlanes = []; await all; }
     const kinds = new Map();
@@ -1180,7 +1186,7 @@ export function createScene(container, opts) {
   const relight = () => {
     const { azimuth: az, elevation: el, weather } = nature, sky0 = skyOf(el, weather), u = daymap.uniforms;
     sun.shadow.needsUpdate = true;
-    if (stale) { spread = spreadDaylight(shade, gaps); daymap.fill(spread); stale = false; }
+    if (!spread || (stale && sky0.day > 0)) { spread = spreadDaylight(shade, gaps); daymap.fill(spread); stale = false; }
     const tint = COLD.clone().lerp(GREY, weather.clouds);
     // noc: czytelny, chłodny półmrok; w dzień ten sam poziom ma pokój z opuszczoną roletą, tylko bez granatu
     u.uDark.value.copy(NIGHT).lerp(WHITE, sky0.dusk * 0.6).multiplyScalar(0.33);
@@ -1270,7 +1276,7 @@ export function createScene(container, opts) {
     probe++; outside = on;
     if (on) root.add(exterior.group); else root.remove(exterior.group);
     fenced = on && grounds && !whole; setYard(on && grounds); setPlot(on && whole);
-    sink(on); showLabels();
+    sink(on); showLabels(); if (!on) setTimeout(warm, 1000);
     wash.uniforms.uOutside.value = on ? 1 : 0;
     refreshShadows();
     daylight();
@@ -1356,7 +1362,6 @@ export function createScene(container, opts) {
 
   // --- ładowanie etapami: najpierw ściany, podłogi, drzwi i okna, potem wyposażenie ---
   // Meble powstają pokój po pokoju poza sceną i wchodzą do niej razem, gdy karta graficzna ma już gotowe programy i tekstury.
-  let furnished = false, dead = false;
   const waiting = new Map(), values = new Map(); let kinds = 0;
   // przed umeblowaniem pamiętamy tylko ostatnie polecenie każdego rodzaju (paski LED przysyłają ich kilkanaście na sekundę)
   const later = f => { const kind = kinds++; return (...a) => { if (furnished) { f(...a); return; } const key = kind + (typeof a[0] === 'string' ? a[0] : ''); waiting.delete(key); waiting.set(key, () => f(...a)); }; };
@@ -1454,6 +1459,8 @@ export function createScene(container, opts) {
     }),
     setPicture: later((id, texture) => { southRoom.setPicture(id, texture); render(); }),
     setOutside, control, revive,
+    /** Do testów: bryły pokoju, które bledną od strony ściany side (0 zachód, 1 północ, 2 wschód, 3 południe rzutu). */
+    blockers: findBlockers,
     /** Do testów: zbliżenie ze sklejonych pokoi albo z oryginałów. */
     kits(on) { for (const k of kits.values()) { k.all ??= k.taken; k.taken = on ? k.all : new Set(); for (const m of k.group.children) m.visible = on; } nearRoom = null; render(); return kits.has(zoom?.id); },
     /** Zbliżenie na pomieszczenie; null = powrót do całego domu. */
@@ -1461,11 +1468,11 @@ export function createScene(container, opts) {
     /** Miniatury: jedna klatka całego domu od razu zastąpiona zwykłą. take(płótno, rog) dostaje funkcję: pomieszczenie -> obrys w pikselach płótna. */
     snapshot(take) {
       if (!furnished || dead || tween || grip || outside) return false;
-      const eye = camera.position.clone(), spin = camera.quaternion.clone(), keep = [target.clone(), dist, zoom, blend]; zoom = null; blend = 0;
+      const eye = camera.position.clone(), spin = camera.quaternion.clone(), keep = [target.clone(), dist, zoom, blend]; zoom = null; blend = 0; still = true;
       fit(); camera.updateProjectionMatrix(); paint();
       const { width: w, height: h } = renderer.domElement, corner = (x, z, y) => { const p = root.localToWorld(new V(x, z, y)).project(camera); return [(p.x + 1) / 2 * w, (1 - p.y) / 2 * h]; };
       take(renderer.domElement, ([x0, y0, x1, y1]) => [0, wallHeight].flatMap(z => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map(([x, y]) => corner(x, z, y))));
-      target.copy(keep[0]); [, dist, zoom, blend] = keep; camera.position.copy(eye); camera.quaternion.copy(spin); camera.updateMatrixWorld(); lift(); paint();
+      target.copy(keep[0]); [, dist, zoom, blend] = keep; camera.position.copy(eye); camera.quaternion.copy(spin); camera.updateMatrixWorld(); lift(); paint(); still = false;
       return true;
     },
     /** Karta zniknęła z ekranu: dom czeka gotowy, bez rysowania i bez jej funkcji. */
@@ -1530,6 +1537,8 @@ export function createScene(container, opts) {
     /** Śnieg leżący na dachu i tarasie, 0..1. */
     setSnow(amount) { if (wash.uniforms.uSnow.value !== amount) { wash.uniforms.uSnow.value = amount; render(); } },
     setSeason: later(on => { exterior.setSeason(on); garland.setSeason(on); wc.setSeason(on); if (livingRoom.setSeason(on) !== false) sun.shadow.needsUpdate = true; render(); }),
-    dispose() { dead = true; clearTimeout(settle); observer.disconnect(); cancelAnimationFrame(pending); cancelAnimationFrame(pendingLight); cancelAnimationFrame(tween); controls.dispose(); drawing?.dispose(); renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove(); },
+    get gone() { return dead; },
+    dispose() { dead = true; TOUCH.dispose();        // wspólny materiał trzymałby ten dom w pamięci
+       clearTimeout(settle); observer.disconnect(); cancelAnimationFrame(pending); cancelAnimationFrame(pendingLight); cancelAnimationFrame(tween); controls.dispose(); drawing?.dispose(); renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove(); },
   };
 }
