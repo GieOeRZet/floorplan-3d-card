@@ -166,7 +166,7 @@ Skrypty Pythona wymagają `opencv-python-headless`, `embreex` i `pillow`. Zasady
 
 ## Wydawanie i instalacja
 
-Każda zmiana karty to numerowane wydanie (`v1.0.0`, `v1.1.0`…): numer podnosi się w `package.json`, `build.mjs` wpisuje go do karty (panel „To urządzenie”), a po wypchnięciu powstaje wydanie na GitHubie z tym samym numerem. HACS pokazuje i pobiera najnowsze wydanie, nie ostatni commit, więc bez wydania zmiana nie dotrze do domu.
+Numer wersji jest w `package.json`; `build.mjs` wpisuje go do karty (panel „To urządzenie”). Podnoś go przy każdej zmianie karty. Wydań na GitHubie nie ma, więc HACS pobiera ostatni commit z `main`. Uwaga: gdy powstanie choć jedno wydanie, HACS zacznie pobierać tylko wydania i każda następna zmiana będzie go potrzebować.
 
 1. `npm test`, potem `npm run build` bez zmiennych `FLOORPLAN_*`.
 2. Przejrzyj zmiany pod kątem prywatnych danych, także w `dist/`.

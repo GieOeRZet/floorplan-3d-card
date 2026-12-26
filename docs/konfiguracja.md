@@ -12,7 +12,7 @@ Spis: [instalacja](#instalacja) · [opcje ogólne](#opcje-ogólne) · [dom](#pom
 
 Najmniejsza konfiguracja to sam typ: `type: custom:floorplan-3d-card`. Karta domyślnie zajmuje całą szerokość widoku; edytora graficznego nie ma.
 
-Powrót do starszej wersji: w HACS otwórz kartę, wybierz *Pobierz ponownie* i wskaż wcześniejsze wydanie. Numer działającej wersji jest w panelu „To urządzenie”.
+Numer działającej wersji jest w panelu „To urządzenie” (przytrzymaj przycisk widoku w rogu).
 
 Po aktualizacji zamknij aplikację całkiem i otwórz ją ponownie, żeby nie działała ze starą wersją z pamięci. Pierwsze uruchomienie po aktualizacji bywa najwolniejsze.
 
