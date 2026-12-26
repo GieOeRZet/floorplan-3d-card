@@ -12,6 +12,7 @@ import { createPopup, tankSensor, POPUP_CSS } from './popup.js';
 import { createHive, HIVE_CSS } from './hive.js';
 import { createBadges, activeOf, BADGES_CSS } from './badges.js';
 import { activeAlarms, createAlarms, ALARMS_CSS } from './alarms.js';
+import { orderOf, stillWaiting, lateOf, lostOf } from './after.js';
 import { createFarewell, FAREWELL_CSS } from './farewell.js';
 import { heatOf } from './heat.js';
 import { fallOf, snowCover, weatherRows, createSky, WEATHER_CSS } from './weather.js';
@@ -58,7 +59,12 @@ class Floorplan3dCard extends HTMLElement {
   get _outside() { return this._view !== 'inside'; }
   set _outside(on) { this._view = on ? 'outside' : 'inside'; }
 
-  set hass(hass) { this._hass = hass; this._sync(); }
+  set hass(hass) {
+    // przy zerwanym połączeniu Home Assistant oddaje ostatnie znane stany z connected: false
+    const lost = hass?.connected === false, now = Date.now();
+    this._link = lost ? { seen: this._link?.seen, since: this._link?.since ?? now } : { seen: now };
+    this._hass = hass; this._sync();
+  }
 
   connectedCallback() { if (this._config && !this._scene) this._build(); }
   disconnectedCallback() { this._destroy(true); }
@@ -126,7 +132,7 @@ class Floorplan3dCard extends HTMLElement {
       load: async (from, to) => { const ids = timelineEntities(c), tracks = tracksOf(ids, await history(ids, from, to, { minimal_response: false, no_attributes: false, significant_changes_only: true })); this._tracks = tracks; return { tracks, states: this._hass.states }; },
       onTime: t => { this._past = { t, states: statesAt(this._hass.states, this._tracks, t) }; this._last = null; this._sync(); },
       onClose: () => { this._past = this._tracks = this._last = this._nature = null; box.classList.remove('past'); this._sync(); } });
-    if (c.goodnight || c.leaving) this._farewell = createFarewell(box, c, actions);
+    if (c.goodnight || c.leaving) this._farewell = createFarewell(box, c, { ...actions, onOrder: (lights, covers) => { this._order = orderOf(lights, covers, Date.now()); } });
     const button = (text, onclick) => bar.appendChild(Object.assign(document.createElement('button'), { type: 'button', textContent: text, onclick }));
     this._backButton = button('← Powrót', () => this._zoomTo(null));
     this._backButton.className = 'back';
@@ -345,7 +351,9 @@ class Floorplan3dCard extends HTMLElement {
 
   // zawsze z bieżących stanów, także przy otwartej osi dnia i bez widoku 3D
   _syncAlarms() {
-    const h = this._hass, alarms = h ? activeAlarms(this._config, h.states, Date.now(), houseTime(new Date(), h.config?.time_zone)[0]) : [], now = JSON.stringify(alarms);
+    const h = this._hass, at = Date.now(), zone = h?.config?.time_zone;
+    this._order = h && this._order?.length ? stillWaiting(this._order, h.states, at) : null;
+    const alarms = h ? [...lostOf(this._link || {}, at, zone), ...activeAlarms(this._config, h.states, at, houseTime(new Date(), zone)[0]), ...(this._order && !this._link?.since ? lateOf(this._order, h.states, at) : [])] : [], now = JSON.stringify(alarms);
     if (!this._alarms || this._shown.alarms === now) return;
     this._shown.alarms = now; this._alarms.update(alarms); this._hive?.place();
     if (this._scene) this._alarms.place(id => this._scene.outline(id));

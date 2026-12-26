@@ -19,7 +19,8 @@ const once = { name: 'raz-na-rysowanie', setup: b => b.onLoad({ filter: /three\.
   }
   return { contents, loader: 'js' };
 }) };
-await build({ plugins: [once], entryPoints: ['src/card.js'], bundle: true, minify: true, format: 'iife', charset: 'utf8', outfile: 'dist/floorplan-3d-card.js' });
+const { version } = JSON.parse(readFileSync('package.json', 'utf8'));
+await build({ plugins: [once], define: { CARD_VERSION: JSON.stringify(version) }, entryPoints: ['src/card.js'], bundle: true, minify: true, format: 'iife', charset: 'utf8', outfile: 'dist/floorplan-3d-card.js' });
 // osobna karta jednego pokoju z gotowego rysunku; jej obrazy (dist/pokoj-*) leżą obok
 await build({ entryPoints: ['src/room-card.js'], bundle: true, minify: true, format: 'esm', charset: 'utf8', outfile: 'dist/floorplan-room-card.js' });
 

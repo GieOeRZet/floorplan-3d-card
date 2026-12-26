@@ -82,6 +82,7 @@ Obie karty w `dist/` powstają przy każdym budowaniu, także z `FLOORPLAN_PREVI
 | `problems` | nieznane i puste wpisy są pomijane, alarm z literówką zostaje bez pokoju, brakujące encje wypisane raz |
 | `room-house` | opis gotowego rysunku domu w `dist/`: wszystkie pokoje i mapy światła w atlasie; odczyt starszego opisu jednego pokoju |
 | `room-lights` | kolory lamp i pasków na karcie rysunkowej, przejście dnia w noc |
+| `after` | co nie posłuchało po „Zgaś i opuść”; pasek o zerwanym połączeniu |
 | `model` | cały model na atrapie karty graficznej (`atrapa.js`): składa się, meble bledną tylko od swojej ściany, zgaszone lampy nie liczą cieni, ostrość w ruchu, zamknięcie domu |
 | `rooms-bar` | kadr i obrys miniatury pomieszczenia |
 | `states` | domyślne uchylenia, sterowanie encją, rolety, przeszklenia drzwi, strefa dzienna, kolor lampy RGBIC, wyposażenie `wc`, osobne sterowanie drzwi i okna o tym samym id |
@@ -165,7 +166,7 @@ Skrypty Pythona wymagają `opencv-python-headless`, `embreex` i `pillow`. Zasady
 
 ## Wydawanie i instalacja
 
-W repo nie ma numerowanych wydań: wersją jest commit na `main`.
+Każda zmiana karty to numerowane wydanie (`v1.0.0`, `v1.1.0`…): numer podnosi się w `package.json`, `build.mjs` wpisuje go do karty (panel „To urządzenie”), a po wypchnięciu powstaje wydanie na GitHubie z tym samym numerem. HACS pokazuje i pobiera najnowsze wydanie, nie ostatni commit, więc bez wydania zmiana nie dotrze do domu.
 
 1. `npm test`, potem `npm run build` bez zmiennych `FLOORPLAN_*`.
 2. Przejrzyj zmiany pod kątem prywatnych danych, także w `dist/`.

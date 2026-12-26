@@ -3,6 +3,7 @@ import { ROOMS } from './plan.js';
 import { icon } from './popup.js';
 import { createSheet, make } from './sheet.js';
 
+const VERSION = typeof CARD_VERSION === 'string' ? CARD_VERSION : 'robocza';      // wpisuje ją build.mjs z package.json
 const VIEWS = [null, 'outside', 'salon', 'jadalnia', 'kuchnia', 'sypialnia', 'pokoj_pn', 'pokoj_pd', 'lazienka', 'wc', 'wiatrolap', 'kotlownia'];
 /** Ocena klatek na sekundę: słowo obok liczby, żeby kolor nie był jedyną informacją. */
 export const verdict = fps => fps >= 45 ? ['good', 'płynnie'] : fps >= 25 ? ['fair', 'znośnie'] : ['poor', 'zacina się'];
@@ -27,6 +28,7 @@ export function createDevice(host, config, { scene, go, wall, loadTime, touches,
     make('small', '', make('span', 'name', b, 'Zmierz płynność'), 'Dom obróci się sam w każdym widoku, niecała minuta');
     b.onclick = measure;
     make('p', 'fine', body, touches());
+    make('p', 'fine', body, `Wersja karty ${VERSION}`);
   };
   const measure = async () => {
     const mine = run = Date.now();

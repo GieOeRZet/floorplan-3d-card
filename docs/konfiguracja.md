@@ -12,6 +12,8 @@ Spis: [instalacja](#instalacja) · [opcje ogólne](#opcje-ogólne) · [dom](#pom
 
 Najmniejsza konfiguracja to sam typ: `type: custom:floorplan-3d-card`. Karta domyślnie zajmuje całą szerokość widoku; edytora graficznego nie ma.
 
+Powrót do starszej wersji: w HACS otwórz kartę, wybierz *Pobierz ponownie* i wskaż wcześniejsze wydanie. Numer działającej wersji jest w panelu „To urządzenie”.
+
 Po aktualizacji zamknij aplikację całkiem i otwórz ją ponownie, żeby nie działała ze starą wersją z pamięci. Pierwsze uruchomienie po aktualizacji bywa najwolniejsze.
 
 ## Opcje ogólne
@@ -438,6 +440,8 @@ lamps: { jadalnia_1: { entity: light.przyklad_stol } }
 
 | Objaw | Co sprawdzić |
 |---|---|
+| `Brak połączenia, dane z 14:05` | karta straciła łączność z Home Assistantem; pokazuje ostatnie znane stany |
+| `Mimo polecenia świeci: …`, `Roleta nie zjechała: …` | coś z „Zgaś i opuść” nie posłuchało: światła po 15 s, rolety po półtorej minuty; znika samo po wykonaniu albo po 10 minutach |
 | `⚠ Bez odczytu: n` w rogu | okno, drzwi, roleta, brama, zamek albo czujnik alarmu istnieje, ale nie odpowiada (`unavailable`, `unknown`); karta nie wie, czy jest zamknięty |
 | `⚠ Nieznane: n` w rogu | dotknij: lista encji, których nie ma w Home Assistancie, i wpisów, które karta pominęła: nieznanych (literówka albo stara wersja w pamięci) i pustych. Pusty pokój w `rooms` jest pomijany bez komunikatu, a literówek w nazwach samych opcji karta nie wykrywa |
 | błąd karty o `view`, `style` lub `daylight.orientation` | niedozwolona wartość; `daylight` wymaga liczby w `orientation` |

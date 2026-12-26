@@ -50,7 +50,7 @@ export function checklist(config, states, mode = {}) {
 /** Odmiana: 1 roletę, 2 rolety, 5 rolet. */
 export const plural = (n, one, few, many) => n === 1 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? few : many;
 
-export function createFarewell(host, config, { onCall, onMore }) {
+export function createFarewell(host, config, { onCall, onMore, onOrder }) {
   const el = host.appendChild(Object.assign(document.createElement('div'), { className: 'popup farewell', hidden: true }));
   const make = (tag, className, parent, text = '') => parent.appendChild(Object.assign(document.createElement(tag), { className, textContent: text }));
   const box = make('div', 'sheet', el), head = make('header', '', box), title = make('b', '', head), body = make('div', '', box), go = make('button', 'go', box); go.type = 'button';
@@ -78,6 +78,7 @@ export function createFarewell(host, config, { onCall, onMore }) {
     go.hidden = !off.length && !n;
     go.textContent = [off.length && 'Zgaś zaznaczone', n && `${off.length ? 'opuść' : 'Opuść'} ${n} ${plural(n, 'roletę', 'rolety', 'rolet')}`].filter(Boolean).join(' i ');
     go.onclick = () => {
+      onOrder?.(off, down);
       if (off.length) onCall('homeassistant', 'turn_off', { entity_id: [...new Set(off.flatMap(r => r.entities))] });
       if (n) onCall('cover', 'close_cover', { entity_id: down.flatMap(r => r.entities) });
     };
