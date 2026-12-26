@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { build } from 'esbuild';
 import { loadScene, Node2D } from './atrapa.js';
-import { ROOMS, CISTERN, SOUTH_ROOM, VESTIBULE, DOORS } from '../src/plan.js';
+import { ROOMS, CISTERN, SOUTH_ROOM, VESTIBULE, DOORS, BOILER_ROOM } from '../src/plan.js';
 
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const createScene = await loadScene();
@@ -32,6 +32,12 @@ test('meble bledną w całości i tylko od ściany za plecami', () => {
   const low = s.blockers('wiatrolap', 0).filter(o => { o.geometry.computeBoundingBox(); return o.geometry.boundingBox.max.y + o.position.y < 4; });
   assert.ok(low.length >= 2, 'deski na podłodze zostają po szafie');
   assert.equal(VESTIBULE.cabinet.rect.length, 4);
+});
+
+test('kotłownia: bojler i naczynie bledną od tych ścian, od których gaśnie ich cień (sides w solids)', () => {
+  const { tank, blue } = BOILER_ROOM, has = (side, { x, y, r }) => faded('kotlownia', side).some(q => Math.abs((q[0] + q[2]) / 2 - x) < 1 && Math.abs((q[1] + q[3]) / 2 - y) < 1 && q[2] - q[0] > r * 1.9);
+  assert.deepEqual([0, 1, 2, 3].map(i => has(i, tank)), [true, false, false, false]);
+  assert.deepEqual([0, 1, 2, 3].map(i => has(i, blue)), [true, true, false, false]);
 });
 
 test('zgaszone lampy nie liczą cieni przy obracaniu pokoju, zapalona liczy', async () => {

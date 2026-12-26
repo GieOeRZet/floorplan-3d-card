@@ -7,8 +7,9 @@ import { canvas, createKit } from './room-kit.js';
 import { hangTools } from './tools.js';
 import { placeBagCart } from './bag-cart.js';
 import { createLocalLamp } from './local-lamp.js';
+import { createExposure } from './bulb.js';
 
-export function furnishBoilerRoom({ root, mat: shared, wallHeight, floor }) {
+export function furnishBoilerRoom({ root, mat: shared, wallHeight, ambient, floor }) {
   const { group, mat, textured, add, box, cyl, rod, onWall, paintWalls, materials, isLamp } = createKit({ root, mat: shared, wallHeight, room: 'kotlownia' });
   const red = mat(0xd31512, { roughness: 0.4 }), graphite = mat(0x3f444a, { roughness: 0.55 }), black = mat(0x17181a, { roughness: 0.6 });
   const steel = mat(0xb4b8bc, { roughness: 0.35, metalness: 0.4 }), brass = mat(0xb08a4a, { roughness: 0.35, metalness: 0.4 }), white = mat(0xeeebe4, { roughness: 0.5 });
@@ -207,7 +208,7 @@ export function furnishBoilerRoom({ root, mat: shared, wallHeight, floor }) {
       for (const z of [10, 50, 90, h]) {
         stands(box([x0, y0 + 0.3, x1, y1 - 0.3], z - 4.5, z, pvc, 0.8));
         const top = stands(add(new THREE.PlaneGeometry(y1 - y0 - 2, x1 - x0 - 2).rotateX(-Math.PI / 2).rotateY(Math.PI / 2), comb, (x0 + x1) / 2, z + 0.1, (y0 + y1) / 2)); top.castShadow = false;
-        levels.push([x0, y0, x1, y1, z]);
+        levels.push({ shelf: [x0, y0, x1, y1, z], sides: [0] });
       }
     }
   }
@@ -297,8 +298,22 @@ export function furnishBoilerRoom({ root, mat: shared, wallHeight, floor }) {
     });
   }
 
+  /** Kształty, które rzucają cień lampy: kocioł, bojler, naczynia, regalik i stojak na worki. */
+  const solids = () => {
+    const { boiler: b, tank, blue, grey, cart: { rect: c, h }, bins: { rect: s, z } } = R, c0 = b.x + b.w / 2, i = 2.5;
+    return [
+      { box: [b.x + i, b.back + i, b.x + b.w - i, b.back + b.top - i, b.split + 14, b.h - i] },
+      { box: [c0 - b.body / 2 + i, b.back + i, c0 + b.body / 2 - i, b.back + b.deep - i, 6, b.split + 14] },
+      { box: [c0 - 13, b.back + b.doors + i, c0 + 13, b.back + b.doors + b.burner - 5, 12, 24] },
+      { tube: [tank.x, tank.y, tank.r - i, 3, tank.h - i], sides: [0] }, { tube: [blue.x, blue.y, blue.r - i, blue.z[0] + i, blue.z[1] - i], sides: [0, 1] },
+      { tube: [grey.x, grey.y, grey.r - i, 9, grey.h - i] },
+      { box: [c[0] + i, c[1] + i, c[2] - i, c[3] - i, 7, h - 6] },
+      { box: [s[0] + 3, s[1] + 3, s[2] - 3, s[3] - 3, 4, z + 2] },
+    ];
+  };
+
   // --- lampa: stożek pod sufitem, przewód i mleczny dzwon ---
-  const { x, y, rim, power } = R.lamp, lamp = createLocalLamp(root, [x, y, rim + 6], levels);
+  const { x, y, rim, power } = R.lamp, lamp = createLocalLamp(root, [x, y, rim + 6], [...levels, ...solids()], { base: 0.1 }), expose = createExposure(() => [...materials(), floor]);
   for (const m of [...materials(), floor]) lamp.patch(m);
   const shade = new THREE.MeshStandardMaterial({ color: 0xf0ede6, roughness: 0.4, emissive: 0, side: THREE.DoubleSide });
   const bell = [[13.2, 0], [12.9, 5], [11.8, 11], [9.8, 17], [7, 22], [4.2, 25.5], [2, 27], [1.2, 33]];
@@ -307,8 +322,10 @@ export function furnishBoilerRoom({ root, mat: shared, wallHeight, floor }) {
   return {
     /** Kocioł: { flame: 0..1, temperature, water } w °C albo null, gdy brak odczytu. */
     setState({ flame = 0, temperature = null, water = null, fuel = null }) { burn(flame); drawScreen({ temperature, flame }); drawWater(water); drawFuel(fuel); },
+    from: lamp.from,
     setCeiling(on, rgb, brightness = 1) {
-      lamp.set(on, rgb, power * (0.3 + 0.7 * brightness));
+      const p = power * (0.3 + 0.7 * brightness);
+      lamp.set(on, rgb, p); expose(on ? ambient.eye('kotlownia', p * R.lamp.adapt) : 1);
       shade.emissive.setRGB(...rgb.map(v => v / 255), THREE.SRGBColorSpace); shade.emissiveIntensity = on ? 0.95 : 0;
     },
   };

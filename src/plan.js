@@ -303,7 +303,7 @@ export const BOILER_ROOM = {
   grille: { x: [558.5, 573.5], z: [221, 251] },
   water: { y: 851, copper: 61, white: 53, from: 513, split: 446, meter: 402, end: 371 },   // rury na ścianie okna: przyłącze, wodomierz, manometr
   bins: { rect: [569, 667, 604, 757], z: 80, colors: [0x2f8f55, 0x1a47b8, 0xf0c81e] },
-  lamp: { x: 484.5, y: 720.5, rim: 201, power: 1.1 },                     // jeden punkt na środku sufitu
+  lamp: { x: 484.5, y: 720.5, rim: 201, power: 2.3, adapt: 0.42 },                     // jeden punkt na środku sufitu
 };
 // Jasnoszara farba: ściana za sofą, jadalnia i kuchnia
 const LIGHT_GREY = 0xc6c3c1;

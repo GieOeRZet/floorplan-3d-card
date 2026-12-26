@@ -21,7 +21,7 @@ export function furnishPantry({ root, mat: shared, wallHeight, floor }) {
       for (const y of [y0 + 0.4, y1 - 1.2]) piece([x0 + 0.4, y, x1 - 0.4, y + 0.8], z - 4, z, zinc);
       for (const x of [x0 + 0.4, x1 - 1.2]) piece([x, y0 + 0.4, x + 0.8, y1 - 0.4], z - 4, z, zinc);
       piece([x0 + 1.3, y0 + 1.3, x1 - 1.3, y1 - 1.3], z - 1, z + 0.2, board);
-      levels.push([x0, y0, x1, y1, z]);
+      levels.push({ shelf: [x0, y0, x1, y1, z], sides: [side] });
     }
   }
   const { x, y, power } = R.lamp, lamp = createLocalLamp(root, [x, y, wallHeight - 6], levels);
@@ -29,6 +29,7 @@ export function furnishPantry({ root, mat: shared, wallHeight, floor }) {
   const spot = new THREE.MeshStandardMaterial({ color: 0xf4f2ee, roughness: 0.4, emissive: 0 });
   isLamp(cyl(5.5, 5.5, 1.6, spot, x, wallHeight - 2, y), cyl(4, 4, 0.6, spot, x, wallHeight - 2.5, y));
   return {
+    from: lamp.from,
     setCeiling(on, rgb, brightness = 1) {
       lamp.set(on, rgb, power * (0.3 + 0.7 * brightness));
       spot.emissive.setRGB(...rgb.map(v => v / 255), THREE.SRGBColorSpace); spot.emissiveIntensity = on ? 1 : 0;

@@ -1,28 +1,47 @@
 // Punktowa lampa jednego zamkniętego pokoju liczona wprost w jego materiałach: bez mapy cieni (ich limit jest już wykorzystany)
-// i bez przeświecania przez ściany. Cień rzucają poziome prostokąty (półki): blockers = [[x0, y0, x1, y1, z], ...] w cm rzutu.
+// i bez przeświecania przez ściany. Cień rzucają podane kształty (cm rzutu): { shelf: [x0, y0, x1, y1, z] }, { box: [x0, y0, x1, y1, z0, z1] },
+// { tube: [x, y, r, z0, z1] }. sides: ściany, od których ten mebel robi się w zbliżeniu półprzejrzysty; jego cień znika wtedy razem z nim.
+// Bryły podajemy o 2-3 cm mniejsze od mebla, żeby nie zacieniał sam siebie.
 // open: przestrzeń otwarta, światło odbite słabnie z odległością.
 import { createFeature, addFeature } from './hooks.js';
 import * as THREE from 'three';
 
 export function createLocalLamp(root, [x, y, z], blockers = [], { fade = 0.6, base = 0.16, open = false, near = 40 } = {}) {
-  const uniforms = { uLampAt: { value: new THREE.Vector3(x, z, y) }, uLampColor: { value: new THREE.Color(0, 0, 0) } };
+  const uniforms = { uLampAt: { value: new THREE.Vector3(x, z, y) }, uLampColor: { value: new THREE.Color(0, 0, 0) }, uLampNear: { value: new THREE.Vector4() } };
   const f = v => Number(v).toFixed(2);
-  const shade = blockers.map(([x0, y0, x1, y1, h]) => `shade *= lampGap(vLampP, vec4(${f(x0)}, ${f(y0)}, ${f(x1)}, ${f(y1)}), ${f(h)});`).join('\n');
   const u = `uLamp${Math.round(x)}`, gap = `lampGap${Math.round(x)}`;         // w jednym programie jest kilka takich lamp
-  const feature = createFeature({ rank: 2, root, key: 'lamp' + u + shade + fade + base + open + near, uniforms: { [u + 'At']: uniforms.uLampAt, [u + 'Color']: uniforms.uLampColor }, shader: (s, on) => {
+  const vec = (...v) => `vec${v.length}(${v.map(f).join(', ')})`;
+  const shade = blockers.map(({ shelf, box, tube, sides = [] }) => {
+    const pass = shelf ? `${gap}(vHome, ${vec(...shelf.slice(0, 4))}, ${f(shelf[4])})` : box ? `${gap}Box(vHome, ${vec(box[0], box[4], box[1])}, ${vec(box[2], box[5], box[3])})` : `${gap}Tube(vHome, ${vec(tube[0], tube[1])}, ${vec(...tube.slice(2))})`;
+    return `shade *= ${sides.length ? `max(${pass}, min(1.0, dot(${u}Near, ${vec(...[0, 1, 2, 3].map(i => +sides.includes(i)))})))` : pass};`;
+  }).join('\n');
+  const feature = createFeature({ rank: 2, root, key: 'lamp' + u + shade + fade + base + open + near, uniforms: { [u + 'At']: uniforms.uLampAt, [u + 'Color']: uniforms.uLampColor, [u + 'Near']: uniforms.uLampNear }, shader: (s, on) => {
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-        uniform vec3 ${u}At, ${u}Color;
+        uniform vec3 ${u}At, ${u}Color; uniform vec4 ${u}Near;
         float ${gap}(vec3 p, vec4 r, float h) {                 // 1 = promień mija półkę, 0 = półka go zasłania
           float t = (h - p.y) / (${u}At.y - p.y);
           if (h - p.y < 1.5 || t > 0.99) return 1.0;
           vec2 q = mix(p.xz, ${u}At.xz, t), soft = vec2(1.0 + 4.0 * t);
           vec2 a = smoothstep(r.xy - soft, r.xy + soft, q) * (1.0 - smoothstep(r.zw - soft, r.zw + soft, q));
           return 1.0 - a.x * a.y;
+        }
+        // droga promienia wewnątrz bryły: im dłuższa, tym ciemniej, więc brzeg cienia jest miękki; pierwsze centymetry się nie liczą
+        float ${gap}In(float from, float to, float far) { return 1.0 - smoothstep(0.0, 9.0, (min(to, 1.0) - max(from, 3.0 / far)) * far); }
+        float ${gap}Box(vec3 p, vec3 a, vec3 b) {
+          vec3 d = ${u}At - p; d += vec3(lessThan(abs(d), vec3(0.01))) * 0.02;
+          vec3 s = (a - p) / d, e = (b - p) / d, n = min(s, e), x = max(s, e);
+          return ${gap}In(max(n.x, max(n.y, n.z)), min(x.x, min(x.y, x.z)), length(d));
+        }
+        float ${gap}Tube(vec3 p, vec2 c, vec3 k) {
+          vec3 d = ${u}At - p; vec2 o = p.xz - c; float q = max(dot(d.xz, d.xz), 0.01), m = dot(o, d.xz), w = m * m - q * (dot(o, o) - k.x * k.x);
+          if (w <= 0.0) return 1.0;
+          w = sqrt(w); vec2 v = (k.yz - p.y) / (abs(d.y) < 0.01 ? 0.01 : d.y);
+          return ${gap}In(max((-m - w) / q, min(v.x, v.y)), min((-m + w) / q, max(v.x, v.y)), length(d));
         }`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         if (${on} && ${u}Color.r + ${u}Color.g + ${u}Color.b > 0.0) {
           vec3 toLamp = ${u}At - vHome; float far = length(toLamp), shade = 1.0;
-          ${shade.replaceAll('lampGap(vLampP', `${gap}(vHome`)}
+          ${shade}
           float fall = pow(130.0 / max(far, ${f(near)}), ${f(fade)}), facing = max(dot(mat3(uHomeInv) * inverseTransformDirection(normal, viewMatrix), toLamp / far), 0.0);
           totalEmissiveRadiance += diffuseColor.rgb * ${u}Color * (${f(base)}${open ? ' * fall' : ''} + shade * facing * fall);
         }`);
@@ -30,6 +49,8 @@ export function createLocalLamp(root, [x, y, z], blockers = [], { fade = 0.6, ba
   const patch = m => addFeature(m, feature);
   return {
     patch,
+    /** Od których stron patrzymy przez ścianę w zbliżeniu tego pokoju ([bool x 4]); null = nie ten pokój. */
+    from(near) { uniforms.uLampNear.value.set(...[0, 1, 2, 3].map(i => +!!near?.[i])); },
     set(on, rgb, power) { uniforms.uLampColor.value.setRGB(...rgb.map(v => v / 255), THREE.SRGBColorSpace).multiplyScalar(on ? power : 0); },
   };
 }

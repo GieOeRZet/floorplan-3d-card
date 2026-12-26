@@ -330,7 +330,7 @@ export function createScene(container, opts) {
     () => { bathroom = furnishBathroom({ root, mat, wallHeight, ambient, floor: floorOf('lazienka') }); },
     () => { wc = furnishWc({ root, mat, wallHeight, ambient, surfaces: wcSurfaces }); },
     () => { vestibule = furnishVestibule({ root, mat, wallHeight, ambient, floor: floorOf('wiatrolap') }); wardrobe = furnishWardrobe({ root, mat, wallHeight, ambient, floor: floorOf('garderoba') }); pantry = furnishPantry({ root, mat, wallHeight, floor: floorOf('spizarnia') }); },
-    () => { boilerRoom = furnishBoilerRoom({ root, mat, wallHeight, floor: floorOf('kotlownia') }); },
+    () => { boilerRoom = furnishBoilerRoom({ root, mat, wallHeight, ambient, floor: floorOf('kotlownia') }); },
   ];
   layPorch(mesh, wash);
   layDoormat(mesh, wash);
@@ -984,6 +984,7 @@ export function createScene(container, opts) {
     if (dirty) { dirty = false; scene.updateMatrixWorld(); tint(); }
     if (zoom && blend) aimCuts();
     fitShades(); castShadows();
+    if (furnished) for (const [id, room] of [['kotlownia', boilerRoom], ['spizarnia', pantry]]) room.from(zoom?.id === id && blend ? zoom.near : null);
     camera.layers.mask = WHOLE;
     if (!zoom || !blend) { drawing?.begin(1, tiny); renderer.clippingPlanes = plain; renderer.render(scene, camera); renderer.clippingPlanes = []; drawing?.flush(camera); return; }
     // tyle samo płaszczyzn co przy wycinaniu pokoju, tylko nic nie tną: inaczej three.js dobiera programy wszystkim materiałom dwa razy na klatkę

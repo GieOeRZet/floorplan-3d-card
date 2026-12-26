@@ -247,7 +247,7 @@ W repo mogą leżeć tylko obrazy zaszyfrowane (`tools/pack-pictures.mjs`), nigd
 | Rodzaj | Funkcja | Kiedy |
 |---|---|---|
 | Lampa z prawdziwymi cieniami | `createBulb` (`bulb.js`) | główne lampy pokoi; liczba map cieni na tabletach jest ograniczona |
-| Punkt bez mapy cieni | `createLocalLamp` (`local-lamp.js`) | spiżarnia, kotłownia i, jako strefa otwarta (`open: true`), jadalnia |
+| Punkt bez mapy cieni | `createLocalLamp` (`local-lamp.js`) | spiżarnia, kotłownia i, jako strefa otwarta (`open: true`), jadalnia; cień rzucają tylko podane kształty (`shelf`, `box`, `tube`), więc nowy duży mebel trzeba dopisać (w kotłowni `solids`). `sides` = od których ścian mebel blednie: jego cień znika razem z nim (`from`) |
 | Stożek w dół | `createDownLights` (`down-lights.js`) | kuchnia, przedpokój, akwarium |
 | Miękkie punkty | `createSoftLights` (`soft-lights.js`) | paski LED, lampki, choinka, domki, poświata sufitu w `pokoj_pn` |
 | Poświata na ścianie | `createGlow` (`glow.js`) | `pasek_salon`, `pasek_rtv`, `pasek_pd`; poświatę telewizora rysuje `living-room.js` |
