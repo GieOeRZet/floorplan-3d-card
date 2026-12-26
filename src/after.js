@@ -11,8 +11,12 @@ export const orderOf = (lights, covers, now) => [...lights.map(r => [r, 'light']
 /** Zostają tylko te, które jeszcze nie posłuchały: raz zgaszona lampa wypada z listy, więc zapalona później nie wywołuje ostrzeżenia. */
 export const stillWaiting = (order, states, now) => order.filter(({ entity, kind, at }) => {
   const s = states[entity]; if (now - at > FORGET_MS) return false;
-  return isDead(s) || !(kind === 'cover' ? openness(s) === 0 : ['off', 'standby'].includes(s.state));
+  if (kind === 'cover') return isDead(s) || openness(s) !== 0;
+  if (entity.startsWith('media_player.')) return ['on', 'playing', 'paused', 'buffering'].includes(s?.state);      // wyłączony telewizor znika z sieci albo zostaje w idle
+  return isDead(s) || (s.state !== 'off' && !(Date.parse(s.last_changed) > at + 3000));      // stan nowszy niż polecenie: ktoś zapalił ponownie, gdy karta była zamknięta
 });
+/** Drugie polecenie dokłada się do pierwszego; dla tej samej encji liczy się nowsze. */
+export const joinOrders = (old, fresh) => [...(old ?? []).filter(o => !fresh.some(n => n.entity === o.entity)), ...fresh];
 
 /** Spóźnieni jako paski { room, text }, po jednym na rodzaj kłopotu. */
 export function lateOf(waiting, states, now) {

@@ -12,7 +12,7 @@ import { createPopup, tankSensor, POPUP_CSS } from './popup.js';
 import { createHive, HIVE_CSS } from './hive.js';
 import { createBadges, activeOf, BADGES_CSS } from './badges.js';
 import { activeAlarms, createAlarms, ALARMS_CSS } from './alarms.js';
-import { orderOf, stillWaiting, lateOf, lostOf } from './after.js';
+import { orderOf, joinOrders, stillWaiting, lateOf, lostOf } from './after.js';
 import { createFarewell, FAREWELL_CSS } from './farewell.js';
 import { heatOf } from './heat.js';
 import { fallOf, snowCover, weatherRows, createSky, WEATHER_CSS } from './weather.js';
@@ -66,8 +66,13 @@ class Floorplan3dCard extends HTMLElement {
     this._hass = hass; this._sync();
   }
 
-  connectedCallback() { if (this._config && !this._scene) this._build(); }
-  disconnectedCallback() { this._destroy(true); }
+  connectedCallback() {
+    // telefon po obudzeniu dopiero łączy się na nowo: czas uśpienia nie jest zerwanym połączeniem
+    this._woken ??= () => { if (!document.hidden && this._link?.since) this._link.since = Date.now(); };
+    document.addEventListener('visibilitychange', this._woken);
+    if (this._config && !this._scene) this._build();
+  }
+  disconnectedCallback() { document.removeEventListener('visibilitychange', this._woken); this._destroy(true); }
   getCardSize() { return 8; }
   getGridOptions() { return { columns: 'full', rows: 8 }; }
   static getStubConfig() { return {}; }
@@ -132,7 +137,7 @@ class Floorplan3dCard extends HTMLElement {
       load: async (from, to) => { const ids = timelineEntities(c), tracks = tracksOf(ids, await history(ids, from, to, { minimal_response: false, no_attributes: false, significant_changes_only: true })); this._tracks = tracks; return { tracks, states: this._hass.states }; },
       onTime: t => { this._past = { t, states: statesAt(this._hass.states, this._tracks, t) }; this._last = null; this._sync(); },
       onClose: () => { this._past = this._tracks = this._last = this._nature = null; box.classList.remove('past'); this._sync(); } });
-    if (c.goodnight || c.leaving) this._farewell = createFarewell(box, c, { ...actions, onOrder: (lights, covers) => { this._order = orderOf(lights, covers, Date.now()); } });
+    if (c.goodnight || c.leaving) this._farewell = createFarewell(box, c, { ...actions, onOrder: (lights, covers) => { this._order = joinOrders(this._order, orderOf(lights, covers, Date.now())); } });
     const button = (text, onclick) => bar.appendChild(Object.assign(document.createElement('button'), { type: 'button', textContent: text, onclick }));
     this._backButton = button('← Powrót', () => this._zoomTo(null));
     this._backButton.className = 'back';

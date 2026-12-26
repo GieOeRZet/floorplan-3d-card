@@ -9,6 +9,9 @@ let next = 1;
 /** Dodatek: rank = kolejność składania, root = układ domu, key = odróżnia treść, uniforms = wspólne wartości,
  *  shader(s, on) dopisuje kod; on = warunek GLSL "ten materiał ma dodatek". Położenie w cm rzutu to vHome, macierz do układu domu: uHomeInv. */
 export const createFeature = f => ({ id: next++, uniforms: {}, ...f });
+/** Znacznik stolarki (skrzydła, ościeżnice, okna): jej materiały są wspólne dla domu, więc lampa pokoju świeci na nie tylko w podanym obszarze
+ *  i sama nakłada na nie przysłonę, którą materiały pokoju mają już w kolorze. W kodzie dodatków: #ifdef JOINERY. */
+export const joinery = createFeature({ rank: 0, key: 'joinery', shader: (s, on) => { s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n#define JOINERY ${on}`); } });
 export const featuresOf = m => features.get(m) || [];
 export const hooksOf = m => featuresOf(m).map(f => f.id).join('.');
 

@@ -4,8 +4,9 @@ import * as THREE from 'three';
 import { PANTRY as R } from './plan.js';
 import { createKit } from './room-kit.js';
 import { createLocalLamp } from './local-lamp.js';
+import { createExposure } from './bulb.js';
 
-export function furnishPantry({ root, mat: shared, wallHeight, floor }) {
+export function furnishPantry({ root, mat: shared, wallHeight, ambient, joints = [], floor }) {
   const { mat, box, cyl, paintWalls, materials, isLamp } = createKit({ root, mat: shared, wallHeight, room: 'spizarnia' });
   const zinc = mat(0x8f959b, { roughness: 0.45, metalness: 0.35 }), board = mat(0xc9ab7c, { roughness: 0.9 }), foot = mat(0x1d1e21);
   const levels = [];
@@ -24,14 +25,16 @@ export function furnishPantry({ root, mat: shared, wallHeight, floor }) {
       levels.push({ shelf: [x0, y0, x1, y1, z], sides: [side] });
     }
   }
-  const { x, y, power } = R.lamp, lamp = createLocalLamp(root, [x, y, wallHeight - 6], levels);
+  const { x, y, power } = R.lamp, lamp = createLocalLamp(root, [x, y, wallHeight - 6], levels, { within: [797, 725, 954.5, 862] }), expose = createExposure(() => [...materials(), floor]);
   for (const m of [...materials(), floor]) lamp.patch(m);
+  lamp.join(joints);
   const spot = new THREE.MeshStandardMaterial({ color: 0xf4f2ee, roughness: 0.4, emissive: 0 });
   isLamp(cyl(5.5, 5.5, 1.6, spot, x, wallHeight - 2, y), cyl(4, 4, 0.6, spot, x, wallHeight - 2.5, y));
   return {
     from: lamp.from,
     setCeiling(on, rgb, brightness = 1) {
-      lamp.set(on, rgb, power * (0.3 + 0.7 * brightness));
+      const p = power * (0.3 + 0.7 * brightness), eye = on ? Math.min(1, ambient.eye('spizarnia', p * R.lamp.adapt) * (1 + p * R.lamp.adapt)) : 1;      // nocą bez zmian, w dzień mniej
+      lamp.set(on, rgb, p); expose(eye); lamp.eye(eye);
       spot.emissive.setRGB(...rgb.map(v => v / 255), THREE.SRGBColorSpace); spot.emissiveIntensity = on ? 1 : 0;
     },
   };

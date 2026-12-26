@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { orderOf, stillWaiting, lateOf, lostOf } from '../src/after.js';
+import { orderOf, joinOrders, stillWaiting, lateOf, lostOf } from '../src/after.js';
 
 const on = { state: 'on', attributes: {} }, off = { state: 'off', attributes: {} }, dead = { state: 'unavailable', attributes: {} }, cover = (state, p) => ({ state, attributes: { current_position: p } });
 const order = orderOf([{ key: 'light:salon', name: 'Salon', entities: ['light.a', 'light.b'] }], [{ key: 'cover:kuchnia', name: 'Kuchnia', entities: ['cover.k'] }], 0);
@@ -19,6 +19,16 @@ test('po poleceniu: najpierw czas na wykonanie, potem nazwa tego, co nie posłuc
 test('raz zgaszone, a potem zapalone przez kogoś, nie ostrzega', () => {
   const left = stillWaiting(order, { 'light.a': off, 'light.b': off, 'cover.k': cover('closed', 0) }, 3000);
   assert.deepEqual(lateOf(stillWaiting(left, { 'light.a': on, 'light.b': on, 'cover.k': cover('open', 100) }, 60000), { 'light.a': on }, 60000), []);
+});
+test('telewizor: znika z sieci albo zostaje w idle i jest wyłączony, grający ostrzega', () => {
+  const tv = orderOf([{ key: 'light:salon', name: 'Telewizor', entities: ['media_player.tv'] }], [], 0), text = state => lateOf(stillWaiting(tv, { 'media_player.tv': { state, attributes: {} } }, 20000), { 'media_player.tv': { state } }, 20000).length;
+  assert.deepEqual(['off', 'standby', 'idle', 'unavailable', 'playing'].map(text), [0, 0, 0, 0, 1]);
+});
+test('lampa zapalona ponownie, gdy karta była zamknięta, nie ostrzega; drugie polecenie nie kasuje pierwszego', () => {
+  const lit = { ...on, last_changed: new Date(60000).toISOString() };
+  assert.deepEqual(stillWaiting(order, { 'light.a': lit, 'light.b': off, 'cover.k': cover('closed', 0) }, 90000), []);
+  const two = joinOrders(order, orderOf([{ key: 'light:wc', name: 'WC', entities: ['light.a', 'light.w'] }], [], 50));
+  assert.deepEqual(two.map(o => [o.entity, o.at]), [['light.b', 0], ['cover.k', 0], ['light.a', 50], ['light.w', 50]]);
 });
 test('zerwane połączenie: krótkie mrugnięcie bez paska, dłuższe z godziną ostatnich danych', () => {
   const seen = Date.parse('2026-01-10T13:05:00Z');

@@ -272,7 +272,7 @@ export const PANTRY = {
     { rect: [913, 726.5, 953, 816.5], h: 180, shelves: 5, side: 2 },      // side: ściana za plecami (0 zachód, 1 północ, 2 wschód, 3 południe rzutu)
     { rect: [863, 820.5, 953, 860.5], h: 180, shelves: 5, side: 3 },
   ],
-  lamp: { x: 884.25, y: 793.5, power: 1.05 },                             // jeden punkt na środku sufitu
+  lamp: { x: 884.25, y: 793.5, power: 1.05, adapt: 0.3 },                             // jeden punkt na środku sufitu
 };
 // Kotłownia: kocioł wg karty producenta, bojler 200 l (67 x 110), regały 60 x 30 x 130; położenie dopasowane do zdjęć (+/- 5 cm)
 const BOILER_GREY = 0xb2aeaa;
@@ -332,7 +332,7 @@ export const LIVING_ROOM = {
   plant: { x: 1010, y: 92, r: 42, h: 82, leaves: 34, blooms: 4 },   // duży kwiat w miejscu choinki, poza świętami
   moose: [[932, 61], [949, 73]],                        // dwa łosie na wysokich nogach, między szafką a choinką
   gift: { x: 938, y: 104, w: 21, h: 21 },
-  lamp: { x: 1080, y: 205, z: 230, power: 36, adapt: 0.008 },
+  lamp: { x: 1080, y: 205, z: 230, power: 36, adapt: 0.008, others: 0.3 },
 };
 // Jadalnia wg zdjęć: stół 80 x 160 krótszym bokiem do okna, na jego osi; po dwa krzesła na dłuższych bokach
 export const DINING_ROOM = {

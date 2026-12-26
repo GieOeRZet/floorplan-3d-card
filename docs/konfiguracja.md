@@ -442,6 +442,7 @@ lamps: { jadalnia_1: { entity: light.przyklad_stol } }
 |---|---|
 | `Brak połączenia, dane z 14:05` | karta straciła łączność z Home Assistantem; pokazuje ostatnie znane stany |
 | `Mimo polecenia świeci: …`, `Roleta nie zjechała: …` | coś z „Zgaś i opuść” nie posłuchało: światła po 15 s, rolety po półtorej minuty; znika samo po wykonaniu albo po 10 minutach |
+| `Nie odpowiada, sprawdź: …` | encja z „Zgaś i opuść” nie daje odczytu (`unavailable`), więc karta nie wie, czy posłuchała; wyłączony telewizor się nie liczy |
 | `⚠ Bez odczytu: n` w rogu | okno, drzwi, roleta, brama, zamek albo czujnik alarmu istnieje, ale nie odpowiada (`unavailable`, `unknown`); karta nie wie, czy jest zamknięty |
 | `⚠ Nieznane: n` w rogu | dotknij: lista encji, których nie ma w Home Assistancie, i wpisów, które karta pominęła: nieznanych (literówka albo stara wersja w pamięci) i pustych. Pusty pokój w `rooms` jest pomijany bez komunikatu, a literówek w nazwach samych opcji karta nie wykrywa |
 | błąd karty o `view`, `style` lub `daylight.orientation` | niedozwolona wartość; `daylight` wymaga liczby w `orientation` |

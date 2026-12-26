@@ -206,7 +206,9 @@ export function furnishKitchen({ root, kit, season, wallHeight }) {
   }
   const lights = createDownLights(root, [{ at: [P.x, P.y, P.z - 0.5], inner: 0.72, outer: 0.05 }, ...K.spots.xs.map(x => ({ at: [x, K.spots.y, wallHeight - 12], inner: 0.93, outer: 0.5 }))], [
     [X0, W.end, X0 + over, Y1, TOP - 0.5], [X1 - over, E.tower[1], X1, Y1, TOP - 0.5], [X0, Y1 - over, X1, Y1, TOP - 0.5],
-    [X0, W.end, X0 + U.depth, Y1, U.z0 + 0.5], [X1 - U.depth, E.tower[1], X1, Y1, U.z0 + 0.5],
+    [X0, W.end, X0 + U.depth, Y1, U.z0 + 0.5, [0]], [X1 - U.depth, E.tower[1], X1, Y1, U.z0 + 0.5, [2]],
+    { box: [K.fridge.at[0] + 3, K.fridge.at[1] + 3, K.fridge.at[0] + K.fridge.d - 6, K.fridge.at[2] - 3, 2, K.fridge.h - 3], sides: [0] },
+    { box: [X1 - K.depth + 3, E.tower[0] + 3, X1 - 3, E.tower[1] - 3, 2, K.towerH - 3], sides: [2] },
   ], `if (vHome.x < ${X0.toFixed(2)}) open = 1.0 - smoothstep(540.00, 552.00, mix(lamp.z, vHome.z, (${X0.toFixed(2)} - lamp.x) / (vHome.x - lamp.x)));`);
 
   // połysk lakieru: w pionowych frontach odbija się podłoga, jasny sufit, okno pod roletą i zapalone lampy
@@ -231,6 +233,7 @@ export function furnishKitchen({ root, kit, season, wallHeight }) {
   const lamps = { kuchnia_sufit: { power: P.power, first: 0, count: 1, on: false, rgb: [255, 255, 255], level: 0 }, kuchnia_blat: { power: K.spots.power, first: 1, count: 3, on: false, rgb: [255, 255, 255], level: 0 } };
   return {
     patch(m) { lights.patch(m); if (m === lacquer || m === piano) addFeature(m, polish); },
+    from: lights.from,
     lamps: Object.values(lamps),
     setLamp(id, on, rgb = [255, 255, 255], brightness = 1) {
       const k = on ? 0.3 + 0.7 * brightness : 0;

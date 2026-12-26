@@ -163,6 +163,7 @@ export function createScene(container, opts) {
       uv.setXY(i, (t - joint) / 150, (z - zJoint) / 250);
       if (alongX) { p.setXYZ(i, t, z, f); normal.setXYZ(i, 0, 0, dir); } else { p.setXYZ(i, f, z, t); normal.setXYZ(i, dir, 0, 0); }
     }
+    if (n === 'n' || n === 'e') geo.index.array.reverse();      // przodem do pokoju, jak w paintWalls: tył dostałby odwróconą normalną i lampa by go nie oświetlała
     const m = mesh(geo, material, false);
     m.receiveShadow = true;
     m.userData.tap = ['surface', room];
@@ -325,12 +326,12 @@ export function createScene(container, opts) {
   const stages = [
     () => { livingRoom = furnishLivingRoom({ root, mat, wallHeight, ambient, floors: ['salon', 'jadalnia', 'kuchnia', 'przedpokoj'].map(floorOf) }); },   // jedna podłoga: przysłona wspólna, bez widocznej granicy
     () => { bedroom = furnishBedroom({ root, mat, wallHeight, ambient, floor: floorOf('sypialnia') }); },
-    () => { northRoom = furnishNorthRoom({ root, mat, wallHeight, ambient, floor: floorOf('pokoj_pn') }); },
+    () => { northRoom = furnishNorthRoom({ joints: joints('pokoj_pn'), root, mat, wallHeight, ambient, floor: floorOf('pokoj_pn') }); },
     () => { southRoom = furnishSouthRoom({ root, mat, wallHeight, ambient, floor: floorOf('pokoj_pd') }); },
     () => { bathroom = furnishBathroom({ root, mat, wallHeight, ambient, floor: floorOf('lazienka') }); },
     () => { wc = furnishWc({ root, mat, wallHeight, ambient, surfaces: wcSurfaces }); },
-    () => { vestibule = furnishVestibule({ root, mat, wallHeight, ambient, floor: floorOf('wiatrolap') }); wardrobe = furnishWardrobe({ root, mat, wallHeight, ambient, floor: floorOf('garderoba') }); pantry = furnishPantry({ root, mat, wallHeight, floor: floorOf('spizarnia') }); },
-    () => { boilerRoom = furnishBoilerRoom({ root, mat, wallHeight, ambient, floor: floorOf('kotlownia') }); },
+    () => { vestibule = furnishVestibule({ root, mat, wallHeight, ambient, floor: floorOf('wiatrolap') }); wardrobe = furnishWardrobe({ root, mat, wallHeight, ambient, floor: floorOf('garderoba') }); pantry = furnishPantry({ joints: joints('spizarnia'), root, mat, wallHeight, ambient, floor: floorOf('spizarnia') }); },
+    () => { boilerRoom = furnishBoilerRoom({ joints: [...joints('kotlownia'), oakWin, oakWinBox], root, mat, wallHeight, ambient, floor: floorOf('kotlownia') }); },
   ];
   layPorch(mesh, wash);
   layDoormat(mesh, wash);
@@ -460,7 +461,8 @@ export function createScene(container, opts) {
   };
   const leafCanvases = new Map();
   /** x: 0 = zawias, w = strona klamki; grubość wyśrodkowana na z = 0 */
-  const interiorLeaf = (w, glassCount) => {
+  const leafMats = new Map(), joints = id => [frameMat, leafMats.get(id)];      // stolarka pokoju dla lamp liczonych w materiałach
+  const interiorLeaf = (w, glassCount, id) => {
     const g = new THREE.Group(), s = new THREE.Shape(), sx = STILE * w;
     s.moveTo(0, 0); s.lineTo(w, 0); s.lineTo(w, LEAF_H); s.lineTo(0, LEAF_H); s.closePath();
     for (const [a, b] of STRIPS.slice(0, glassCount)) {
@@ -474,7 +476,7 @@ export function createScene(container, opts) {
     if (!leafCanvases.has(glassCount)) leafCanvases.set(glassCount, halved(leafCanvas(glassCount)));
     const m = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: 4, bevelEnabled: false }).translate(0, 0, -2),
       decor(leafCanvases.get(glassCount), [1 / w, 1 / LEAF_H]));
-    m.material.map.anisotropy = 8;
+    m.material.map.anisotropy = 8; leafMats.set(id, m.material);
     m.castShadow = m.receiveShadow = true;
     g.add(m);
     return g;
@@ -483,7 +485,7 @@ export function createScene(container, opts) {
   const tappable = (obj, kind, id) => { obj.userData.tap = [kind, id]; return obj; };
 
   // --- skrzydła drzwi ---
-  const movers = new Map();                 // id -> (wartość) => void
+  const leaves = [], movers = new Map();                 // id -> (wartość) => void
   for (const d of DOORS) {
     const alongX = d.closed[0] !== 0;
     const [hx, hy] = d.hinge;
@@ -502,7 +504,7 @@ export function createScene(container, opts) {
     const pivot = tappable(live(new THREE.Group()), 'door', d.id);
     pivot.position.set(hx, 0, hy);
     pivot.userData.wall = [alongX ? 1 : 0, face];      // na której ścianie wisi (zob. zbliżenie)
-    root.add(pivot);
+    root.add(pivot); leaves.push(pivot);
     const closedRot = Math.atan2(-d.closed[1], d.closed[0]);
     // grubość skrzydła po stronie ościeża (przeciwnie do kierunku otwierania)
     const side = -Math.sign(Math.sin(closedRot) * d.swing[0] + Math.cos(closedRot) * d.swing[1]);
@@ -518,7 +520,7 @@ export function createScene(container, opts) {
       for (const [z0, z1] of [[30, 58], [63, 93], [99, 129], [136, 166]]) for (const [g, depth, m] of [[0, 4.8, mat(0xc4c2bd, { roughness: 0.4 })], [3.2, 5.2, mat(0xa9bcc6, { roughness: 0.12 })]])
         pane([[arc(z0) + g, z0 + g], [arc(z0) + wide - g, z0 + g], [arc(z1) + wide - g, z1 - g], [arc(z1) + g, z1 - g]], depth, m);
     } else {
-      const leaf = interiorLeaf(d.w, d.glass);
+      const leaf = interiorLeaf(d.w, d.glass, d.id);
       leaf.position.set(0, 0.8, side * 2);
       pivot.add(leaf);
     }
@@ -541,9 +543,9 @@ export function createScene(container, opts) {
   // drzwi przesuwne spiżarni
   {
     const p = SLIDING_PANTRY;
-    const panel = interiorLeaf(p.y1 - p.y0, p.glass), half = (p.y1 - p.y0) / 2;
+    const panel = interiorLeaf(p.y1 - p.y0, p.glass, p.id), half = (p.y1 - p.y0) / 2;
     panel.rotation.y = -Math.PI / 2;                   // lokalne x -> południe
-    root.add(live(panel));
+    root.add(live(panel)); leaves.push(panel);
     // okrągły uchwyt wpuszczany, z obu stron skrzydła
     const handle = live(new THREE.Group()); root.add(handle);
     const disc = (r, h, m) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 28).rotateZ(Math.PI / 2), m); handle.add(o); return o; };
@@ -939,16 +941,19 @@ export function createScene(container, opts) {
     kits.set(id, { rect, group, taken, shades: shadesOf(id, sidesOf), walls: group.children.filter(m => m.userData.wall), ghosts: group.children.filter(m => m.userData.sides) });
     nearRoom = null; render();                  // nowe barwy trafią do palety przed najbliższym rysowaniem
   };
+  // Tak samo skrzydło drzwi, które znika razem ze ścianą od strony widza.
   // Mebel półprzejrzysty nie rzuca cienia: inaczej na podłodze zostają plamy i kreski światła po szafie, której prawie nie widać.
   let shaded = '', lent = null, owed = false;      // owed: słońce policzyło cień bez tych mebli
   let still = false;                           // miniatura: jedna klatka całego domu ze światłem i cieniami bieżącego widoku
+  const shadeOf = (leaf, on) => leaf.traverse(m => { if (m.userData.shades ??= m.castShadow) m.castShadow = on; });
   const fitShades = () => {
-    const kit = zoom && blend && !tween ? kits.get(zoom.id) : null, now = kit?.shades.parts.length ? zoom.id + zoom.near.map(Number).join('') : '';
+    const close = zoom && blend && !tween, kit = close ? kits.get(zoom.id) : null, shades = kit?.shades.parts.length ? kit.shades : null, gone = close ? leaves.filter(nearWall) : [];
+    const now = shades || gone.length ? zoom.id + zoom.near.map(Number).join('') + (shades ? '+' : '') : '';
     if (now === shaded || still) { if (lent && sun.shadow.needsUpdate) owed = true; return; } shaded = now;
     if (owed) { owed = false; sun.shadow.needsUpdate = true; }
-    if (lent) { for (const m of lent.whole) m.visible = true; for (const m of lent.parts) m.visible = false; }
-    const rect = (kit ?? lent).rect; lent = null;
-    if (now) { lent = { ...kit.shades, rect: zoom.rect }; for (const m of lent.whole) m.visible = false; for (const m of lent.parts) m.visible = !m.userData.sides.some(i => zoom.near[i]); }
+    if (lent) { for (const m of lent.whole) m.visible = true; for (const m of lent.parts) m.visible = false; for (const o of lent.gone) shadeOf(o, true); }
+    const rect = lent?.rect; lent = null;
+    if (now) { lent = { whole: [], parts: [], ...shades, gone, rect: zoom.rect }; for (const o of gone) shadeOf(o, false); for (const m of lent.whole) m.visible = false; for (const m of lent.parts) m.visible = !m.userData.sides.some(i => zoom.near[i]); }
     if (lent && sun.shadow.needsUpdate) owed = true;
     const p = new THREE.Vector3(), [x0, y0, x1, y1] = lent?.rect ?? rect;
     for (const l of casters) { root.worldToLocal(l.getWorldPosition(p)); if (p.x > x0 && p.x < x1 && p.z > y0 && p.z < y1 && p.y < wallHeight + 5) { if (l.userData.recast) l.userData.recast(); else l.shadow.needsUpdate = true; } }
@@ -984,7 +989,7 @@ export function createScene(container, opts) {
     if (dirty) { dirty = false; scene.updateMatrixWorld(); tint(); }
     if (zoom && blend) aimCuts();
     fitShades(); castShadows();
-    if (furnished) for (const [id, room] of [['kotlownia', boilerRoom], ['spizarnia', pantry]]) room.from(zoom?.id === id && blend ? zoom.near : null);
+    if (furnished) for (const [id, room] of [['kotlownia', boilerRoom], ['spizarnia', pantry], ['kuchnia', livingRoom]]) room.from(zoom?.id === id && blend ? zoom.near : null);
     camera.layers.mask = WHOLE;
     if (!zoom || !blend) { drawing?.begin(1, tiny); renderer.clippingPlanes = plain; renderer.render(scene, camera); renderer.clippingPlanes = []; drawing?.flush(camera); return; }
     // tyle samo płaszczyzn co przy wycinaniu pokoju, tylko nic nie tną: inaczej three.js dobiera programy wszystkim materiałom dwa razy na klatkę
@@ -1123,6 +1128,7 @@ export function createScene(container, opts) {
       if (!id) { zoom = null; setTimeout(warm, 1000); }
       controls.target.copy(target); limits();
       controls.enabled = interactive; controls.update(); render();
+      if (renderer.getPixelRatio() !== SHARP || soft) { clearTimeout(settle); settle = setTimeout(sharpen, 180); }      // sharpen z czasu lotu nic nie zrobiło
     };
     step(start);
   };
@@ -1201,7 +1207,7 @@ export function createScene(container, opts) {
     u.uDayIn.value.copy(tint).multiplyScalar(sky0.day * 0.78);
     u.uDayOut.value.copy(NIGHT).multiplyScalar(0.263 * (1 - sky0.dusk)).add(tint.multiplyScalar(sky0.day));
     sky.intensity = 1.9; sky.color.set(0xffffff); fill.intensity = 0.75;
-    milk.emissiveIntensity = 0.32 * (0.35 + 0.65 * sky0.day);
+    milk.emissiveIntensity = 0.32 * (0.35 + 0.65 * sky0.day); exterior.setDay(sky0.day);
     if (el > -0.6) {
       const [x, z, y] = sunDirection(az, Math.max(el, 0.5), orientation);
       sun.position.set(mirror ? -x : x, z, y).multiplyScalar(1700);
@@ -1449,7 +1455,7 @@ export function createScene(container, opts) {
       m.emissiveMap = m.map;
       const power = on ? 0.25 + 0.55 * brightness : 0;
       // te pomieszczenia mają prawdziwe źródła światła; tu zostaje tylko lekkie odbicie od podłogi
-      m.emissiveIntensity = power * (LAMP_ROOMS.includes(id) ? 0.08 : 1);
+      m.emissiveIntensity = power * (['salon', 'jadalnia', 'kuchnia', 'przedpokoj'].includes(id) ? 0 : LAMP_ROOMS.includes(id) ? 0.08 : 1);      // wspólna podłoga: odbicie urywałoby się kreską na granicy pokoju
       const lamp = { przedpokoj: livingRoom.setHall, wc: wc.setPlafon, spizarnia: pantry.setCeiling, kotlownia: boilerRoom.setCeiling, lazienka: bathroom.setCeiling, wiatrolap: vestibule.setCeiling, garderoba: wardrobe.setCeiling, salon: livingRoom.setCeiling, pokoj_pd: southRoom.setCeiling, pokoj_pn: northRoom.setCeiling }[id];
       if (lamp) remember(id, 'sufit', () => lamp(on, rgb, brightness));
       doorLight.light(id, 'sufit', on && id !== 'sypialnia', rgb, 0.3 + 0.7 * brightness);      // w sypialni liczą się same żyrandole

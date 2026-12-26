@@ -270,6 +270,9 @@ W nawiasie commit, w którym jest rozwiązanie. Gdy nie wynika to z opisu commit
 | Doniczka wisi w powietrzu lub przebija okno | stała w miejscu uchylonego skrzydła, bez przypisanej ściany | przed skrzydłem, z `userData.wall` (`4bae609`, `5488434`) | dotyczy każdej rzeczy na parapecie |
 | Kropki w stylu „rysunek” | szpary za frontami mebli i pojedyncze piksele głębi | korpus dochodzi do frontu, drugi przebieg usuwa samotne plamki (`1ffbd72`) | sprawdzać przy gęstości 2,625 |
 | Plamy, kreski i kropki po półprzejrzystej szafie | mebel nadal rzucał cień, a styki ścianek malowały się podwójnie | bez cienia (`fitShades`), każdy punkt raz (szablon w `drawGhosts`) (`e4b5e98`) | porównywać pokój z każdej strony, nie tylko z domyślnej |
+| Dwie ściany bez światła lampy | trójkąty nawinięte tyłem do pokoju, a materiał dwustronny: three odwraca normalną | odwrócić indeksy dla `n` i `e` (`tiledFace`, `paintWalls`) | pilnuje tego test w `model.test.js` |
+| Paski światła na elewacji | granica strefy leżała równo w licu ściany | strefa kończy się 4 cm wcześniej (`ENTRY`) | żadnej granicy w shaderze nie kłaść w płaszczyźnie bryły |
+| Obraz nieostry po przelocie | `sharpen` wypadał w trakcie lotu i nikt go nie ponawiał | ponowienie na końcu `flyTo` | |
 | Blade paski LED w stylu „rysunek” | przezroczystości mieszane w innym kodowaniu barw | bufor trzyma barwy zakodowane jak płótno (`8ef787c`) | nie zmieniać typu bufora bez porównania stylów |
 
 ### Dane i decyzje

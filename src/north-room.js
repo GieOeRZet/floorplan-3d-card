@@ -6,7 +6,7 @@ import { bounceOf, canvas, createKit } from './room-kit.js';
 import { createBulb } from './bulb.js';
 import { createSoftLights } from './soft-lights.js';
 
-export function furnishNorthRoom({ root, mat: shared, wallHeight, ambient, floor }) {
+export function furnishNorthRoom({ joints = [],  root, mat: shared, wallHeight, ambient, floor }) {
   let seed = 41; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const { group, mat, textured, add, box, cyl, rod, cushion, picture, blind, starBase, paintWalls, materials, respond } = createKit({ root, mat: shared, wallHeight, room: 'pokoj_pn' });
   const [X0, Y0, X1, Y1] = R.room;
@@ -226,8 +226,9 @@ export function furnishNorthRoom({ root, mat: shared, wallHeight, ambient, floor
   add(new THREE.SphereGeometry(4.5, 20, 14), glow, lx, zb, ly, shade).castShadow = false;
 
   // abażur prawie nie przepuszcza światła, ale jest otwarty u góry: jasna plama na suficie rozświetla miękko cały pokój
-  const skyglow = createSoftLights(root, [{ at: [lx, ly, wallHeight - 4], reach: 340 }], R.room[0] - 1);
-  for (const m of new Set([...materials(), floor])) skyglow.patch(m);
+  const skyglow = createSoftLights(root, [{ at: [lx, ly, wallHeight - 4], reach: 340 }], R.room[0] - 1, { within: [R.room[0], R.room[1], R.room[2], 390] });
+  for (const m of new Set([...materials(), floor, tileMat])) skyglow.patch(m);
+  skyglow.join(joints);
   const ceiling = { bulb: createBulb(root, lx, zb, ly), on: false, rgb: [255, 255, 255], power: 0 };
   const panel = { bulb: createBulb(root, R.tiles.x + 28, R.tiles.z + 22, Y1 - 16), on: false, rgb: [255, 255, 255], power: 0 };
   const apply = (l, m, full, on, rgb, brightness) => {
@@ -235,7 +236,8 @@ export function furnishNorthRoom({ root, mat: shared, wallHeight, ambient, floor
     l.bulb.set(on, rgb, l.power);
     m.emissive.setRGB(...rgb.map(v => v / 255), THREE.SRGBColorSpace); m.emissiveIntensity = on ? 0.4 + 0.6 * brightness : 0;
     const lit = [ceiling, panel].reduce((s, q) => s + (q.on ? q.power : 0), 0);
-    respond(lit ? ambient.eye('pokoj_pn', lit * R.lamp.adapt) : 1, bounceOf([ceiling, panel], 0.006), [floor]);
+    const eye = lit ? ambient.eye('pokoj_pn', lit * R.lamp.adapt) : 1; skyglow.eye(eye);
+    respond(eye, bounceOf([ceiling, panel], 0.006), [floor]);
   };
   return {
     // ściana zwrócona na wschód: w prawo znaczy ujemny kąt

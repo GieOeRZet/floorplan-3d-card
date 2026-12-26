@@ -375,7 +375,9 @@ export function furnishLivingRoom({ root, mat: shared, wallHeight, ambient, floo
     choinka: [45, 90, 135].map(z => ({ at: [tree.x, tree.y, z], reach: 75 })),
     domki: [C.y1 - 36, C.y0 + 18].map(y => ({ at: [X0 + 38, y, C.h + 9], reach: 22 })),
   };
-  const soft = createSoftLights(root, Object.values(sources).flat(), X0 - 1);
+  // pasek leży pod szafką: jej wierzchu, ściany nad nią i telewizora nie widzi, na front trafia tylko odblask od podłogi
+  const rtv = sources.pasek_salon.length, soft = createSoftLights(root, Object.values(sources).flat(), X0 - 1, { veil:
+    `if (i >= ${rtv} && i < ${rtv + 4} && vHome.x < ${(cx1 + 1).toFixed(1)}) open = mix(1.0, vHome.y > ${(C.z0 + C.h - 1).toFixed(1)} ? 0.0 : 0.25 * smoothstep(${(cx1 - 4).toFixed(1)}, ${(cx1 - 1).toFixed(1)}, vHome.x), smoothstep(${(C.z0 + 1).toFixed(1)}, ${(C.z0 - 1).toFixed(1)}, vHome.y));` });
   const tank = createAquariumLight(root, R.aquarium);
   for (const m of new Set([...materials(), ...floors])) { soft.patch(m); tank.patch(m); dining.patch(m); kitchen.patch(m); hall.patch(m); }
   function shine(id, colors) {                         // kolory punktów danego źródła; false = zgaszone
@@ -386,7 +388,9 @@ export function furnishLivingRoom({ root, mat: shared, wallHeight, ambient, floo
   const tvLight = { on: false, rgb: [255, 255, 255], power: 0 };
   const expose = () => {
     const all = [ceiling, ...Object.values(strips), tvLight, ...[...dining.lamps, ...kitchen.lamps].map(d => ({ ...d, power: d.level * 8 }))];
-    respond(ceiling.on ? ambient.eye('salon', ceiling.power * L.adapt) : 1, bounceOf(all, 0.004), floors);
+    // przy lampie sufitowej dochodzi światło jadalni, kuchni i pasków: bez niego kilka lamp naraz wypalało białe meble
+    const more = [...dining.lamps, ...kitchen.lamps].reduce((s, d) => s + (d.on ? d.level : 0), 0) * L.others + [...Object.values(strips), tvLight].reduce((s, d) => s + (d.on ? d.power : 0), 0) * L.adapt;
+    respond(ceiling.on ? ambient.eye('salon', ceiling.power * L.adapt + more) : 1, bounceOf(all, 0.004), floors);
   };
   const lightStrip = (id, colors) => {                 // colors = kolory kolejnych diod; null = zgaszony
     if (id === 'pasek_rtv') colors &&= [...colors].reverse();      // poświata liczy od południa, a pierwsza dioda jest od strony okna
@@ -401,6 +405,7 @@ export function furnishLivingRoom({ root, mat: shared, wallHeight, ambient, floo
   let shown;                                           // ostatnio narysowany stan telewizora
   return {
     refreshShadows: ceiling.bulb.refresh,
+    from: kitchen.from,
     adapt: expose,
     setCeiling(on, rgb, brightness = 1) {
       Object.assign(ceiling, { on, rgb, power: L.power * (0.3 + 0.7 * brightness) });

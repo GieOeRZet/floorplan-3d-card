@@ -107,7 +107,7 @@ export function createKit({ root, mat: shared, wallHeight, room }) {
         const [f0, f1] = [at, at + dir * d].sort((u, v) => u - v);
         const s = box(alongX ? [t0, f0, t1, f1] : [f0, t0, f1, t1], z0, z1, m); s.castShadow = false; s.userData.wall = hung; s.userData.solid = true;
       };
-      strip(a, b, 2.5, wallHeight - 5, wallHeight - 0.3, mat(0xf1efec, { roughness: 0.45 }));
+      strip(a, b, 2.5, wallHeight - 5, wallHeight - 0.8, mat(0xf1efec, { roughness: 0.45 }));
       if (tile) continue;
       const gap = 8;                                   // opaska drzwi / ościeże
       for (const [t0, t1] of open && !sill ? [[a, open[0] - gap], [open[1] + gap, b]] : [[a, b]]) if (t1 > t0) strip(t0 + 0.1, t1 - 0.1, 1.4, 0.3, 6, skirting);      // o włos krótsza: koniec nie leży w płaszczyźnie opaski drzwi

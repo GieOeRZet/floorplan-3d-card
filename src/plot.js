@@ -51,13 +51,13 @@ function createYardLight(uniforms) {
         // śnieg na działce cieńszy niż na dachu: spod niego widać, gdzie jest podjazd, kora i trawa
         .replace('#include <color_fragment>', '#include <color_fragment>\nvec3 yardBare = diffuseColor.rgb;')
         .replace('#include <emissivemap_fragment>', `diffuseColor.rgb = mix(yardBare, diffuseColor.rgb, vHome.x < ${edge} && vHome.z > ${PLOT.curbs[0][1].toFixed(1)} && vHome.z < ${PLOT.base[3].toFixed(1)} ? 0.6 : 0.8);
-          if (vHome.y > ${(G + 12).toFixed(1)} && vHome.y < ${(G + 206).toFixed(1)} && vHome.x > ${(gx - 1).toFixed(1)} && vHome.x < ${(PLOT.garage.rect[2] + 1).toFixed(1)}) diffuseColor.rgb = yardBare;      // na przetłoczeniach ścian garażu śnieg nie leży
+          if (vHome.y > ${(G + 8.3).toFixed(1)} && vHome.y < ${(G + 206).toFixed(1)} && vHome.x > ${(gx - 1).toFixed(1)} && vHome.x < ${(PLOT.garage.rect[2] + 1).toFixed(1)}) diffuseColor.rgb = yardBare;      // na przetłoczeniach ścian garażu śnieg nie leży
           #include <emissivemap_fragment>
           vec3 yardN = normalize(vPlanN), yard = vec3(0.0);
           if (uYardColor.r > 0.0 && (vHome.x < ${edge} || vHome.z > ${PLOT.base[3].toFixed(1)})) for (int i = 0; i < ${N}; i++) {
             vec3 l = uYardAt[i] - vHome; float d = length(l) + 0.001; l /= d;
             float aside = sqrt(max(0.0, 1.0 - l.y * l.y));                    // świecą boki klosza, od góry zasłania daszek
-            yard += uYardColor * aside * (0.12 + 0.88 * max(dot(yardN, l), 0.0)) * exp(-d / 190.0) / (d + 22.0);
+            yard += uYardColor * aside * (0.12 + 0.88 * max(dot(yardN, l), 0.0)) * exp(-d / 190.0) / (d + 22.0) * (1.0 - smoothstep(${(PLOT.thujas.y - 15).toFixed(1)}, ${(PLOT.thujas.y + 20).toFixed(1)}, vHome.z));      // żywopłot zasłania pas za sobą
           }
           if (uGarageColor.r > 0.0 && vHome.x < ${(gx - 1).toFixed(1)} && vHome.y < ${(G + 60).toFixed(1)}) { float spill = 0.0; for (int i = 0; i < 2; i++) {
             float ahead = max(${gx.toFixed(1)} - vHome.x, 0.0), off = max(abs(vHome.z - uGarageAt[i].x) - uGarageAt[i].y, 0.0);

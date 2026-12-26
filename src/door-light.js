@@ -2,7 +2,7 @@
 // a za uchylone drzwi wychodzi miękka poświata, jednakowo liczona dla każdego pokoju: od szpary między skrzydłem a ościeżnicą, coraz słabsza.
 import { createFeature, addFeature } from './hooks.js';
 import * as THREE from 'three';
-import { DOORS, DOORWAYS, ROOMS, SIZE, SLIDING_PANTRY } from './plan.js';
+import { DOORS, DOORWAYS, RECESS, ROOMS, SIZE, SLIDING_PANTRY } from './plan.js';
 
 const DECAY = 0.45, OPEN = ['salon', 'jadalnia', 'kuchnia', 'przedpokoj'], g = v => Number(v).toFixed(1);
 /** Obszary lamp: pokój powiększony o grubość muru w otworach drzwiowych; strefa dzienna razem. */
@@ -15,6 +15,12 @@ export const LIT = ROOMS.map(({ id, rect: [x0, y0, x1, y1] }) => {
   }
   return [x0 - wall[0], y0 - wall[1], x1 + wall[2], y1 + wall[3]];      // bez zapasu: meble sąsiada stoją parę milimetrów od muru
 });
+/** Otwór drzwi z miejscem na uchylone skrzydło po tej stronie, na którą się otwiera: z zapasem po obu stronach lampa sypialni wypalała otwarte drzwi łazienki. */
+export const leafSpan = ([a, b, c, d]) => {
+  const door = DOORS.find(({ hinge: [x, y] }) => x >= a && x <= c && y >= b && y <= d), k = c - a < d - b ? 0 : 1;
+  const [low, high] = door ? [door.swing[k] < 0 ? 24 : 2, door.swing[k] > 0 ? 24 : 2] : [24, 24];
+  return k ? [a - 2, b - low, c + 2, d + high] : [a - low, b - 2, c + high, d + 2];
+};
 /** Zanik lampy niesie w części całkowitej numer pokoju (three nie pozwala dodać lampie własnej zmiennej). */
 export const decayOf = (x, y) => {
   const i = ROOMS.findIndex(({ rect: [a, b, c, d] }) => x >= a && x <= c && y >= b && y <= d);
@@ -24,7 +30,7 @@ export const decayOf = (x, y) => {
 {
   const patch = (name, a, b) => { if (!THREE.ShaderChunk[name].includes(a)) throw new Error(`Inna wersja three: ${name}`); THREE.ShaderChunk[name] = THREE.ShaderChunk[name].replace(a, b); };
   const [W, D] = [SIZE.w / 2, SIZE.d / 2];
-  patch('lights_pars_begin', 'struct PointLight {', `const vec4 LEAF[${DOORWAYS.length}] = vec4[${DOORWAYS.length}](${DOORWAYS.map(([a, b, c, d]) => { const x = c - a < d - b ? 24 : 2, y = 26 - x; return `vec4(${[a - x, b - y, c + x, d + y].map(g)})`; }).join(', ')});
+  patch('lights_pars_begin', 'struct PointLight {', `const vec4 LEAF[${DOORWAYS.length}] = vec4[${DOORWAYS.length}](${DOORWAYS.map(leafSpan).map(r => `vec4(${r.map(g)})`).join(', ')});
     const vec4 LIT_ROOM[${LIT.length}] = vec4[${LIT.length}](${LIT.map(r => `vec4(${r.map(g)})`).join(', ')});
     // 1 = punkt w pokoju lampy, na jej skrzydle drzwi albo na dworze (za oknem); 0 = za ścianą lub progiem
     float litRoom( const in float code, const in vec3 view, const in vec3 normal, const in vec3 lamp ) {
@@ -37,7 +43,7 @@ export const decayOf = (x, y) => {
         vec2 through = abs( mix( from.xz, at.xz, from.y / ( from.y - at.y ) ) );
         if ( through.x < middle.x && through.y < middle.y ) return 0.0;
       }
-      if ( p.x < 2.0 || p.y < 2.0 || p.x > ${g(SIZE.w - 2)} || p.y > 893.0 ) return int( code ) == ${1 + ROOMS.findIndex(r => r.id === 'pokoj_pn')} ? 0.0 : 1.0;      // wąski stożek spod abażuru dawał na parapecie i trawie same smugi
+      if ( p.x < 2.0 || p.y < 2.0 || p.x > ${g(SIZE.w - 2)} || p.y > 893.0 ) return int( code ) == ${1 + ROOMS.findIndex(r => r.id === 'pokoj_pn')} ? 0.0 : int( code ) == ${1 + ROOMS.findIndex(r => r.id === 'wiatrolap')} && ( p.x < ${g(RECESS.x0 + 2)} || p.x > ${g(RECESS.x1 - 2)} ) ? 0.0 : 1.0;      // wiatrołap świeci tylko na ganek: reszta szła przez uchylone drzwi kotłowni i jej okno na podjazd; spod abażuru dawał na parapecie i trawie same smugi
       vec2 off = max( max( r.xy - p, p - r.zw ), 0.0 ), n = abs( ( normal * mat3( viewMatrix ) ).xz );
       if ( off.x + off.y <= 0.0 ) return 1.0;
       if ( off.x + off.y > 24.0 || max( n.x, n.y ) < 0.8 ) return 0.0;
@@ -51,7 +57,7 @@ export const decayOf = (x, y) => {
 		if ( pointLight.decay >= 1.0 ) directLight.color *= litRoom( pointLight.decay, geometryPosition, geometryNormal, pointLight.position );`);
 }
 
-const HALL = [218, 365.5, 1000, 578], ENTRY = [608.5, 551, 805, 894];
+const HALL = [218, 365.5, 1000, 578], ENTRY = [608.5, 551, 805, 890];      // przed licem elewacji (894): równo w licu o każdym punkcie decydowało zaokrąglenie
 /** Szpara drzwi: środek, szerokość i kierunek, w którym wychodzi światło; value = kąt skrzydła (drzwi przesuwne: 0..1). */
 export function gapOf(id, value) {
   if (id === SLIDING_PANTRY.id) { const p = SLIDING_PANTRY, w = Math.max(0, value) * p.travel; return { at: [p.x - 3, p.y1 - w / 2], width: w, out: [-1, 0] }; }
@@ -78,7 +84,8 @@ export function createDoorLight(root) {
       const { at, width, out } = gapOf(id, state[id]), sum = [0, 0, 0];
       for (const c of room.get(id)?.values() ?? []) c.forEach((v, k) => { sum[k] += v; });
       const most = Math.max(1, ...sum), k = 1.5 * Math.min(1, width / 40) / most;
-      uniforms.uGapAt.value[i].set(...at, ...out); uniforms.uGapColor.value[i].set(...sum.map(v => v * k));
+      uniforms.uGapAt.value[i].set(...at, ...out.map(v => v * (1 + width / 2)));      // długość wektora = 1 + pół szpary
+      uniforms.uGapColor.value[i].set(...sum.map(v => v * k));
     });
     uniforms.uGapOn.value = uniforms.uGapColor.value.some(c => c.lengthSq() > 0);
   };
@@ -91,13 +98,14 @@ export function createDoorLight(root) {
             for (int i = 0; i < ${N}; i++) {
               vec4 z = uGapZone[i];
               if (uGapColor[i].r + uGapColor[i].g + uGapColor[i].b <= 0.0 || vHome.x < z.x || vHome.z < z.y || vHome.x > z.z || vHome.z > z.w) continue;
-              vec2 d = vHome.xz - uGapAt[i].xy; float far = length(d);
-              float ahead = smoothstep(-0.35, 1.0, dot(d, uGapAt[i].zw) / max(far, 1.0));            // miękki wachlarz zamiast ostrego klina
+              vec2 d = vHome.xz - uGapAt[i].xy; float half_ = length(uGapAt[i].zw) - 1.0; vec2 way = uGapAt[i].zw / (half_ + 1.0), along = vec2(-way.y, way.x);
+              d -= along * clamp(dot(d, along), -half_, half_); float far = length(d);            // od całej szpary, nie od jej środka
+              float ahead = smoothstep(-0.35, 1.0, dot(d, way) / (far + 15.0));            // miękki wachlarz zamiast ostrego klina, bez skoku na samej szparze
               vec3 from = vec3(-d.x, max(80.0 - vHome.y, 0.0) * 0.6 + 12.0, -d.y);
               float facing = 0.3 + 0.7 * max(dot(gapN, normalize(from)), 0.0);
-              gap += uGapColor[i] * mix(0.25, 1.0, ahead) * facing * exp(-far / 95.0) / (1.0 + far / 70.0);
+              gap += uGapColor[i] * mix(mix(0.25, 0.9, min(half_ / 40.0, 1.0)), 1.0, ahead) * facing * exp(-far / 95.0) / (1.0 + far / 70.0);
             }
-            totalEmissiveRadiance += diffuseColor.rgb * gap;
+            totalEmissiveRadiance += diffuseColor.rgb * gap * (1.0 - smoothstep(165.0, 212.0, vHome.y));      // nad drzwiami jest mur
           }`);
   } });
   const patch = m => { if (m.isMeshStandardMaterial) addFeature(m, feature); };

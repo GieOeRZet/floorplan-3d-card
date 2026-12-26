@@ -50,6 +50,26 @@ test('zgaszone lampy nie liczą cieni przy obracaniu pokoju, zapalona liczy', as
   for (const id of ['sypialnia_1', 'sypialnia_2']) s.setLamp(id, false, [255, 255, 255], 1); s.zoomTo(null); await wait(1100);
 });
 
+test('skrzydło, które znika ze ścianą od strony widza, nie zostawia cienia, a po wyjściu z pokoju znów go rzuca', async () => {
+  const leaf = id => { const l = []; s.three.root.traverse(o => { if (o.userData.tap?.[0] === 'door' && o.userData.tap[1] === id && o.userData.live) o.traverse(m => { if (m.isMesh && m.castShadow) l.push(m); }); }); return l.length; };
+  const before = leaf('pokoj_pn'); assert.ok(before > 0);
+  s.zoomTo('pokoj_pn'); await wait(1100); const seen = new Set();
+  for (let i = 0; i < 12; i++) { controls._rotateLeft(Math.PI / 6); controls.update(); await wait(40); seen.add(leaf('pokoj_pn')); }
+  assert.deepEqual([...seen].sort((a, b) => a - b), [0, before]);
+  s.zoomTo(null); await wait(1100); assert.equal(leaf('pokoj_pn'), before);
+});
+
+test('płytki i farba ścian są nawinięte przodem do pokoju: tył dostaje odwróconą normalną i lampa go nie oświetla', () => {
+  const a = [0, 1, 2].map(() => new camera.position.constructor()); let seen = 0;
+  s.three.root.traverse(o => {
+    const g = o.geometry; if (o.userData.batch || g?.type !== 'ShapeGeometry' || !g.index || !o.userData.wall) return;
+    const p = g.attributes.position, n = g.attributes.normal, i = g.index.array;
+    a.forEach((v, k) => v.fromBufferAttribute(p, i[k])); const c = a[1].clone().sub(a[0]).cross(a[2].clone().sub(a[0]));
+    seen++; assert.ok(c.x * n.getX(i[0]) + c.y * n.getY(i[0]) + c.z * n.getZ(i[0]) > 0, `ściana ${o.userData.wall}, pokój ${o.userData.tap}`);
+  });
+  assert.ok(seen > 20, `${seen} ścian`);
+});
+
 test('migający pasek w pokoju nie maluje od nowa tła, a każda inna zmiana maluje', async () => {
   s.zoomTo('pokoj_pd'); await wait(1100);
   const whole = async f => { const draw = renderer.render; let n = 0; renderer.render = function (sc, cam) { if (sc === scene && cam.layers.mask === 9) n++; return draw.apply(this, arguments); }; f(); await wait(60); renderer.render = draw; return n; };      // 9 = MAIN + BATCH: przebieg całego domu

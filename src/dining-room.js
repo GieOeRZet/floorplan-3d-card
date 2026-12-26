@@ -140,7 +140,8 @@ export function furnishDiningRoom({ root, kit, season, everyday, plant: F, wallH
     lamps[id] = { opal, power, on: false, rgb: [255, 255, 255], level: 0 };
   }
   // jedno źródło w środku lampy: trzy kule są symetryczne, a limit map cieni jest wykorzystany; blat rzuca cień na podłogę
-  const lamp = createLocalLamp(root, [tx, ty, P.z], [{ shelf: [tx - l / 2, ty - w / 2, tx + l / 2, ty + w / 2, h - 1] }], { fade: 1.25, base: 0.1, open: true, near: 190 });
+  const lamp = createLocalLamp(root, [tx, ty, P.z], [{ shelf: [tx - l / 2, ty - w / 2, tx + l / 2, ty + w / 2, h - 1] },
+    ...D.chairs.flatMap(x => [-1, 1].map(k => ({ panel: [x - W / 2 + 1, x + W / 2 - 1, ty + k * (D.seat + 23), 44, 44 + BACK - 1, k * TILT] })))], { fade: 1.25, base: 0.1, open: true, near: 190 });
 
   // połysk blatu: odbija okno, kwiatek i zapalone kule, zależnie od miejsca, z którego się patrzy
   const shine = { value: [-P.step, 0, P.step].map(dx => new THREE.Vector4(tx + dx, P.z, ty, 0)) }, tint = { value: new THREE.Color() };

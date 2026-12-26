@@ -66,7 +66,11 @@ export function createWash(root) {
             }
           }
           // jednolita elewacja: bez ostrej krawędzi cienia okapu od słońca i księżyca (cienie we wnętrzu zostają)
+          #ifdef YARD
+          float evenWall = 0.0;                    // garaż i ogrodzenie dostają cień domu
+          #else
           float evenWall = uOutside > 0.5 && outer && abs(vPlanN.y) < 0.5 ? 1.0 : 0.0;
+          #endif
           #define getShadow(a, b, c, d, e, f) max(evenWall, getShadow(a, b, c, d, e, f))`);
   } });
   const apply = material => { addFeature(material, feature); return material; };
@@ -121,7 +125,7 @@ export function buildExterior({ wash, oak, wallHeight }) {
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     geo.computeVertexNormals();
-    add(geo, wash.apply(new THREE.MeshStandardMaterial({ map: tiles, roughness: 0.6, side: THREE.DoubleSide, shadowSide: THREE.DoubleSide })));
+    add(geo, wash.apply(new THREE.MeshStandardMaterial({ map: tiles, roughness: 0.85, side: THREE.DoubleSide, shadowSide: THREE.DoubleSide })));
     // gąsiory na kalenicy i narożach
     for (const [p, q] of [[R0, R1], [A, R0], [E, R0], [B, R1], [C, R1]]) {
       const a = new THREE.Vector3(...p), b = new THREE.Vector3(...q), len = a.distanceTo(b);
@@ -215,11 +219,12 @@ export function buildExterior({ wash, oak, wallHeight }) {
     group.add(season);
   }
 
+  const burning = LAMPS.map(() => false), off = OFF.clone(); glow.visible = false;
   const paint = (i, on, color, power) => {
-    discs.setColorAt(i, on ? color.clone().lerp(new THREE.Color(1, 1, 1), 0.55) : OFF);
+    discs.setColorAt(i, on ? color.clone().lerp(new THREE.Color(1, 1, 1), 0.55) : off);
     wash.uniforms.uLampCol.value[i].copy(color).multiplyScalar(on ? power : 0);
     const c = on ? color : new THREE.Color(0, 0, 0);
-    glow.geometry.attributes.color.setXYZ(i, c.r, c.g, c.b);
+    glow.geometry.attributes.color.setXYZ(i, c.r, c.g, c.b); burning[i] = !!on; glow.visible = burning.includes(true);      // czarne poświaty zgaszonych lamp zostawiały plamki na przezroczystym płótnie
   };
   const repaint = () => { discs.instanceColor.needsUpdate = true; glow.geometry.attributes.color.needsUpdate = true; };
   const state = { season: false, sople: false };
@@ -247,6 +252,11 @@ export function buildExterior({ wash, oak, wallHeight }) {
       repaint();
     },
     setSeason(on) { state.season = on; icicles(); },
+    /** Zgaszone oprawy ciemnieją z porą dnia (0 noc, 1 dzień): stały kolor wyglądał w nocy jak zapalony. */
+    setDay(day) {
+      const c = OFF.clone().multiplyScalar(0.12 + 0.88 * day); if (Math.abs(c.r - off.r) < 0.01) return;
+      off.copy(c); burning.forEach((on, i) => { if (!on) discs.setColorAt(i, off); }); discs.instanceColor.needsUpdate = true;
+    },
     /** Poświata punktów jest liczona dla kamery 24 stopnie; k wyrównuje ją przy innej. */
     scaleGlow(k) { group.traverse(o => { if (o.isPoints) { o.userData.size ??= o.material.size; o.material.size = o.userData.size * k; } }); },
   };

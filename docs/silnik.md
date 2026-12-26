@@ -30,6 +30,8 @@ Opis techniczny tego, jak powstaje i jak się rysuje dom. Wymiary domu: `src/pla
 | `batch.js` | scalanie nieruchomych brył, warstwy `LAYER`, `coarse` |
 | `palette.js` | jedna bryła z wielu materiałów różniących się barwą |
 | `hooks.js` | dodatki materiałów i wspólne programy |
+| `after.js` | czy dom posłuchał po „Zgaś i opuść” i pasek o zerwanym połączeniu |
+| `tap.js` | rozpoznawanie dotknięć |
 | `still.js` | zapamiętane tło zbliżenia przy migającym pasku |
 | `gpu.js` | łatki shaderów three, cięcie sprzętowe, maska podłogi, tło w połowie rozdzielczości |
 | `drawing.js` | styl „rysunek” |
@@ -87,7 +89,7 @@ Bez cięcia sprzętowego `warm` najpierw szykuje przez `compileAsync` programy z
 - `scene.matrixWorldAutoUpdate = false`. Położenia tysięcy brył i paleta barw (`tint`) przeliczają się tylko przy `dirty`. **Pułapka:** po ruszeniu bryły albo zmianie barwy trzeba wołać `render`, nie `turn`.
 - `turn` skleja wiele zamówień w jedną klatkę (`pending`).
 - Pasek LED z podglądem na żywo w innym pokoju niż przybliżony ustawia tylko `dirty`; barwy wejdą z następną klatką (`setLeds`). Strefy otwarte liczą się tu jako jedna przestrzeń (`OPEN_PLAN`).
-- **Zapamiętane tło (`still.js`).** Gdy w przybliżonym pokoju zmienił się tylko pasek LED (`glimmer`), przygaszony dom za pokojem bierze się z kopii płótna, a sam pokój rysuje się w całości: światła, cienie i poświaty są prawdziwe. Kopia powstaje dopiero przy migającym pasku. Każde `turn` albo `render` ją unieważnia, tak samo inne ujęcie lub rozmiar (`fits`). Pasek w innym pokoju odświeża tło najwyżej raz na sekundę (`aside`). **Pułapka:** zmiana w domu, która zawoła `glimmer` zamiast `render`, nie pokaże się w tle.
+- **Zapamiętane tło (`still.js`).** Gdy w przybliżonym pokoju zmienił się tylko pasek LED (`glimmer`), przygaszony dom za pokojem bierze się z kopii płótna, a sam pokój rysuje się w całości: światła, cienie i poświaty są prawdziwe. Kopia powstaje dopiero przy migającym pasku. Każde `turn` albo `render` ją unieważnia, tak samo inne ujęcie lub rozmiar (`fits`). Pasek w innym pokoju odświeża tło najwyżej raz na sekundę (`aside`). Odcień, który migający pasek rzuca na przygaszoną resztę strefy dziennej, zostaje w kopii (do 9/255); świadomie, bo inaczej kopia nic by nie dawała. **Pułapka:** zmiana w domu, która zawoła `glimmer` zamiast `render`, nie pokaże się w tle.
 
 ### Ostrość w ruchu
 `SHARP` to gęstość ekranu, najwyżej 2. `LIGHT` to 55% tego, nie mniej niż 0,75. Gdy wygładzona średnia czasu klatki w ruchu przekroczy `LATE` (26 ms) i trwa to co najmniej trzy klatki z rzędu, `draw` przechodzi na `LIGHT` i zapamiętuje to w `heavy` osobno dla domu, pokoju i widoku z zewnątrz; podczas wczytywania nie zapamiętuje. Od tej pory ruch w tym widoku zaczyna się od razu lżej. `sharpen` przywraca 180 ms po zatrzymaniu pełną ostrość i tło w pełnej rozdzielczości (`soft` pamięta, że było w połowie).
@@ -161,6 +163,8 @@ Perspektywa, kąt 24°. `fit` dobiera odległość tak, by gabaryty zmieściły 
 
 Zmienia do tego na chwilę prawdziwe materiały i zaraz je przywraca (`saved`); nowe pole ustawiane w `drawGhosts` trzeba dopisać do `saved`. Szablon musi mieć płótno (`stencil` przy tworzeniu `WebGLRenderer`), a w stylu „rysunek” bufor `target`.
 
+**Skrzydła drzwi** znikające ze ścianą od strony widza (`leaves`, `nearWall`) też na ten czas nie rzucają cienia.
+
 **Cienie tych mebli.** Gdy zestaw pokoju jest gotowy, a przelot skończony, `fitShades` chowa bryły `whole` i pokazuje `parts` bez mebli półprzejrzystych od bieżących stron. Zmiana stron przelicza lampy stojące w tym pokoju. Słońca nie przelicza: mebel znika z jego cienia dopiero przy najbliższym przeliczeniu z innego powodu. Każde takie przeliczenie bez mebli zapamiętuje `owed` i przy następnej zmianie stron lub wyjściu słońce liczy się jeszcze raz. Na czas przelotu i poza zbliżeniem działają zwykłe bryły.
 
 | `userData` | Znaczenie |
@@ -219,12 +223,14 @@ Niewidoczny sufit, okap i `skin` (przegroda 4 cm pod elewacją) istnieją tylko 
 
 **Nie dodawać `PointLight` z cieniem:** limit map cieni jest wykorzystany. Liczba lamp jest stała, bo jej zmiana kompiluje wszystko od nowa. `bulb.js` zamienia rozwinięte kopie na jedną pętlę i wspólną pozycję cienia; lampa zgaszona jest w niej pomijana.
 
-`litRoom` w `door-light.js` ogranicza lampę do jej pokoju i skrzydeł w otworach. Numer pokoju niesie część całkowita `decay` (`decayOf`), a prawdziwy zanik to część ułamkowa. **Nie ustawiać `decay` ręcznie.**
+`litRoom` w `door-light.js` ogranicza lampę do jej pokoju i skrzydeł w otworach. Numer pokoju niesie część całkowita `decay` (`decayOf`), a prawdziwy zanik to część ułamkowa. **Nie ustawiać `decay` ręcznie.** Zapas na uchylone skrzydło jest tylko po stronie, na którą drzwi się otwierają (`leafSpan`).
 
 ### Cienie
 `castShadows` maluje bryły `CAST` w bufor 1 x 1 z materiałem zastępczym, tylko gdy któreś widoczne światło ma `needsUpdate`. Po ruchu drzwi lub rolety trzeba wołać `refreshShadows`. Lampa zgaszona odkłada przeliczenie do zapalenia.
 
 ### Dodatki materiałów (`hooks.js`)
+**Stolarka (`joinery` w `hooks.js`).** Skrzydła, ościeżnice i okna mają materiały wspólne dla domu, więc nie wchodzą do `materials()` pokoju. Lampa liczona w materiale oświetla je przez `join(lista)`: tylko w prostokącie `within` i z przysłoną z `eye(k)`, bo barwy wspólnego materiału nie wolno przyciemnić. Listę podaje `joints(id)` w `scene.js`.
+
 Każde światło „w materiale” to `createFeature` + `addFeature`. `unify` składa wszystkie dodatki rodziny w jeden program, a liczba `uHas` mówi, które dotyczą materiału. Rodziny są dwie: elewacja (`kind: 'wash'`) i wnętrze; `alone` wyłącza ze wspólnego programu. Kolejność ustala `rank`, nie kolejność wywołań.
 
 | rank | Dodatek | Plik, funkcja | Co robi |
