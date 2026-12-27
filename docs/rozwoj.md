@@ -77,6 +77,7 @@ Obie karty w `dist/` powstają przy każdym budowaniu, także z `FLOORPLAN_PREVI
 | `hive` | menu „plaster miodu”, ostrzeżenia, odznaki, nieznane encje, grupa świąteczna; uchylone skrzydło okna mieści się we wnęce |
 | `hooks` | materiały z różnymi dodatkami dzielą jeden program; elewacja i działka osobno; zamrożenie |
 | `living` | plansze telewizora i poświata; wysokości, kinkiety, taras, stolik w `salon`, regalik w `kotlownia` |
+| `panel` | wiersze panelu pokoju, suwaki, temperatura, podpis lamp; terminy agendy, strefa czasowa, frakcje |
 | `plot` | wymiary działki, dotyk bram i lamp, stany bramy, rzut działki tylko na życzenie |
 | `popup` | rodzaje kafelków (sprzęt przełącza się dopiero z `toggle`), odliczanie, wykres; ozdoby przy choince; lampa w `spizarnia` |
 | `problems` | nieznane i puste wpisy są pomijane, alarm z literówką zostaje bez pokoju, brakujące encje wypisane raz |

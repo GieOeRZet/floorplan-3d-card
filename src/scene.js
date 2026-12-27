@@ -738,10 +738,11 @@ export function createScene(container, opts) {
   let dist = 3000;
   // pasek u góry zasłania część zbliżenia: obraz schodzi pod niego
   let level = false;
+  let room = { bottom: 0, right: 0 };        // panel pokoju zasłania dół albo prawą stronę: zbliżenie środkuje się w tym, co zostaje
   const lift = () => {
-    if (!header) return;
-    const w = container.clientWidth, h = container.clientHeight, down = level || !zoom ? 0 : Math.round(header / 2 * blend);
-    if (down && w && h) camera.setViewOffset(w, h, 0, -down, w, h); else if (camera.view?.enabled) camera.clearViewOffset();
+    if (!header && !room.bottom && !room.right && !camera.view?.enabled) return;
+    const w = container.clientWidth, h = container.clientHeight, k = level || !zoom ? 0 : blend, down = Math.round((header - room.bottom) / 2 * k), left = Math.round(room.right / 2 * k);
+    if ((down || left) && w && h) camera.setViewOffset(w, h, left, -down, w, h); else if (camera.view?.enabled) camera.clearViewOffset();
   };
   const place = (el, az) => {
     const e = THREE.MathUtils.degToRad(el), a = THREE.MathUtils.degToRad(az);
@@ -756,12 +757,15 @@ export function createScene(container, opts) {
     for (const x of [x0, x1]) for (const y of [y0, y1]) for (const z of [0, wallHeight]) pts.push(root.localToWorld(new V(x, z, y)));
     root.localToWorld(target.set((x0 + x1) / 2, wallHeight * 0.36, (y0 + y1) / 2));
     dist = 1500; level = true;
+    const H = Math.max(1, container.clientHeight - header), wide = container.clientWidth / Math.max(1, container.clientWidth - room.right), tall = H / Math.max(H * 0.25, H - room.bottom);
     for (let i = 0; i < 6; i++) {
       let most = 0;
       for (let a = 0; a < 360; a += 30) {
         place(ZOOM_EL, a);
         for (const p of pts) { const q = p.clone().project(camera); most = Math.max(most, Math.abs(q.x), Math.abs(q.y)); }
       }
+      // nad panelem mieści się pokój widziany od swojej strony; przy innym kącie róg może wejść pod panel
+      if (wide * tall > 1) { place(ZOOM_EL, ROOMS.find(r => r.id === zoom.id).view ?? az); for (const p of pts) { const q = p.clone().project(camera); most = Math.max(most, Math.abs(q.x) * wide, Math.abs(q.y) * tall); } }
       dist *= most / 0.9;
     }
     level = false; if (header) dist *= container.clientHeight / Math.max(1, container.clientHeight - header);
@@ -1112,8 +1116,10 @@ export function createScene(container, opts) {
   };
   // płynny przelot kamery z bieżącego ujęcia do nowego kadru
   let probe = 0, probing = 0, warmed = false;                              // numer pomiaru płynności; każdy nowy przelot przerywa trwający, bo inaczej pomiar odstawiałby kamerę na swoje stare miejsce
-  const flyTo = (id, animate = true) => {
+  const NONE = { bottom: 0, right: 0 };
+  const flyTo = (id, animate = true, free = NONE) => {
     cancelAnimationFrame(tween); tween = 0; probe++;
+    const had = zoom && blend > 0 ? room : free, wants = id ? free : room; room = wants;      // przy powrocie do domu przesunięcie schodzi razem z zasłoną
     const from = pose(), b0 = blend, b1 = id ? 1 : 0, last = zoom;
     zoom = id ? { id, ...roomBox(id) } : null;
     moved = false;
@@ -1125,11 +1131,11 @@ export function createScene(container, opts) {
     const start = flightAt = performance.now(), mix = THREE.MathUtils.lerp;
     const step = now => {
       const k = animate ? Math.min(1, Math.max(0, now - start) / 650) : 1, e = k * k * (3 - 2 * k);
-      target.lerpVectors(from.t, to.t, e); dist = mix(from.r, to.r, e); blend = mix(b0, b1, e);
+      target.lerpVectors(from.t, to.t, e); dist = mix(from.r, to.r, e); blend = mix(b0, b1, e); room = { bottom: mix(had.bottom, wants.bottom, e), right: mix(had.right, wants.right, e) };
       place(mix(from.el, to.el, e), mix(from.az, to.az, e));
       if (k < 1) { controls.enabled = false; tween = requestAnimationFrame(step); draw(); return; }
       tween = 0;
-      if (!id) { zoom = null; setTimeout(warm, 1000); }
+      if (!id) { zoom = null; room = NONE; lift(); setTimeout(warm, 1000); }
       controls.target.copy(target); limits();
       controls.enabled = interactive; controls.update(); render();
       if (renderer.getPixelRatio() !== SHARP || soft) { clearTimeout(settle); settle = setTimeout(sharpen, 180); }      // sharpen z czasu lotu nic nie zrobiło
@@ -1482,7 +1488,13 @@ export function createScene(container, opts) {
     /** Do testów: zbliżenie ze sklejonych pokoi albo z oryginałów. */
     kits(on) { for (const k of kits.values()) { k.all ??= k.taken; k.taken = on ? k.all : new Set(); for (const m of k.group.children) m.visible = on; } nearRoom = null; render(); return kits.has(zoom?.id); },
     /** Zbliżenie na pomieszczenie; null = powrót do całego domu. */
-    zoomTo(id) { if (!outside) flyTo(id); },
+    zoomTo(id, free) { if (!outside) flyTo(id, true, free); },
+    /** Panel zmienił wysokość: przybliżony pokój przesuwa się w wolne miejsce; po obrocie palcem kąt i odległość zostają. */
+    setFree(free) {
+      if (!zoom || outside || (free.bottom === room.bottom && free.right === room.right)) return;
+      if (tween || !moved) { if (blend > 0 && zoom) flyTo(zoom.id, true, free); return; }
+      room = { ...free }; lift(); render();
+    },
     /** Miniatury: jedna klatka całego domu od razu zastąpiona zwykłą. take(płótno, rog) dostaje funkcję: pomieszczenie -> obrys w pikselach płótna. */
     snapshot(take) {
       if (!furnished || dead || tween || grip || outside) return false;

@@ -100,7 +100,7 @@ energy:                # okienko "Energia" (w menu: { name: Energia, icon: mdi:l
   power: [sensor.moc_l1, sensor.moc_l2, sensor.moc_l3]    # pobór teraz, sumowany
   parts: [{ entity: sensor.licznik_jacuzzi, name: Jacuzzi, icon: mdi:hot-tub }]     # ile z dzisiejszego zużycia poszło na...
   fuel: { used: sensor.pellet_doba, stock: sensor.pellet_zapas, days: sensor.pellet_dni }   # opcjonalnie; praca palnika bierze się z boiler
-people:                # małe zdjęcia nad odznakami (wymaga menu.badges), tylko przy otwartym menu: w domu wyraźne, poza domem przygaszone; bez śledzenia po pokojach
+people:                # zdjęcia domowników w rogu nad domem: w domu zielona obwódka, poza domem przygaszone; bez śledzenia po pokojach
   list: [person.a, { entity: person.b, name: Gość }]
   near: [Podjazd]                        # strefy, które też znaczą "jest u siebie"
 timeline: false        # ukrywa przycisk "Oś dnia" (ostatnie 24 h z historii HA; wczytuje się dopiero po otwarciu)

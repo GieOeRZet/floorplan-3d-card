@@ -324,6 +324,10 @@ Zmieniane są teksty `ShaderChunk` (`gpu.js`, `door-light.js`, `bulb.js`, `scene
 - Dwie powierzchnie w jednej płaszczyźnie? Rozsunąć o co najmniej 1 cm.
 - `await` w ładowaniu? Potem sprawdzić `dead`.
 
+## Miejsce na panel pokoju
+
+Panel (`panel.js`) zasłania dół albo prawą stronę obrazu. `scene.zoomTo(pokój, { bottom, right })` dostaje te wymiary w pikselach, `fitRoom` oddala kamerę tyle, żeby pokój widziany od swojej strony zmieścił się w wolnej części, a `lift` przesuwa obraz przez `setViewOffset` razem z paskiem miniatur. Zwinięcie panelu woła `setFree`: bez ręcznego obrotu pokój dolatuje do nowego kadru, po obrocie tylko się przesuwa. Kadr całego domu się nie zmienia.
+
 ## Znaki nad obrazem
 
 Pulsujące obrysy (`alarms.js`) i dym (`smoke.js`) to elementy HTML nad obrazem 3D. Animuje je przeglądarka, więc dom nie jest rysowany od nowa. Po każdym rysowaniu `_placeMarks` w `card.js` przesuwa je na miejsce: `scene.spot(klucz)` rzutuje bryłę z `SPOTS` (`spots.js`), `scene.chimney()` wylot komina. `spotCorners` zwraca `null`, gdy miejsca nie widać: okno po drugiej stronie domu, rzecz w innym pokoju, kosz za domem, garażem albo żywopłotem.

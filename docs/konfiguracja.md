@@ -257,7 +257,14 @@ Lista świecących świateł (także z `menu.rooms`), włączonego telewizora i 
 
 Bez pól wpisz `leaving: {}`, bo pusty klucz się nie liczy. Okienka otwiera się z menu lub odznaki.
 
-**Domownicy (`people`):** `list` to encje `person` albo `{ entity, name }`. `near` to nazwy stref, które też znaczą „jest u siebie”. Zdjęcia są nad odznakami przy otwartym menu, więc wymagają niepustego `menu.badges`.
+**Domownicy (`people`):** `list` to encje `person` albo `{ entity, name }`. `near` to nazwy stref, które też znaczą „jest u siebie”. Zdjęcia osób (`entity_picture`, a bez niego pierwsza litera) stoją w lewym górnym rogu nad całym domem: z zieloną obwódką w domu, przygaszone poza domem. Dotknięcie otwiera okno osoby. Chowają się w przybliżonym pokoju, przy otwartym menu i w trybie na ścianę.
+
+**Agenda (`agenda`):** pod domownikami trzy najbliższe wydarzenia z kalendarzy Home Assistanta; dotknięcie pokazuje listę na pół roku.
+
+| Klucz | Działanie |
+|---|---|
+| `agenda.calendars` | lista encji `calendar` albo `{ entity, trash, color }`; `trash: true` dla wywozu śmieci: nazwa i kolor frakcji, a w dniu odbioru wpis znika w południe |
+| `agenda.days` | na ile dni naprzód patrzy lista nad domem, domyślnie 21 |
 
 **Oś dnia:** ostatnie 24 godziny z historii Home Assistanta: suwak co 5 minut, skok do poprzedniego i następnego zdarzenia, odtwarzanie. W tym czasie model niczym nie steruje. Stan encji, których historia nie obejmuje, jest pokazany jako nieznany.
 
@@ -269,16 +276,19 @@ energy: { total: sensor.przyklad_licznik, power: [sensor.przyklad_l1, sensor.prz
 goodnight: { keep: [sypialnia] }
 leaving: {}
 people: { list: [person.przyklad], near: [Podjazd] }
+agenda: { calendars: [calendar.przyklad, { entity: calendar.przyklad_smieci, trash: true }], days: 21 }
 ```
 
 ## Menu
 
 Sekcja `menu` dodaje przycisk w prawym dolnym rogu.
 
+**Panel pokoju.** Po przybliżeniu pokoju przyciski i menu ustępują panelowi: na telefonie wysuwa się z dołu, od 700 px szerokości stoi z prawej. Pokazuje temperaturę (`temperatures`, a bez niej termostat), liczbę świecących lamp i wiersze w kolejności ogrzewanie, światła, roleta, reszta. Suwak ma tylko światło, które potrafi się ściemniać; klimatyzacja z `aircon` otwiera swoje okienko; telewizor ma przełącznik, gdy integracja umie go włączyć i wyłączyć. Dotknięcie nazwy otwiera okno encji. Panel zsuwa się palcem w dół albo dotknięciem nagłówka. `room_panel: false` przywraca samo menu.
+
 | Klucz | Działanie |
 |---|---|
 | `menu.groups` | lista grup w menu |
-| `menu.rooms.<pokój>` | pozycje menu w przybliżonym pokoju; bez wpisu zostają grupy |
+| `menu.rooms.<pokój>` | pozycje panelu przybliżonego pokoju; bez wpisu panel ma roletę i światło pokoju, a gdy nie ma niczego, zostaje menu |
 | `menu.alerts` | lista `{ entity, name, icon }`; gdy coś jest otwarte, przycisk robi się czerwony. Każdy stan poza `off` i `closed` liczy się jako otwarty, więc wpisuj czujniki i `cover` |
 | `menu.badges` | okrągłe odznaki u góry, widoczne przy otwartym menu |
 
@@ -460,7 +470,7 @@ lamps: { jadalnia_1: { entity: light.przyklad_stol } }
 | „Nie wczytano wyposażenia” | powód jest w napisie i w konsoli przeglądarki |
 | dom nie reaguje na palec | przeciągnij po nim jeszcze raz, bo po nieudanym przeciągnięciu karta odblokowuje się sama; jeśli to nie pomoże, otwórz i zamknij panel „To urządzenie”: zamknięcie odblokowuje sterowanie |
 | pasek ma jeden kolor | czujnik `live` nie ma `entry_id`, pasek lub `master` jest wyłączony albo integracja milczy |
-| nie widać ozdób, lamp podjazdu lub zdjęć domowników | potrzebne kolejno: `outdoor.sople.season` w stanie `on`, sekcja `plot`, niepuste `menu.badges` |
+| nie widać ozdób, lamp podjazdu lub domowników | potrzebne kolejno: `outdoor.sople.season` w stanie `on`, sekcja `plot`, sekcja `people` |
 | nie wczytuje się oś dnia lub śnieg | encje muszą być zapisywane w historii (`recorder`) |
 | karta pokoju: „Nie wczytano pokoju” | brak plików `pokoj-*` obok karty albo zły `room` / `assets` |
 | pusta karta lub stare stany po dopisaniu wpisu | sprawdź komunikat karty i panel `⚠ Nieznane`. Same puste wpisy jej nie zatrzymują: w `rooms`, `doors`, `windows`, `shutters`, `lamps`, `outdoor`, `plot`, `alarms.items`, `menu`, `aquarium`, `people` i `temperatures` są pomijane |

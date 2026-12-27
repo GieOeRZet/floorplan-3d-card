@@ -27,6 +27,8 @@ import { createTouchBridge } from './touch-bridge.js';
 import { createTouchWatch } from './touch-watch.js';
 import { createDevice, DEVICE_CSS } from './device.js';
 import { createPeople, PEOPLE_CSS } from './people.js';
+import { createAgenda, AGENDA_CSS } from './agenda.js';
+import { createPanel, PANEL_CSS } from './panel.js';
 import { press } from './popup.js';
 import { createRoomsBar, ROOMS_BAR, ROOMS_BAR_CSS } from './rooms-bar.js';
 import { dropUnknown, usedEntities, missingEntities, silentEntities, createProblems, PROBLEMS_CSS } from './problems.js';
@@ -81,7 +83,8 @@ class Floorplan3dCard extends HTMLElement {
 
   _destroy(keep = false) {
     // otwarte okienka zamykamy: mają własne zegary, a oś dnia po powrocie trzymałaby dom w przeszłości
-    for (const part of [this._timeline, this._popup, this._dock, this._problems, this._farewell, this._energy, this._device]) part?.hide();
+    for (const part of [this._timeline, this._popup, this._dock, this._problems, this._farewell, this._energy, this._device, this._agenda]) part?.hide();
+    this._panel?.dispose(); this._agenda?.dispose(); this._panel = this._agenda = this._corner = null; this._menuOpen = false;
     clearTimeout(this._roomsTimer); this._rooms = this._roomsTag = null; this._past = null; this._wall?.dispose(); this._watcher?.dispose(); this._bridge?.dispose(); this._watcher = this._bridge = null; this._wall = this._people = this._energy = this._timeline = this._device = null; this._shown = {}; this._snowAt = 0; this._farewell = this._heatButton = null; this._zoom = null; clearInterval(this._clock); this._nature = null; this._stopLive(); this._hive?.dispose(); this._hive = this._dock = this._badges = null; if (this._scene) (keep && !this._scene.lost ? park(this._sceneKey, this._scene) : this._scene.dispose()); this._scene = null; this._last = null; this._shownTime = null;
   }
 
@@ -100,7 +103,7 @@ class Floorplan3dCard extends HTMLElement {
       .bar button[hidden],.room[hidden]{display:none}
       .room{align-self:center;margin-left:6px;pointer-events:none;font:600 17px system-ui,sans-serif;color:#e6ebf2;text-shadow:0 1px 4px #000}
       .load{align-self:center;pointer-events:none;font:500 13px system-ui,sans-serif;color:#b9c4d4;text-shadow:0 1px 4px #000}.load[hidden],.asleep .load{display:none}
-      .bar .back{font-size:16px;padding:11px 20px;border-radius:22px}${POPUP_CSS}${PROBLEMS_CSS}${HIVE_CSS}${BADGES_CSS}${WEATHER_CSS}${ALARMS_CSS}${SMOKE_CSS}${FAREWELL_CSS}${ENERGY_CSS}${WALL_CSS}${DEVICE_CSS}${PEOPLE_CSS}${TIMELINE_CSS}${this._withRooms ? ROOMS_BAR_CSS : ''}
+      .bar .back{font-size:16px;padding:11px 20px;border-radius:22px}${POPUP_CSS}${PROBLEMS_CSS}${HIVE_CSS}${BADGES_CSS}${WEATHER_CSS}${ALARMS_CSS}${SMOKE_CSS}${FAREWELL_CSS}${ENERGY_CSS}${WALL_CSS}${DEVICE_CSS}${PEOPLE_CSS}${AGENDA_CSS}${PANEL_CSS}${TIMELINE_CSS}${this._withRooms ? ROOMS_BAR_CSS : ''}
     </style><ha-card><div class="view"></div><div class="bar"></div></ha-card>`;
     const bar = root.querySelector('.bar');
     const box = root.querySelector('ha-card'), actions = {
@@ -122,7 +125,7 @@ class Floorplan3dCard extends HTMLElement {
         onUnpick: () => { this._dock.hide(); this._hive?.dock(0); },
         onPopup: name => this._openPopup(name),
         onOpen: open => { this._covered = open && box.clientWidth < 700;      // menu przykrywa dom: paski na żywo raz na sekundę
-          this._badges?.show(open); const top = this._badges?.height() || 0; const strip = this._alarms.under(open ? top : 0); return open ? top + strip : top; },
+          this._badges?.show(open); if (this._corner) this._menuOpen = open; this._showCorner(); const top = this._badges?.height() || 0; const strip = this._alarms.under(open ? top : 0); return open ? top + strip : top; },
       });
       if (c.menu.badges?.length) this._badges = createBadges(box, c.menu.badges, { onOpen: b => this._openBadge(b), onMore: id => this._moreInfo(id), onToggle: id => this._hass?.callService('homeassistant', 'toggle', { entity_id: id }) });
       this._dock = createPopup(box, { ...actions, dock: true, onHide: () => this._hive.dock(0) });
@@ -131,9 +134,15 @@ class Floorplan3dCard extends HTMLElement {
     const zone = () => this._hass?.config?.time_zone, history = (ids, from, to, more) => this._hass.callWS({ type: 'history/history_during_period', start_time: new Date(from).toISOString(), end_time: new Date(to).toISOString(), entity_ids: ids, ...more });
     if (c.energy) this._energy = createEnergy(box, c, { zone, onMore: actions.onMore, onHistory: (ids, from, to) => history(ids, from, to, { minimal_response: true, no_attributes: true }),
       onStats: (ids, from, period) => this._hass.callWS({ type: 'recorder/statistics_during_period', start_time: new Date(from).toISOString(), statistic_ids: ids, period, types: ['change', 'state'], units: { energy: 'kWh' } }) });
-    if (c.people && this._badges) this._people = createPeople(this._badges.el, c, actions.onMore);
+    if (c.people || c.agenda) {
+      this._corner = box.appendChild(Object.assign(document.createElement('div'), { className: 'corner' }));
+      if (c.people) this._people = createPeople(this._corner, box, c, actions.onMore);
+      if (c.agenda) this._agenda = createAgenda(this._corner, box, c, { zone, load: (id, from, to) => this._hass.callApi('GET', `calendars/${id}?start=${encodeURIComponent(from.toISOString())}&end=${encodeURIComponent(to.toISOString())}`) });
+    }
+    if (c.room_panel !== false) this._panel = createPanel(box, c, { ...actions, onToggle: item => this._toggle(item), onBack: () => this._zoomTo(null), onOpen: name => this._openPopup(name), onSize: () => this._scene?.setFree?.(this._panel.inset()),
+      onOff: items => this._hass?.callService('homeassistant', 'turn_off', { entity_id: items.map(i => i.master || i.entity) }) });
     this._wall = createWall(box, c, { busy: () => !!this._device?.busy, onSleep: () => {
-      for (const part of [this._popup, this._problems, this._farewell, this._energy, this._timeline, this._device]) part?.hide();
+      for (const part of [this._popup, this._problems, this._farewell, this._energy, this._timeline, this._device, this._agenda]) part?.hide();
       this._hive?.close(); this._outside = false; if (this._zoom) this._zoomTo(null); else this._showView();
     } });
     this._timeline = createTimeline(box, { config: c, zone,
@@ -208,7 +217,7 @@ class Floorplan3dCard extends HTMLElement {
     this._device = createDevice(box, c, { scene: () => this._scene, wall: () => this._wall, loadTime: () => loaded, touches: () => this._watcher.text(), unlock: () => { if (!this._scene || !this._watcher) return; this._watcher.mark('zamknięcie'); this._scene.revive(); }, go: (id, end) => { this._outside = id === 'outside'; if (this._outside || end) this._zoom = null; this._showView(); this._scene.zoomTo(this._outside ? null : id); if (!end) { this._zoom = this._outside ? null : id; this._showView(); } } });
     const wait = bar.appendChild(Object.assign(document.createElement('div'), { className: 'load', textContent: 'Wczytuję wyposażenie…', hidden: !fresh }));
     this._scene.ready?.then?.(() => { loaded = performance.now() - started; wait.remove(); }, e => { wait.textContent = `Nie wczytano wyposażenia: ${e.message}`; });
-    this._clock = setInterval(() => { this._wall.tick(); this._tick(); this._syncAlarms(); this._syncNature(); this._syncExtras(); }, 5000);
+    this._clock = setInterval(() => { this._wall.tick(); this._tick(); this._syncAlarms(); this._syncNature(); this._syncExtras(); this._agenda?.update(this._hass); }, 5000);
     this._sync();
     this._showView();
     if (!this._scene.pictured) this._loadPictures(this._scene);
@@ -272,12 +281,21 @@ class Floorplan3dCard extends HTMLElement {
     this._popup.hide(); this._problems.hide();
     this._zoom = id;
     this._hive?.show(id);
-    this._scene.zoomTo(id);
     this._showView();
+    this._scene.zoomTo(id, this._panel?.inset());
+  }
+
+  // osoby i agenda stoją nad całym domem; w pokoju i przy otwartym menu ich miejsce zajmuje co innego
+  _showCorner() {
+    if (!this._corner) return;
+    this._corner.hidden = !!this._zoom || !!this._menuOpen || this._view === 'plot';
+    const strip = this._alarms.under(0); this._corner.style.top = `${strip ? strip + 8 : 12}px`; this._corner.classList.toggle('low', strip > 70);      // przy kilku alarmach z agendy zostaje pierwszy wiersz
   }
 
   _showView() {
-    const plot = this._view === 'plot';
+    const plot = this._view === 'plot', paneled = !!this._panel?.show(this._outside ? null : this._zoom);
+    this.shadowRoot.querySelector('ha-card').classList.toggle('paneled', paneled); if (paneled) this._hive?.close();
+    this._showCorner();
     this._scene.setOutside(this._outside, plot, !!this._config.plot);
     if (this._rooms) { this._rooms.show(this._zoom); this.shadowRoot.querySelector('ha-card').classList.toggle('thumbs', !!this._zoom); this._freshRooms(); }
     this._backButton.hidden = this._roomTitle.hidden = !this._zoom;
@@ -364,7 +382,7 @@ class Floorplan3dCard extends HTMLElement {
     const alarms = h ? [...lostOf(this._link || {}, at, zone), ...activeAlarms(this._config, h.states, at, houseTime(new Date(), zone)[0]), ...(this._order && !this._link?.since ? lateOf(this._order, h.states, at) : [])] : [];
     const trash = h ? trashDue(this._config, h.states, houseTime(new Date(), zone)[0]) : [], now = JSON.stringify([alarms, trash]);
     if (!this._alarms || this._shown.alarms === now) return;
-    this._shown.alarms = now; this._alarms.update(alarms, trash); this._hive?.place();
+    this._shown.alarms = now; this._alarms.update(alarms, trash); this._hive?.place(); if (!this._hive) this._showCorner();
     this._placeMarks();
   }
 
@@ -409,7 +427,7 @@ class Floorplan3dCard extends HTMLElement {
 
   _sync() {
     // menu działa też wtedy, gdy przeglądarka nie potrafi pokazać widoku 3D
-    for (const part of [this._popup, this._farewell, this._dock, this._badges, this._hive, this._energy, this._people, this._wall]) part?.update(this._hass);
+    for (const part of [this._popup, this._farewell, this._dock, this._badges, this._hive, this._energy, this._people, this._agenda, this._panel, this._wall]) part?.update(this._hass);
     this._syncAlarms();
     if (!this._scene) return;
     this._tick();

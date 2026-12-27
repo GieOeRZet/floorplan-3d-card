@@ -95,6 +95,7 @@ showSky();
 ['plastik', 'papier', 'szklo', 'bio', 'zmieszane'].forEach((i, n) => states['sensor.smieci_' + i] = { state: 'za ' + (n * 3 + 1) + ' dni', attributes: { daysTo: n * 3 + 1 } });
 Object.entries({ 'sensor.palnik': '5', 'sensor.palnik_moc': '60', 'sensor.kociol': '58.4', 'sensor.woda': '47.2', 'binary_sensor.zamek': 'off', 'binary_sensor.kociol_alarm': 'off' }).forEach(([e, state]) => states[e] = { state, attributes: {} });
 Object.entries({ 'sensor.faza_1': '231.2', 'sensor.faza_2': '194.1', 'sensor.prad': '0', 'sensor.jacuzzi': '0' }).forEach(([e, state]) => states[e] = { state, attributes: {} });
+['smieci', 'dom'].forEach(i => states['calendar.' + i] = { state: 'off', attributes: {} });
 [['a', 'home', 'Ala'], ['b', 'Podjazd', 'Bartek'], ['c', 'not_home', 'Celina']].forEach(([i, state, friendly_name]) => states['person.' + i] = { state, attributes: { friendly_name } });
 // atrapa akwarium: kanały światła, termostat, timer i historia temperatury
 [['sun', 0], ['grow', 5], ['front', 153], ['tyl', 178]].forEach(([i, b]) => states['light.akwarium_' + i] = { state: b ? 'on' : 'off', attributes: { brightness: b || null } });
@@ -104,14 +105,16 @@ states['climate.akwarium'] = { state: 'heat', attributes: { current_temperature:
 states['sensor.akwarium'] = { state: '24.0', attributes: { friendly_name: 'Temperatura wody', unit_of_measurement: '°C' } };
 const apps = [null, 'Netflix', 'Prime Video', 'Spotify', 'Player', 'YouTube', 'TV'];
 let app = +(q.get('tv') || 1);
-const showTv = () => { states['media_player.tv'] = { state: apps[app] ? 'on' : 'off', attributes: { app_name: apps[app] } }; document.getElementById('tv').textContent = 'TV: ' + (apps[app] || 'wyłączony'); };
+const showTv = () => { states['media_player.tv'] = { state: apps[app] ? 'on' : 'off', attributes: { app_name: apps[app], supported_features: 384 } }; document.getElementById('tv').textContent = 'TV: ' + (apps[app] || 'wyłączony'); };
 showTv();
 ids.shutter.forEach(e => states[e] = { state: 'open', attributes: { current_position: 100 } });
+const bright = {};
 const set = (e, on) => {
   if (e === 'light.sypialnia') ['light.sypialnia_2', 'light.sypialnia_1'].forEach(i => set(i, on));     // grupa
   if (e.startsWith('cover.')) states[e] = { state: on ? 'closed' : 'open', attributes: { current_position: on ? 0 : 100 } };
-  else states[e] = { state: on ? 'on' : 'off', attributes: e === 'light.lustro_wc' ? { effect: 'RGBIC' } : {} };
+  else states[e] = { state: on ? 'on' : 'off', attributes: { ...(e === 'light.lustro_wc' && { effect: 'RGBIC' }), ...(e.startsWith('light.pas') && { supported_color_modes: ['rgb'], brightness: on ? bright[e] ?? 200 : null }) } };
 };
+['light.pasek_salon', 'light.pasek_rtv', 'light.pasek_pd'].forEach(e => set(e, false));
 const isOn = e => e.startsWith('cover.') ? states[e].attributes.current_position < 100 : states[e]?.state === 'on';
 // atrapa sterowania z menu: termostaty, bramy i rekuperator
 const warm = (id, now, target, more = {}) => states['climate.' + id] = { state: 'heat', attributes: { current_temperature: now, temperature: target, min_temp: 20, max_temp: 28, target_temp_step: 0.5, hvac_action: now < target ? 'heating' : 'idle', hvac_modes: ['heat', 'off'], preset_modes: ['none', 'away', 'activity'], preset_mode: 'none', ...more } };
@@ -140,6 +143,7 @@ const groups = () => {
 const calls = window.calls = [];
 const hass = () => (groups(), { states: { ...states }, callService: (d, s, { entity_id, brightness_pct, temperature, position, hvac_mode, preset_mode, fan_mode, swing_mode, swing_horizontal_mode, option }) => {
   calls.push([d + '.' + s, entity_id, position ?? temperature ?? hvac_mode ?? preset_mode ?? fan_mode ?? swing_mode ?? swing_horizontal_mode ?? option]);
+  if (d === 'light' && brightness_pct) bright[entity_id] = brightness_pct * 2.55;
   if (Array.isArray(entity_id)) { entity_id.forEach(e => set(e, s === 'turn_on')); card.hass = hass(); return; }
   if (d === 'cover') {
     const to = position ?? { open_cover: 100, close_cover: 0 }[s], all = entity_id === 'cover.rolety' ? ids.shutter : [entity_id];
@@ -157,7 +161,8 @@ const hass = () => (groups(), { states: { ...states }, callService: (d, s, { ent
   if (entity_id.startsWith('light.akwarium_') && isOn(entity_id)) states[entity_id].attributes.brightness = (brightness_pct ?? 60) * 2.55;
   if (entity_id === 'input_boolean.przyklad_akwarium_karmienie') states['timer.karmienie'] = { state: isOn(entity_id) ? 'active' : 'idle', attributes: { duration: '1:00:00', finishes_at: new Date(Date.now() + 3600000).toISOString() } };
   card.hass = hass();
-}, config: { latitude: 52, longitude: 19 }, callWS: async ({ type, start_time, end_time, entity_ids, statistic_ids, period, no_attributes }) => {
+}, config: { latitude: 52, longitude: 19 }, callApi: async (way, path) => { const at = n => new Date(Date.now() + n * 864e5).toISOString(), day = n => at(n).slice(0, 10), all = (n, summary) => ({ summary, start: { date: day(n) }, end: { date: day(n + 1) } });
+  return path.startsWith('calendars/calendar.smieci') ? [all(1, 'METALE I TWORZYWA SZTUCZNE'), all(9, 'BIO'), all(23, 'SZKŁO')] : [{ summary: 'Przykładowe wydarzenie', start: { dateTime: at(3) }, end: { dateTime: at(3.1) } }]; }, callWS: async ({ type, start_time, end_time, entity_ids, statistic_ids, period, no_attributes }) => {
   const a = new Date(start_time) / 1000, b = end_time ? new Date(end_time) / 1000 : Date.now() / 1000;
   // atrapy: statystyki prądu, praca palnika i doba z życia domu
   if (type.startsWith('recorder')) { const step = period === 'day' ? 86400 : 3600; return Object.fromEntries(statistic_ids.map((id, k) => { let sum = 0; const n = Math.floor((b - a) / step); return [id, Array.from({ length: n }, (_, i) => { const change = (period === 'day' ? 10.5 : 0.45) * (1 + 0.45 * Math.sin(i * 1.9 + k)) / (1 + 5 * k); sum += change; states[id] = { state: String(sum + 0.2), attributes: { unit_of_measurement: 'kWh' } }; return { start: (a + i * step) * 1000, change, state: sum }; })]; })); }
@@ -181,6 +186,7 @@ card.setConfig({ aspect_ratio: 'auto', style: q.has('rysunek') ? 'rysunek' : und
   alarms: { lock: 'binary_sensor.zamek', items: [{ entity: 'binary_sensor.kociol_alarm', room: 'kotlownia', spot: 'boiler', name: 'Kocioł', attribute: 'opis' }] },
   trash: Object.fromEntries(['plastik', 'papier', 'szklo', 'bio', 'zmieszane'].map(i => [i, { entity: 'sensor.smieci_' + i }])),
   energy: { total: 'sensor.prad', power: ['sensor.faza_1', 'sensor.faza_2'], parts: [{ entity: 'sensor.jacuzzi', name: 'Jacuzzi', icon: 'mdi:hot-tub' }] }, people: { list: ['person.a', 'person.b', 'person.c'], near: ['Podjazd'] },
+  agenda: { calendars: [{ entity: 'calendar.smieci', trash: true }, { entity: 'calendar.dom' }] },
   goodnight: { keep: ['sypialnia', 'pokoj_pn', 'pokoj_pd'] }, leaving: {},
   aquarium: { light: 'light.akwarium', title: 'Akwarium', entities: [{ entity: 'sensor.akwarium', name: 'Temperatura', graph: true }, { entity: 'light.akwarium', name: 'Oświetlenie', wide: true },
     { entity: 'input_boolean.przyklad_akwarium_karmienie', name: 'Karmienie', timer: 'timer.karmienie' }, { entity: 'switch.przyklad_akwarium_filtr', name: 'Filtracja', toggle: true }, { entity: 'switch.przyklad_akwarium_grzalka', name: 'Grzałka', toggle: true }, { entity: 'input_boolean.przyklad_akwarium_serwis', name: 'Serwis' },
@@ -204,8 +210,8 @@ card.setConfig({ aspect_ratio: 'auto', style: q.has('rysunek') ? 'rysunek' : und
       { icon: 'mdi:robot-mower-outline', name: 'Kosiarka', navigate: '#kosiarka' }, { icon: 'mdi:shield-home-outline', name: 'Alarm', navigate: '#alarm' }, { entity: 'input_boolean.gosc', icon: 'mdi:wrench', name: 'Serwis', double: 'input_boolean.gosc', navigate: '#serwis' }],
     alerts: [{ entity: gates[0], name: 'Brama wjazdowa', icon: 'mdi:gate' }, { entity: gates[1], name: 'Garażowa lewa', icon: 'mdi:garage-alert' }, { entity: gates[2], name: 'Garażowa prawa', icon: 'mdi:garage-alert' }, { entity: 'binary_sensor.drzwi_wejsciowe', name: 'Drzwi wejściowe', icon: 'mdi:door-open' },
       ...windows.map(i => ({ entity: 'binary_sensor.okno_' + i, name: 'Okno ' + (names[i.replace(/_[lp]$/, '')] || i.replace('_', ' ')) }))],
-    rooms: { ...Object.fromEntries(['sypialnia', 'pokoj_pn', 'pokoj_pd', 'lazienka'].map(i => [i, [{ entity: 'cover.' + i, name: 'Roleta' }, { entity: 'climate.' + i, name: 'Ciepło' }, { entity: 'light.' + i, name: 'Światło' }]])),
-      salon: [{ entity: 'cover.salon', name: 'Roleta' }, { entity: 'climate.salon', name: 'Ciepło' }, { entity: 'light.salon', name: 'Światło' }, { entity: 'climate.klima', name: 'Klima' }, { entity: 'light.pasek_salon', name: 'LED w rogu', icon: 'mdi:led-strip-variant' }, { entity: 'light.pasek_rtv', name: 'LED pod RTV', icon: 'mdi:led-strip-variant' }, { entity: 'media_player.tv', name: 'Telewizor' }] } },
+    rooms: { ...Object.fromEntries(['sypialnia', 'pokoj_pn', 'pokoj_pd', 'lazienka'].map(i => [i, [{ entity: 'cover.' + i, name: 'Roleta' }, { entity: 'climate.' + i, name: 'Ogrzewanie' }, { entity: 'light.' + i, name: 'Światło' }]])),
+      salon: [{ entity: 'cover.salon', name: 'Roleta' }, { entity: 'climate.salon', name: 'Ogrzewanie' }, { entity: 'light.salon', name: 'Światło sufitowe' }, { entity: 'climate.klima', name: 'Klimatyzacja' }, { entity: 'light.pasek_salon', name: 'LED w rogu', icon: 'mdi:led-strip-variant' }, { entity: 'light.pasek_rtv', name: 'LED pod RTV', icon: 'mdi:led-strip-variant' }, { entity: 'media_player.tv', name: 'Telewizor' }] } },
   pictures, view: q.has('dzialka') ? 'plot' : q.has('zewnatrz') ? 'outside' : 'inside', night: { entity: 'sun.sun' }, daylight: q.has('bez-dnia') ? undefined : { orientation: ${+(process.env.FLOORPLAN_ORIENTATION || 180)}, sun: 'sun.sun', weather: 'weather.dom' },
   outdoor: { halogen_rogi: { entity: 'light.halogen_rogi' }, halogen_srodki: { entity: 'light.halogen_srodki' }, led_front: { entity: 'light.led_front', live: 'sensor.wlvp' },
     sople: { entity: 'light.sople', season: 'input_boolean.przyklad_swieta' }, girlanda: { entity: 'light.girlanda' }, taras: { entity: 'light.taras' }, podjazd: { entity: 'light.podjazd' }, garaz: { entity: 'light.garaz' } },
