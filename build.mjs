@@ -92,6 +92,7 @@ const showSky = () => {
   document.getElementById('niebo').textContent = 'Niebo: ' + text;
 };
 showSky();
+['plastik', 'papier', 'szklo', 'bio', 'zmieszane'].forEach((i, n) => states['sensor.smieci_' + i] = { state: 'za ' + (n * 3 + 1) + ' dni', attributes: { daysTo: n * 3 + 1 } });
 Object.entries({ 'sensor.palnik': '5', 'sensor.palnik_moc': '60', 'sensor.kociol': '58.4', 'sensor.woda': '47.2', 'binary_sensor.zamek': 'off', 'binary_sensor.kociol_alarm': 'off' }).forEach(([e, state]) => states[e] = { state, attributes: {} });
 Object.entries({ 'sensor.faza_1': '231.2', 'sensor.faza_2': '194.1', 'sensor.prad': '0', 'sensor.jacuzzi': '0' }).forEach(([e, state]) => states[e] = { state, attributes: {} });
 [['a', 'home', 'Ala'], ['b', 'Podjazd', 'Bartek'], ['c', 'not_home', 'Celina']].forEach(([i, state, friendly_name]) => states['person.' + i] = { state, attributes: { friendly_name } });
@@ -177,7 +178,8 @@ card.setConfig({ aspect_ratio: 'auto', style: q.has('rysunek') ? 'rysunek' : und
   tv: { entity: 'media_player.tv', ambilight: 'light.ambilight' },
   temperatures: { salon: 'climate.salon', jadalnia: 'salon', kuchnia: 'salon', sypialnia: 'climate.sypialnia', pokoj_pn: 'climate.pokoj_pn', pokoj_pd: 'climate.pokoj_pd', lazienka: 'climate.lazienka', wiatrolap: 'climate.wc' },
   boiler: { burner: 'sensor.palnik', power: 'sensor.palnik_moc', temperature: 'sensor.kociol', water: 'sensor.woda' },
-  alarms: { lock: 'binary_sensor.zamek', items: [{ entity: 'binary_sensor.kociol_alarm', room: 'kotlownia', name: 'Kocioł', attribute: 'opis' }] },
+  alarms: { lock: 'binary_sensor.zamek', items: [{ entity: 'binary_sensor.kociol_alarm', room: 'kotlownia', spot: 'boiler', name: 'Kocioł', attribute: 'opis' }] },
+  trash: Object.fromEntries(['plastik', 'papier', 'szklo', 'bio', 'zmieszane'].map(i => [i, { entity: 'sensor.smieci_' + i }])),
   energy: { total: 'sensor.prad', power: ['sensor.faza_1', 'sensor.faza_2'], parts: [{ entity: 'sensor.jacuzzi', name: 'Jacuzzi', icon: 'mdi:hot-tub' }] }, people: { list: ['person.a', 'person.b', 'person.c'], near: ['Podjazd'] },
   goodnight: { keep: ['sypialnia', 'pokoj_pn', 'pokoj_pd'] }, leaving: {},
   aquarium: { light: 'light.akwarium', title: 'Akwarium', entities: [{ entity: 'sensor.akwarium', name: 'Temperatura', graph: true }, { entity: 'light.akwarium', name: 'Oświetlenie', wide: true },

@@ -210,7 +210,7 @@ Identyfikatory `OUTDOOR`: `halogen_rogi`, `halogen_srodki`, `led_front`, `sople`
 
 ## Działka
 
-`createPlot` w `plot.js`, dane w `PLOT`: teren, nawierzchnie, kora i obrzeża, ogrodzenie, garaż, 5 lamp podjazdu, żywopłot.
+`createPlot` w `plot.js`, dane w `PLOT`: teren, nawierzchnie, kora i obrzeża, ogrodzenie, garaż, 5 lamp podjazdu, żywopłot i 5 koszy (`PLOT.trash`).
 
 | Co | Jak |
 |---|---|

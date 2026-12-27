@@ -12,6 +12,8 @@ import { createPopup, tankSensor, POPUP_CSS } from './popup.js';
 import { createHive, HIVE_CSS } from './hive.js';
 import { createBadges, activeOf, BADGES_CSS } from './badges.js';
 import { activeAlarms, createAlarms, ALARMS_CSS } from './alarms.js';
+import { trashDue } from './spots.js';
+import { createSmoke, SMOKE_CSS } from './smoke.js';
 import { orderOf, joinOrders, stillWaiting, lateOf, lostOf } from './after.js';
 import { createFarewell, FAREWELL_CSS } from './farewell.js';
 import { heatOf } from './heat.js';
@@ -98,7 +100,7 @@ class Floorplan3dCard extends HTMLElement {
       .bar button[hidden],.room[hidden]{display:none}
       .room{align-self:center;margin-left:6px;pointer-events:none;font:600 17px system-ui,sans-serif;color:#e6ebf2;text-shadow:0 1px 4px #000}
       .load{align-self:center;pointer-events:none;font:500 13px system-ui,sans-serif;color:#b9c4d4;text-shadow:0 1px 4px #000}.load[hidden],.asleep .load{display:none}
-      .bar .back{font-size:16px;padding:11px 20px;border-radius:22px}${POPUP_CSS}${PROBLEMS_CSS}${HIVE_CSS}${BADGES_CSS}${WEATHER_CSS}${ALARMS_CSS}${FAREWELL_CSS}${ENERGY_CSS}${WALL_CSS}${DEVICE_CSS}${PEOPLE_CSS}${TIMELINE_CSS}${this._withRooms ? ROOMS_BAR_CSS : ''}
+      .bar .back{font-size:16px;padding:11px 20px;border-radius:22px}${POPUP_CSS}${PROBLEMS_CSS}${HIVE_CSS}${BADGES_CSS}${WEATHER_CSS}${ALARMS_CSS}${SMOKE_CSS}${FAREWELL_CSS}${ENERGY_CSS}${WALL_CSS}${DEVICE_CSS}${PEOPLE_CSS}${TIMELINE_CSS}${this._withRooms ? ROOMS_BAR_CSS : ''}
     </style><ha-card><div class="view"></div><div class="bar"></div></ha-card>`;
     const bar = root.querySelector('.bar');
     const box = root.querySelector('ha-card'), actions = {
@@ -107,6 +109,7 @@ class Floorplan3dCard extends HTMLElement {
       onCall: (domain, service, data) => this._hass?.callService(domain, service, data),
       onHistory: (id, from, to) => this._hass.callWS({ type: 'history/history_during_period', start_time: from.toISOString(), end_time: to.toISOString(), entity_ids: [id], minimal_response: true, no_attributes: true }),
     };
+    this._smoke = createSmoke(box, c.style === 'rysunek');
     this._sky = createSky(box);
     this._rooms = this._withRooms ? createRoomsBar(box, c.rooms, id => this._zoomTo(id)) : null;
     this._alarms = createAlarms(box, id => { if (!this._scene) return; this._timeline?.hide(); this._hive?.close(); if (this._outside) { this._outside = false; this._showView(); } this._zoomTo(id); });
@@ -171,7 +174,7 @@ class Floorplan3dCard extends HTMLElement {
           const b = root.querySelector('.view').appendChild(Object.assign(document.createElement('button'), { className: 'again', type: 'button', textContent: 'Urządzenie wstrzymało obraz 3D. Dotknij, aby wczytać dom ponownie' }));
           b.addEventListener('click', () => { this._lost = []; again(); });
         },
-        onDraw: () => { if (this._alarms.any()) this._alarms.place(id => this._scene?.outline(id)); },
+        onDraw: () => this._placeMarks(),
         onZoom: c.room_zoom === false ? undefined : id => this._zoomTo(id),
         onBack: () => this._zoomTo(null),          // także przy room_zoom: false, bo pokój przybliża też pasek alarmu
         // lampa: przełącz światło; drzwi/okno/roleta: okno "więcej informacji" encji
@@ -358,10 +361,18 @@ class Floorplan3dCard extends HTMLElement {
   _syncAlarms() {
     const h = this._hass, at = Date.now(), zone = h?.config?.time_zone;
     this._order = h && this._order?.length ? stillWaiting(this._order, h.states, at) : null;
-    const alarms = h ? [...lostOf(this._link || {}, at, zone), ...activeAlarms(this._config, h.states, at, houseTime(new Date(), zone)[0]), ...(this._order && !this._link?.since ? lateOf(this._order, h.states, at) : [])] : [], now = JSON.stringify(alarms);
+    const alarms = h ? [...lostOf(this._link || {}, at, zone), ...activeAlarms(this._config, h.states, at, houseTime(new Date(), zone)[0]), ...(this._order && !this._link?.since ? lateOf(this._order, h.states, at) : [])] : [];
+    const trash = h ? trashDue(this._config, h.states, houseTime(new Date(), zone)[0]) : [], now = JSON.stringify([alarms, trash]);
     if (!this._alarms || this._shown.alarms === now) return;
-    this._shown.alarms = now; this._alarms.update(alarms); this._hive?.place();
-    if (this._scene) this._alarms.place(id => this._scene.outline(id));
+    this._shown.alarms = now; this._alarms.update(alarms, trash); this._hive?.place();
+    this._placeMarks();
+  }
+
+  // pulsujące obrysy i dym leżą nad obrazem 3D: po każdym rysowaniu trafiają w swoje miejsca
+  _placeMarks() {
+    const s = this._scene; if (!s) return;
+    if (this._alarms?.any()) this._alarms.place(m => m.spot ? s.spot(m.spot) : s.outline(m.room));
+    if (this._smoke?.on()) this._smoke.place(s.chimney());
   }
 
   // mapa temperatur, kocioł i śnieg: rysowane tylko, gdy coś się zmieni
@@ -375,6 +386,8 @@ class Floorplan3dCard extends HTMLElement {
       const read = id => { const v = parseFloat(states[id]?.state); return Number.isFinite(v) ? Math.round(v) : null; };
       const boiler = { flame: flameOf(states[c.boiler.burner], states[c.boiler.power]), temperature: read(c.boiler.temperature), water: read(c.boiler.water), fuel: fuelOf(states[c.boiler.fuel], states[c.boiler.capacity]) };
       if (changed('boiler', boiler)) this._scene.setBoiler(boiler);
+      const smoke = [boiler.flame, (this._nature?.elevation ?? 10) < -4];
+      if (changed('smoke', smoke)) { this._smoke.set(...smoke); this._placeMarks(); }
     }
     if (c.aquarium) {
       const v = parseFloat(states[tankSensor(c.aquarium)]?.state), water = Number.isFinite(v) ? v.toFixed(1) : null;

@@ -85,6 +85,7 @@ Obie karty w `dist/` powstają przy każdym budowaniu, także z `FLOORPLAN_PREVI
 | `after` | co nie posłuchało po „Zgaś i opuść”; pasek o zerwanym połączeniu |
 | `model` | cały model na atrapie karty graficznej (`atrapa.js`): składa się, meble bledną tylko od swojej ściany, zgaszone lampy nie liczą cieni, ostrość w ruchu, zamknięcie domu |
 | `rooms-bar` | kadr i obrys miniatury pomieszczenia |
+| `spots` | które okno, kocioł i kosz widać z danego miejsca, kosze we wnęce, kiedy kosz woła |
 | `states` | domyślne uchylenia, sterowanie encją, rolety, przeszklenia drzwi, strefa dzienna, kolor lampy RGBIC, wyposażenie `wc`, osobne sterowanie drzwi i okna o tym samym id |
 | `tap` | co robi dotknięcie: przełączają się tylko światła, brama i roleta otwierają okienko, meble i podłoga nic |
 | `touch-bridge` | odtwarzanie `pointer*` z `touch*` bez dublowania; palce, których puszczenia nikt nie zgłosił |

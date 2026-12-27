@@ -122,6 +122,15 @@ Sekcja `plot` dodaje garaż, ogrodzenie i bramy; może być pusta (`plot: {}`).
 | `plot.garage_left.entity`, `plot.garage_right.entity` | brak | bramy garażowe, patrząc od podjazdu |
 | `plot.overview` | `false` | dodatkowy rzut całej działki z góry (przycisk „Pokaż działkę”) |
 
+Z działką stoi też pięć koszy we wnęce poniżej furtki. Sekcja `trash` mówi, kiedy je wystawić: kosz pulsuje na żółto dzień przed odbiorem i w dniu odbioru do południa. Encja ma mieć atrybut `daysTo` (integracja Waste Collection Schedule) albo liczbę dni w stanie. Klucze: `plastik`, `papier`, `szklo`, `bio`, `zmieszane`.
+
+```yaml
+trash:
+  plastik: { entity: sensor.przyklad_plastik }
+```
+
+Z komina leci dym, gdy `boiler.burner` mówi, że palnik pracuje; im większa moc, tym jest wyraźniejszy.
+
 Brama w ruchu, która nie podaje pozycji, jest narysowana jako otwarta; bez odczytu jako zamknięta.
 
 ```yaml
@@ -323,9 +332,9 @@ Bez sekcji `alarms` alarmów nie ma. Z nią (wystarczy `alarms: {}`) okna i drzw
 | `alarms.door_minutes` | `3` | po ilu minutach otwartych drzwi wejściowych |
 | `alarms.lock` | brak | czujnik zamka, `on` = niezamknięte; encja albo `{ entity }` |
 | `alarms.lock_hours` | `[22, 6]` | godziny pilnowania zamka |
-| `alarms.items` | brak | lista `{ entity, name, room, states, attribute }`; `states` domyślnie `[on]`, `attribute` dopisuje wartość atrybutu |
+| `alarms.items` | brak | lista `{ entity, name, room, spot, states, attribute }`; `states` domyślnie `[on]`, `attribute` dopisuje wartość atrybutu, `spot` wskazuje rzecz, która ma pulsować: `boiler`, `door:wejsciowe` albo `window:<okno>` |
 
-Podczas opadów okno alarmuje od razu, chyba że jego roleta jest opuszczona. W `room` użyj identyfikatora z listy pomieszczeń; przy literówce alarm zostaje, tylko bez pokoju, a karta wypisze ją pod „⚠ Nieznane”. Bez `room` jest sam pasek, bez `name` pasek nie ma opisu. Widać najwyżej trzy paski i liczbę pozostałych; dotknięcie paska przybliża pokój.
+Podczas opadów okno alarmuje od razu, chyba że jego roleta jest opuszczona. W `room` użyj identyfikatora z listy pomieszczeń; przy literówce alarm zostaje, tylko bez pokoju, a karta wypisze ją pod „⚠ Nieznane”. Bez `room` jest sam pasek, bez `name` pasek nie ma opisu. Widać najwyżej trzy paski i liczbę pozostałych; dotknięcie paska przybliża pokój. Otwarte okno i drzwi wejściowe pulsują same, także w widoku z zewnątrz i w przybliżonym pokoju; kocioł po wpisaniu `spot: boiler`.
 
 ```yaml
 alarms:

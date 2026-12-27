@@ -51,4 +51,4 @@ export const ROOMS_BAR_CSS = `
   .rooms button{flex:none;width:92px;height:82px;padding:0;box-sizing:border-box;border-radius:12px;border:1.5px solid #2a3242;background:#0e1016;overflow:hidden;position:relative;cursor:pointer;-webkit-tap-highlight-color:transparent}
   .rooms button:focus-visible{outline:2px solid #8fb4ff;outline-offset:1px}.rooms button[aria-pressed=true]{border-color:#8fb4ff;box-shadow:0 0 0 1px #8fb4ff}
   .rooms canvas{position:absolute;inset:0 0 auto;width:100%;height:56px;pointer-events:none}.rooms span{position:absolute;inset:57px 0 0;font:600 11px/20px system-ui,sans-serif;text-align:center;color:#dfe7f5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 4px}
-  .thumbs .alarms,.thumbs .badges{top:${ROOMS_BAR + 4}px}`;
+  .thumbs{--thumbs:${ROOMS_BAR - 6}px}.thumbs .alarms,.thumbs .badges{top:${ROOMS_BAR + 4}px}`;

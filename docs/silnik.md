@@ -323,3 +323,7 @@ Zmieniane są teksty `ShaderChunk` (`gpu.js`, `door-light.js`, `bulb.js`, `scene
 - Duża tekstura? Przez `halved`; to samo płótno w wielu materiałach ma mieć jedno `source` (`decor`).
 - Dwie powierzchnie w jednej płaszczyźnie? Rozsunąć o co najmniej 1 cm.
 - `await` w ładowaniu? Potem sprawdzić `dead`.
+
+## Znaki nad obrazem
+
+Pulsujące obrysy (`alarms.js`) i dym (`smoke.js`) to elementy HTML nad obrazem 3D. Animuje je przeglądarka, więc dom nie jest rysowany od nowa. Po każdym rysowaniu `_placeMarks` w `card.js` przesuwa je na miejsce: `scene.spot(klucz)` rzutuje bryłę z `SPOTS` (`spots.js`), `scene.chimney()` wylot komina. `spotCorners` zwraca `null`, gdy miejsca nie widać: okno po drugiej stronie domu, rzecz w innym pokoju, kosz za domem, garażem albo żywopłotem.

@@ -151,6 +151,23 @@ export function createPlot(wash) {
     for (const s of [-1, 1]) sheet(5, 12, y1 - y0, s * (len / 2 - 2.5), 0, (y0 + y1) / 2, 0x363c42);
   }
 
+  // --- kosze na śmieci: korpus zwężany ku dołowi, klapa ze spadkiem do przodu, uchwyt i dwa kółka z tyłu ---
+  {
+    const { size: [w, d, h], bins } = PLOT.trash, black = 0x1c1f22;
+    for (const { x, y, color, turn } of Object.values(bins)) {
+      const part = (geo, c) => solid.push(dye(geo.rotateY(turn ? Math.PI / 2 : Math.PI).translate(x, G, y), c));      // przód: +z przed obrotem
+      const block = (a, tall, b, dy, z) => new THREE.BoxGeometry(a, tall, b).translate(0, dy + tall / 2, z);
+      const body = block(w - 4, h - 12, d - 8, 4, 1), p = body.attributes.position;
+      for (let i = 0; i < p.count; i++) if (p.getY(i) < h / 2) p.setXYZ(i, p.getX(i) * 0.82, p.getY(i), p.getZ(i) * 0.8 - 2);
+      body.computeVertexNormals(); part(body, color);
+      const lid = block(w, 6, d - 3, h - 8, 1), q = lid.attributes.position;
+      for (let i = 0; i < q.count; i++) if (q.getY(i) > h - 4 && q.getZ(i) > 0) q.setY(i, h - 5);
+      lid.computeVertexNormals(); part(lid, color);
+      part(block(w - 6, 3, 3, h - 7, -d / 2 + 1.5), black);
+      for (const s of [-1, 1]) part(new THREE.CylinderGeometry(9, 9, 4, 14).rotateZ(Math.PI / 2).translate(s * (w / 2 - 6), 9, -d / 2 + 10), black);
+    }
+  }
+
   // --- lampy: słupek 8 x 8, mleczny klosz, daszek ---
   const glass = [];
   for (const [x, y] of PLOT.lamps) {

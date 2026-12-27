@@ -34,6 +34,8 @@ import { buildExterior, createWash } from './exterior.js';
 import { createPlot } from './plot.js';
 import { plotAt } from './plot-touch.js';
 import { roomAt, roomBox, looksInto, OPEN_ZONES } from './zoom.js';
+import { spotCorners } from './spots.js';
+import { hullOf } from './rooms-bar.js';
 import { SIZE, ROOMS, DOORS, DOORWAYS, WINDOWS, SLIDING_PANTRY, DOOR_H, WALL_TILES, CISTERN, ROOF, SCONCES, LAMP_ROOMS, PLOT, GROUND_Z } from './plan.js';
 
 const V = THREE.Vector3;
@@ -804,6 +806,8 @@ export function createScene(container, opts) {
   scene.matrixWorldAutoUpdate = false;
 
   const labelSprites = root.children.filter(o => o.isSprite);
+  // punkt planu [x, y, z] na ekranie w pikselach; null, gdy jest za kamerą
+  const toScreen = ([x, y, z]) => { const p = root.localToWorld(new V(x, z, y)).project(camera); return p.z > 1 ? null : [(p.x + 1) / 2 * container.clientWidth, (1 - p.y) / 2 * container.clientHeight]; };
   const showLabels = () => labelSprites.forEach(s => { s.visible = !!s.userData.shown && !zoom && !outside; });
   // kolorowe podłogi mapy temperatur: tuż nad podłogą, pod dywanami i meblami; tworzone przy pierwszym włączeniu
   const heat = new Map();
@@ -1529,6 +1533,17 @@ export function createScene(container, opts) {
       const r = ROOMS.find(q => q.id === id); if (!r) return null;
       const [x0, y0, x1, y1] = r.rect, w = container.clientWidth, h = container.clientHeight;
       return [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map(([x, y]) => { const p = root.localToWorld(new V(x, wallHeight, y)).project(camera); return [(p.x + 1) / 2 * w, (1 - p.y) / 2 * h]; });
+    },
+    /** Obrys okna, drzwi, kotła albo kosza na ekranie (px); null, gdy z tego miejsca go nie widać. */
+    spot(key) {
+      const eye = root.worldToLocal(camera.position.clone()), corners = spotCorners(key, [eye.x, eye.z, eye.y], { outside, yard: outside && !!yard?.group.parent, zoom: zoom?.id });
+      const flat = corners?.map(toScreen); return flat?.every(Boolean) ? hullOf(flat) : null;
+    },
+    /** Wylot komina na ekranie i skala (px na metr); null poza widokiem z zewnątrz. */
+    chimney() {
+      if (!outside || plot) return null;
+      const [x0, y0, x1, y1] = ROOF.chimney, x = (x0 + x1) / 2, y = (y0 + y1) / 2, a = toScreen([x, y, ROOF.chimneyTop]), b = toScreen([x, y, ROOF.chimneyTop - 100]);
+      return a && b && { x: a[0], y: a[1], size: Math.hypot(a[0] - b[0], a[1] - b[1]) };
     },
     /** Pomiar płynności bieżącego widoku: kamera krąży, obraz w pełnej ostrości albo (light) w takiej, jaką karta daje w ruchu na wolnym urządzeniu. gaps = odstępy między klatkami w ms. */
     measure: (ms, light = false) => new Promise(done => {

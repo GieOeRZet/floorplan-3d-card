@@ -507,6 +507,11 @@ export const PLOT = (() => {
     curbs: [[P1, F, P1 + K, gy + K], [P1 + K, gy, gx, gy + K], [left, F - K, side, F], [bed, base[3] - K, gx, base[3]], [bed, base[3], bed + K, front]],
     fence: { step: 250, h: 150, base: 25, gap: [gate[0], hinge] }, wicket, gate: { y: gate, x: left + 9, tail: 180, h: 150 },
     lamps: Array.from({ length: 5 }, (_, i) => [bed + (gx - bed) * (i + 0.5) / 5, base[3] + 32]), lampH: 50,
-    thujas: { n: 26, x: [bed + 16, gx - 8], y: front - 62, r: 36, h: 170 }      // zwarty żywopłot,
+    thujas: { n: 26, x: [bed + 16, gx - 8], y: front - 62, r: 36, h: 170 },      // zwarty żywopłot
+    // kosze we wnęce poniżej furtki: trzy przy ogrodzeniu od drogi, dwa przy bocznym; turn: przodem w prawo zamiast w stronę domu
+    trash: { size: [48, 55, 93], bins: {
+      plastik: { x: left + 36, y: front - 36, color: 0xe9bd1a }, papier: { x: left + 90, y: front - 36, color: 0x2563b0 }, szklo: { x: left + 144, y: front - 36, color: 0x2f8a46 },
+      bio: { x: left + 36, y: front - 96, color: 0x6e4a2c, turn: true }, zmieszane: { x: left + 36, y: front - 150, color: 0x2e3135, turn: true },
+    } },
   };
 })();

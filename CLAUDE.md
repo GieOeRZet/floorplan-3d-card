@@ -29,6 +29,7 @@ Własna karta Home Assistanta `custom:floorplan-3d-card`: dom 1:1 w centymetrach
 ## Układ
 
 - Plan: x w prawo, y w dół (front = większe y), z w górę; w three `(x, z, y)` w lokalnym układzie `root`. `GROUND_Z` −28, `PLINTH_Z` −14, ściany 260. Wszystkie wymiary są w `src/plan.js`.
+- Pulsujące obrysy i dym to HTML nad obrazem 3D, nie bryły: ciągłe rysowanie domu zjadałoby baterię telefonu. Nowe miejsce dopisuje się do `SPOTS` w `src/spots.js`.
 - `src/scene.js` spina całość (render tylko na żądanie), `src/card.js` to element i stany HA, pokoje i sprzęty mają osobne pliki, działka jest w `src/plot.js`.
 - `src/batch.js`: nieruchome bryły są scalone. To, co się rusza, musi mieć `userData.live`.
 - Światło: dodatki do shaderów tylko przez `createFeature` z `src/hooks.js`; kolejność ustala `rank`. Nie dodawaj `PointLight` z cieniem.

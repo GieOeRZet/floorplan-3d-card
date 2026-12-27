@@ -2,12 +2,13 @@
 import { ROOMS, LAMPS, OUTDOOR } from './plan.js';
 import { OPENINGS, SHUTTERS } from './states.js';
 import { PLOT_PARTS } from './plot-touch.js';
+import { SPOTS, TRASH } from './spots.js';
 import { isDead, normalize } from './popup.js';
 
 const openings = kind => OPENINGS.filter(o => o.kind === kind).map(o => o.id);
 const SECTIONS = {
   rooms: ['Pomieszczenie', ROOMS.map(r => r.id)], doors: ['Drzwi', openings('door')], windows: ['Okno', openings('window')],
-  shutters: ['Roleta', SHUTTERS], lamps: ['Lampa', LAMPS], outdoor: ['Światło zewnętrzne', OUTDOOR], plot: ['Działka', [...PLOT_PARTS, 'overview']],
+  shutters: ['Roleta', SHUTTERS], lamps: ['Lampa', LAMPS], outdoor: ['Światło zewnętrzne', OUTDOOR], plot: ['Działka', [...PLOT_PARTS, 'overview']], trash: ['Kosz', TRASH],
 };
 const ID = /^[a-z_]+\.[a-z0-9_]+$/, FREE_TEXT = ['type', 'name', 'title', 'icon', 'pictures', 'pictures_key', 'card_mod', 'visibility', 'navigate', 'text', 'exclude'];
 
@@ -24,7 +25,9 @@ export function dropUnknown(config) {
     }));
   }
   if (Array.isArray(config.alarms?.items)) {                          // alarm z literówką w pokoju zostaje, tylko bez pokoju
-    clean.alarms = { ...config.alarms, items: config.alarms.items.filter(Boolean).map(item => {
+    clean.alarms = { ...config.alarms, items: config.alarms.items.filter(Boolean).map(entry => {
+      let item = entry;
+      if (entry.spot && !SPOTS[entry.spot]) { unknown.push({ kind: 'Miejsce w alarmie', id: entry.spot, entity: entry.entity }); const { spot, ...plain } = entry; item = plain; }
       if (!item.room || ROOMS.some(r => r.id === item.room)) return item;
       unknown.push({ kind: 'Pokój w alarmie', id: item.room, entity: item.entity });
       const { room, ...rest } = item; return rest;
