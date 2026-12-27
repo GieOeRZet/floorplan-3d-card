@@ -283,7 +283,7 @@ agenda: { calendars: [calendar.przyklad, { entity: calendar.przyklad_smieci, tra
 
 Sekcja `menu` dodaje przycisk w prawym dolnym rogu.
 
-**Panel pokoju.** Po przybliżeniu pokoju przyciski i menu ustępują panelowi: na telefonie wysuwa się z dołu, od 700 px szerokości stoi z prawej. Pokazuje temperaturę (`temperatures`, a bez niej termostat), liczbę świecących lamp i wiersze w kolejności ogrzewanie, światła, roleta, reszta. Suwak ma tylko światło, które potrafi się ściemniać; klimatyzacja z `aircon` otwiera swoje okienko; telewizor ma przełącznik, gdy integracja umie go włączyć i wyłączyć. Dotknięcie nazwy otwiera okno encji. Panel zsuwa się palcem w dół albo dotknięciem nagłówka. `room_panel: false` przywraca samo menu.
+**Panel pokoju.** Po przybliżeniu pokoju przyciski i menu ustępują panelowi: na telefonie wysuwa się z dołu, od 700 px szerokości stoi z prawej. Pokazuje temperaturę (`temperatures`, a bez niej termostat), liczbę świecących lamp i wiersze w kolejności ogrzewanie, światła, roleta, reszta. Suwak ma tylko światło, które potrafi się ściemniać; klimatyzacja z `aircon` otwiera swoje okienko; telewizor ma przełącznik, gdy integracja umie go włączyć i wyłączyć. W sezonie (`outdoor.sople.season`) na końcu listy salonu i kuchni same pojawiają się ozdoby z `lamps`: choinka, domki, gwiazdy w oknie; „Zgaś światło” ich nie gasi. Dotknięcie nazwy otwiera okno encji. Panel zsuwa się palcem w dół albo dotknięciem nagłówka. `room_panel: false` przywraca samo menu.
 
 | Klucz | Działanie |
 |---|---|

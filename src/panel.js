@@ -16,6 +16,12 @@ export function panelItems(config, room) {
   if (own.length) return own;
   return [config.shutters?.[room]?.entity && { entity: config.shutters[room].entity, name: 'Roleta' }, config.rooms?.[room]?.light && { entity: config.rooms[room].light, name: 'Światło' }].filter(Boolean);
 }
+/** Ozdoby pokoju z sekcji lamps: tylko w sezonie, na końcu listy; poza nim gniazda bywają podłączone do czego innego. */
+const ORNAMENTS = { choinka: ['salon', 'Choinka'], domki: ['salon', 'Domki'], gwiazdy_kuchnia: ['kuchnia', 'Gwiazdy w oknie'] };
+export const ornaments = (config, room, states) => lampsNow(config, states).filter(([id, l]) => ORNAMENTS[id]?.[0] === room && l?.entity).map(([id, l]) => ({ ...l, name: ORNAMENTS[id][1], festive: true }));
+const festive = config => Object.keys(ORNAMENTS).map(id => config.lamps?.[id]?.entity).filter(Boolean);
+/** Wszystko, co panel pokoju pokazuje teraz; ozdoba wpisana też w menu.rooms nie powtarza się. */
+export const roomRows = (config, room, states) => { const deco = festive(config); return [...ordered(panelItems(config, room).filter(i => !deco.includes(i.entity)), config), ...ornaments(config, room, states)]; };
 /** Kolejność na liście: ogrzewanie, światła, roleta, reszta. */
 const RANK = { climate: 0, light: 1, cover: 2 };
 export const ordered = (items, config) => items.map((item, i) => [item.entity === config.aircon?.entity ? 3 : RANK[domainOf(item)] ?? 3, i, item]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(q => q[2]);
@@ -56,8 +62,8 @@ export function createPanel(host, config, { onToggle, onMore, onCall, onOff, onO
   button('', '← Cały dom', foot, () => onBack());
   const off = button('off', '', foot, () => { const lit = lights().filter(i => isLit(i, states)); if (lit.length) onOff(lit); });
   let states = {}, seen = null, room = null, items = [], rows = [], mini = false;
-  // ozdoby świąteczne z menu poza sezonem nie są lampami
-  const lights = () => items.filter(i => domainOf(i) === 'light' && !(config.lamps && Object.values(config.lamps).some(l => l.entity === i.entity) && !lampsNow(config, states).some(([, l]) => l.entity === i.entity)));
+  // ozdoby mają własne przełączniki: nie liczą się do lamp i „Zgaś światło” ich nie gasi
+  const lights = () => items.filter(i => domainOf(i) === 'light' && !i.festive);
   const fold = on => { mini = on; el.classList.toggle('mini', on); grip.setAttribute('aria-label', on ? 'Rozwiń panel' : 'Zwiń panel'); grip.setAttribute('aria-expanded', !on); onSize(); };
 
   // zsuwanie palcem; zwykłe dotknięcie nagłówka też zwija i rozwija
@@ -117,10 +123,11 @@ export function createPanel(host, config, { onToggle, onMore, onCall, onOff, onO
     open(item) { const { row, put } = base(item), b = button('key', '›', row, () => onOpen('aircon')); b.setAttribute('aria-label', 'Otwórz ustawienia'); return () => { const s = states[item.entity]; put(s?.state === 'off' ? 'wyłączona' : `włączona, ${degrees(s?.attributes?.temperature ?? 0)}`); }; },
     more(item) { const { row, put } = base(item), b = button('key', '›', row, () => onMore(item.entity)); b.setAttribute('aria-label', 'Szczegóły'); return () => { const s = states[item.entity]; put({ on: 'włączone', off: 'wyłączone' }[s?.state] ?? `${s?.state ?? ''} ${s?.attributes?.unit_of_measurement ?? ''}`.trim()); }; },
   };
-  const kinds = () => items.map(i => rowKind(i, states[i.entity], config)).join();
+  const kinds = () => items.map(i => i.entity + rowKind(i, states[i.entity], config)).join();
   let shape = '';
   const refresh = () => {
     if (el.hidden) return;
+    items = roomRows(config, room, states);
     if (kinds() !== shape) { shape = kinds(); const at = list.scrollTop; list.replaceChildren(); rows = items.map(i => build[rowKind(i, states[i.entity], config)](i)); list.scrollTop = at; }
     rows.forEach(f => f());
     const t = roomTemperature(config, room, states), all = lights(), on = all.filter(i => isLit(i, states)).length;
@@ -131,7 +138,7 @@ export function createPanel(host, config, { onToggle, onMore, onCall, onOff, onO
     update(hass) { if (hass?.states === seen) return; seen = hass?.states; states = seen || {}; refresh(); },
     /** Pokazuje panel pokoju; false, gdy nie ma w nim czego pokazać. */
     show(id) {
-      const next = id ? ordered(panelItems(config, id), config) : [];
+      const next = id ? roomRows(config, id, states) : [];
       if (!next.length) { el.hidden = true; room = null; return false; }
       if (id === room && !el.hidden) return true;
       room = id; items = next; shape = ''; el.hidden = false; list.scrollTop = 0;

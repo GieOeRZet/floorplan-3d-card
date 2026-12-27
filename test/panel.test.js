@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { panelItems, ordered, rowKind, lightsText, roomTemperature, isLit } from '../src/panel.js';
+import { panelItems, ordered, rowKind, lightsText, roomTemperature, isLit, roomRows } from '../src/panel.js';
 import { agendaRows, whenText, dayOf } from '../src/agenda.js';
 
 const config = { aircon: { entity: 'climate.klima' }, temperatures: { salon: 'sensor.t', kuchnia: 'salon' }, rooms: { przedpokoj: { light: 'light.p' } }, shutters: {},
@@ -41,4 +41,11 @@ test('agenda: dzień liczy strefa domu; zakończone znikają, trwające zostają
   assert.equal(agendaRows(bin, at('2026-12-27T07:00:00Z'), zone)[0].when, 'Dziś'); assert.equal(agendaRows(bin, at('2026-12-27T12:00:00Z'), zone).length, 0);
   const rows = agendaRows([{ events: [day('minione', '2026-12-25', '2026-12-27'), day('trwa', '2026-12-26', '2026-12-29'), { summary: 'zepsute', start: {} }, { summary: 'było', start: { dateTime: '2026-12-27T08:00:00Z' }, end: { dateTime: '2026-12-27T09:00:00Z' } }] }], at('2026-12-27T12:00:00Z'), zone);
   assert.deepEqual(rows.map(r => [r.when, r.text]), [['Dziś', 'trwa']]);
+});
+
+test('panel: ozdoby salonu i kuchni tylko w sezonie, na końcu i bez powtórzeń', () => {
+  const c = { ...config, outdoor: { sople: { entity: 'switch.s', season: 'input_boolean.sezon' } }, lamps: { choinka: { entity: 'light.ch' }, domki: { entity: 'switch.d' }, gwiazdy_kuchnia: { entity: 'light.gw' } }, menu: { rooms: { salon: ['light.ch', 'light.a', 'cover.r'] } } };
+  const now = (room, state) => roomRows(c, room, { 'input_boolean.sezon': { state } }).map(i => i.entity);
+  assert.deepEqual(now('salon', 'on'), ['light.a', 'cover.r', 'light.ch', 'switch.d']); assert.deepEqual(now('salon', 'off'), ['light.a', 'cover.r']);
+  assert.deepEqual(now('kuchnia', 'on'), ['light.gw']); assert.deepEqual(now('kuchnia', 'off'), []); assert.deepEqual(now('sypialnia', 'on'), []);
 });
