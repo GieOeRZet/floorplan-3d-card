@@ -38,6 +38,11 @@ Opis techniczny tego, jak powstaje i jak się rysuje dom. Wymiary domu: `src/pla
 | `room-kit.js` | `createKit`: materiały i bryły pokoju, `paintWalls`, `respond`, `halved`, `TOUCH` |
 | `touch.js`, `touch-bridge.js`, `touch-watch.js` | znaczenie dotknięcia, zapasowa droga dotyku, odblokowanie sterowania (rozdział 7, „Dotyk”) |
 | światło | rozdział 8 |
+| `popup.js`, `sheet.js` | okienka encji (kafelki, wykres, termostat) i puste okienko, na którym stoją |
+| `hive.js`, `badges.js` | menu „plaster miodu” i odznaki stanu przy otwartym menu |
+| `panel.js`, `people.js`, `agenda.js` | panel pokoju, domownicy i agenda nad domem |
+| `aircon.js`, `energy.js`, `heat.js`, `timeline.js`, `farewell.js` | okienko klimatyzatora, energia, mapa temperatur, oś dnia, „Dobranoc” i „Wychodzę” |
+| `room-view.js` | rysowanie gotowego pokoju na osobnej karcie (`room-card.js`) |
 
 Dwie mylące nazwy: `wall.js` to **tryb naściennego ekranu** (wygaszanie przycisków, zegar), a nie geometria ścian; `room-lights.js` to czyste funkcje **osobnej karty pokoju** z gotowych obrazów, a nie światło sceny.
 

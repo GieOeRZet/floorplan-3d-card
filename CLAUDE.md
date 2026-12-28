@@ -68,6 +68,7 @@ Własna karta Home Assistanta `custom:floorplan-3d-card`: dom 1:1 w centymetrach
 
 ## Praca i sprawdzanie
 
+- Przed każdym wdrożeniem `npm run straznik` (testy, dist, prywatność, dokumentacja, wersja, obchód wszystkich pokoi w obu stylach). Przegląd całości: umiejętność `/zaloga`. Załoga tylko sprawdza i raportuje; zmienia, wdraża i rozmawia z właścicielem główna sesja. Uruchamiać ją na prośbę właściciela.
 - `npm test`; `npm run build` (dist jest w repo, zawsze budowany bez zmiennych `FLOORPLAN_*`).
 - Podgląd do zdjęć: `FLOORPLAN_PREVIEW=pub/index.html node build.mjs`, potem jeszcze raz samo `node build.mjs`. Katalog `pub/` nie trafia do repo. Dla porównania zachowaj w nim także poprzednią wersję.
 - Skrypty w `tools/podglad/` (Playwright, wynik w `pub/`). Niebo: 0 zima, 1 lato, 2 chmury, 3 zachód, 4 zmierzch z deszczem, 5 noc, 6 śnieg, 7 ulewa, 8 mgła, 9 noc ze śniegiem.

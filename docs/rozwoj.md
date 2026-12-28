@@ -87,6 +87,7 @@ Obie karty w `dist/` powstają przy każdym budowaniu, także z `FLOORPLAN_PREVI
 | `model` | cały model na atrapie karty graficznej (`atrapa.js`): składa się, meble bledną tylko od swojej ściany, zgaszone lampy nie liczą cieni, ostrość w ruchu, zamknięcie domu |
 | `rooms-bar` | kadr i obrys miniatury pomieszczenia |
 | `spots` | które okno, kocioł i kosz widać z danego miejsca, kosze we wnęce, kiedy kosz woła |
+| `straznik` | reguły strażnika: prywatne dane, cięższy widok, pliki bez opisu |
 | `states` | domyślne uchylenia, sterowanie encją, rolety, przeszklenia drzwi, strefa dzienna, kolor lampy RGBIC, wyposażenie `wc`, osobne sterowanie drzwi i okna o tym samym id |
 | `tap` | co robi dotknięcie: przełączają się tylko światła, brama i roleta otwierają okienko, meble i podłoga nic |
 | `touch-bridge` | odtwarzanie `pointer*` z `touch*` bez dublowania; palce, których puszczenia nikt nie zgłosił |
@@ -94,6 +95,23 @@ Obie karty w `dist/` powstają przy każdym budowaniu, także z `FLOORPLAN_PREVI
 | `touch` | co jest lampą, szukanie wokół palca, zegar, podwójne dotknięcie |
 | `walls` | szczelna siatka ścian, obrys 1316 x 944, wymiary pokoi, podłogi i progi |
 | `zoom` | przynależność punktów do pokoi, wycinek zbliżenia, szyfr prywatnych obrazów |
+
+## Strażnik i załoga
+
+`npm run straznik` sprawdza cały projekt naraz (ok. minuty) i kończy się błędem, gdy coś jest źle:
+
+| Sprawdzenie | Co pilnuje |
+|---|---|
+| `testy` | `npm test` |
+| `dist` | karta zbudowana od nowa w kopii jest identyczna z tą w repo i nie waży ponad 1,25 MB |
+| `prywatnosc` | adresy, tokeny, współrzędne, wklejone obrazy oraz słowa z `pub/prywatne.txt` (jedno w wierszu; plik nie trafia do repo). Raport podaje plik, nie treść |
+| `dokumentacja` | każdy plik z `src/` i każdy test jest opisany, a opisany plik istnieje |
+| `wersja` | ta sama w `package.json` i `package-lock.json` |
+| `obchod` | prawdziwa karta w obu stylach: błędy, cały dom i każdy pokój, obrót palcem i dotknięcie pokoju; rysowania i trójkąty najwyżej 8 % ponad `tools/straznik/wzorzec.json`; zdjęcia w `pub/obchod_*.png` |
+
+`npm run straznik -- szybko` pomija przeglądarkę. `npm run straznik -- wzorzec` zapisuje nowy wzorzec, o ile obchód nie ma błędów: tylko wtedy, gdy zmiana kosztu jest zamierzona. Bez pliku z prywatnymi słowami strażnik ostrzega, że imion nie sprawdził.
+
+Strażnik nie ocenia urody ani zgodności ze zdjęciami. Od tego jest załoga w `.claude/agents/` (geometria, światło, wydajność, dotyk, Home Assistant, dokumentacja i sędzia), a prowadzi ją umiejętność `/zaloga`: po dwa niezależne raporty na temat, potem sędzia próbuje każde znalezisko obalić.
 
 ## Podgląd lokalny
 
