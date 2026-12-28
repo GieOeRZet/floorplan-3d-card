@@ -58,11 +58,10 @@ const checks = {
   },
   async obchod() {
     const shell = has('xvfb-run') ? ['xvfb-run', ['-a', 'node']] : ['node', []];
-    const all = [];      // najwyżej dwie przeglądarki naraz
-    for (const pair of [['zwykly', 'rysunek'], ['bryly', 'material']]) all.push(...await Promise.all(pair.map(async style => {
+    const all = await Promise.all(['zwykly', 'rysunek'].map(async style => {
       const { out } = await run(shell[0], [...shell[1], 'tools/straznik/obchod.cjs', style], { ms: 180000, env: { LIBGL_ALWAYS_SOFTWARE: '1' } });
       const line = out.split('\n').find(l => l.startsWith('{"style"')); return line ? JSON.parse(line) : { style, errors: ['brak wyniku: ' + out.slice(-300)], views: {}, touch: {} };
-    })));
+    }));
     const bad = [], warn = [], base = existsSync(BASE) ? JSON.parse(readFileSync(BASE, 'utf8')) : {};
     for (const { style, errors, views, touch } of all) {
       bad.push(...errors.map(e => `${style}: ${e}`));
@@ -73,7 +72,7 @@ const checks = {
       bad.push(...worse.map(t => `${style}: ${t}`)); warn.push(...better.map(t => `${style}: lżej, ${t} (odśwież wzorzec)`));
     }
     if (mode === 'wzorzec') bad.length ? warn.push('wzorzec bez zmian, bo obchód ma błędy') : writeFileSync(BASE, JSON.stringify(Object.fromEntries(all.map(a => [a.style, a.views])), null, 1).replace(/\[\s+(\d+),\s+(\d+)\s+\]/g, '[$1, $2]') + '\n');
-    return { bad, warn, note: `${Object.keys(all[0].views).length} widoków w czterech stylach, zdjęcia w pub/obchod_*.png` };
+    return { bad, warn, note: `${Object.keys(all[0].views).length} widoków w obu stylach, zdjęcia w pub/obchod_*.png` };
   },
 };
 

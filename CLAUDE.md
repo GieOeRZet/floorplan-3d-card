@@ -16,6 +16,7 @@ Własna karta Home Assistanta `custom:floorplan-3d-card`: dom 1:1 w centymetrach
 - Karta ma być lekka na telefonie. Bez fotorealizmu, stylu komiksowego i blueprintu: było, zostało wycofane.
 - Wyjątek, zatwierdzony: osobna karta pokoju w stylu „rysunek” z gotowych obrazów (`floorplan-room-card`). Wygląd i przepis: `tools/rysunek/STYL.md`, wzór `tools/rysunek/wzor.webp`. Obsługuje salon i cały dom (`room: dom`), na osobnym pulpicie.
 - Drugi zapisany styl, „linie” (granatowe bryły, białe krawędzie): `tools/linie/STYL.md`. Tylko wzór na później; w karcie go nie ma i bez prośby nie wdrażać.
+- Wycofane, zapisane do odtworzenia: „bryły” i „material”, `tools/bez-faktur/STYL.md`. Też bez prośby nie wdrażać.
 - Drzwi wewnętrzne uchylone ok. 15°, gdy nie mają czujnika. Okna otwierają się do środka, rolety są na zewnątrz i pokazują prawdziwą pozycję.
 - Żarówki neutralne białe; ciepłe tylko lampki nocne, LED-y i lampy podjazdu.
 - Ozdoby świąteczne i ich światło tylko w sezonie (przełącznik `season`).

@@ -34,10 +34,6 @@ void main(){
   float close = 1. - smoothstep(.25, 1.1, pixel);      // z daleka drobne kreski by się zlały
   float fold = smoothstep(.6, 1.6, bend) * mix(.38, .85, close) * calm, edge = smoothstep(6. + pixel * bold * (9. + 2. * steep), 12. + pixel * bold * (16. + 3. * steep), step2) * mix(.8, 1., close);
   // wygładzenie: sąsiedzi o podobnej barwie, żeby faktury zamieniły się w plamy
-#ifdef PLAIN
-  // dzień jest szary, a barwne światło zostaje barwne; bez uśredniania, bo nie ma faktur
-  vec3 e = enc(c0.rgb); float lo = min(e.r, min(e.g, e.b)), hi = max(e.r, max(e.g, e.b)), seam = 0.; e = mix(vec3(dot(e, L)), e, smoothstep(.10, .34, (hi - lo) / max(hi, .08))); fold *= .75;
-#else
   vec3 sum = c0.rgb * 2.; float n = 2.; vec3 e0 = enc(c0.rgb); float l0 = dot(e0, L), lo = l0, hi = l0, side = 0.;
   for (int i = 0; i < 8; i++) { float k = float(i) * .7854; vec4 c = tone(vec2(cos(k), sin(k)) * w * 1.15); vec3 e = enc(c.rgb); float s = exp(-dot(e - e0, e - e0) * 90.); sum += c.rgb * s; n += s; float l = dot(e, L); side += l; lo = min(lo, l); hi = max(hi, l); }
   // cienka ciemna fuga albo rysa w fakturze: ciemniejsza niż otoczenie, nie zwykłe przejście światła
@@ -46,7 +42,6 @@ void main(){
   // tony w łagodnych stopniach, mocniejsza barwa, chłodniejszy cień
   float q = .1, b = floor(l / q), step1 = (b + clamp((l / q - b - .5) / .6 + .5, 0., 1.)) * q, lum = mix(l, step1, .5);
   e *= lum / max(l, .004); e = mix(vec3(lum), e, 1.32 - .12 * smoothstep(.7, 1., lum)); e = (e - .5) * 1.05 + .5; e += (1. - smoothstep(0., .3, lum)) * vec3(-.004, 0., .016);
-#endif
   float ink = clamp(max(max(fold, edge), seam), 0., 1.) * step(d0 < 1. ? 0. : 1., 0.);
   float halo = d0 < 1. ? 0. : step(min(min(el, er), min(eu, ed)), .9999);      // obrys także po stronie tła
   float alpha = clamp(c0.a, 0., 1.);
@@ -72,8 +67,7 @@ void main(){
   result = vec4(mix(col, vec3(.035, .045, .06), a), mix(alpha, 1., a));
 }`;
 
-/** plain = styl „bryly”: same cienkie, szare kontury brył, bez fug i bez stopniowania tonów. */
-export function createDrawing(renderer, plain = false) {
+export function createDrawing(renderer) {
   const size = new THREE.Vector2(), target = new THREE.WebGLRenderTarget(4, 4, { samples: 4, colorSpace: THREE.SRGBColorSpace, generateMipmaps: false, stencilBuffer: true, depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedInt248Type, undefined, undefined, undefined, undefined, undefined, undefined, THREE.DepthStencilFormat) });
   // barwy zapisane jak na płótnie: poświaty i przezroczystości mieszają się wtedy tak samo jak w zwykłym widoku (inaczej wychodzą bledsze)
   target.isXRRenderTarget = true; target.texture.internalFormat = 'RGBA8';
@@ -81,14 +75,14 @@ export function createDrawing(renderer, plain = false) {
   // barwy i kreski osobno, żeby przy składaniu było widać, czy kreska ma ciąg dalszy
   const sheet = new THREE.WebGLRenderTarget(4, 4, { count: 2, depthBuffer: false, generateMipmaps: false });
   sheet.textures[1].minFilter = sheet.textures[1].magFilter = THREE.NearestFilter;
-  const join = { tint: { value: sheet.textures[0] }, line: { value: sheet.textures[1] }, px: uniforms.px, part: uniforms.part, a: { value: 0 }, ring: { value: 3 }, pen: { value: plain ? new THREE.Color(0.13, 0.135, 0.15) : new THREE.Color(0.030, 0.036, 0.055) } };
+  const join = { tint: { value: sheet.textures[0] }, line: { value: sheet.textures[1] }, px: uniforms.px, part: uniforms.part, a: { value: 0 }, ring: { value: 3 }, pen: { value: new THREE.Color(0.030, 0.036, 0.055) } };
   const page = (values, fragmentShader, extra) => {
     const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, depthTest: false, depthWrite: false, uniforms: values,
       vertexShader: 'out vec2 at;void main(){at=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader, ...extra }));
     quad.frustumCulled = false;
     const stage = new THREE.Scene(); stage.add(quad); return stage;
   };
-  const inked = page(uniforms, plain ? '#define PLAIN' + INK : INK, { blending: THREE.NoBlending });
+  const inked = page(uniforms, INK, { blending: THREE.NoBlending });
   const joined = page(join, JOIN, { transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
   // wygładzony obraz składa się raz, dopiero przy flush: robiony po każdym etapie, i to z szablonem, dławił karty Intela w Windows
   target.resolveStencilBuffer = false; target.held = true;

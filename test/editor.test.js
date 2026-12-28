@@ -45,7 +45,7 @@ test('wartość domyślna nie trafia do konfiguracji', () => {
   assert.deepEqual(change({}, f, false), { view_switch: false });
   assert.deepEqual(change({ view_switch: false }, f, true), {});
   const s = field({ page: 'look' }, {}, 'style');
-  assert.deepEqual(change({ style: 'bryly' }, s, '-'), {}); assert.deepEqual(change({}, s, 'material'), { style: 'material' });
+  assert.deepEqual(change({ style: 'rysunek' }, s, '-'), {}); assert.deepEqual(change({}, s, 'rysunek'), { style: 'rysunek' });
 });
 
 test('sekcja daylight zawsze ma orientację', () => {
@@ -67,8 +67,8 @@ test('kolejność i usuwanie na liście', () => {
 });
 
 test('kopiowanie na inny pulpit zostawia wygląd i klucze pulpitu', () => {
-  const a = { type: 'custom:floorplan-3d-card', style: 'bryly', rooms: { wc: { light: 'light.n' } }, card_mod: 1 }, b = { type: a.type, style: 'material', timeline: false, rooms: { wc: { light: 'light.s' } }, tv: { entity: 'x' }, grid_options: { rows: 4 } };
-  assert.deepEqual(shareInto(a, b), { type: a.type, style: 'material', timeline: false, grid_options: { rows: 4 }, rooms: a.rooms });
+  const a = { type: 'custom:floorplan-3d-card', rooms: { wc: { light: 'light.n' } }, card_mod: 1 }, b = { type: a.type, style: 'rysunek', timeline: false, rooms: { wc: { light: 'light.s' } }, tv: { entity: 'x' }, grid_options: { rows: 4 } };
+  assert.deepEqual(shareInto(a, b), { type: a.type, style: 'rysunek', timeline: false, grid_options: { rows: 4 }, rooms: a.rooms });
   const board = { title: 'T', views: [{ cards: [{ type: 'markdown' }, { type: 'vertical-stack', cards: [b] }] }] }, r = shareAll(a, board);
   assert.equal(r.count, 1); assert.equal(r.differs, true); assert.equal(r.config.views[0].cards[1].cards[0].rooms.wc.light, 'light.n'); assert.deepEqual(r.config.views[0].cards[0], { type: 'markdown' });
   assert.equal(shareAll(a, r.config).differs, false);

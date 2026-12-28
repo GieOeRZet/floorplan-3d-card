@@ -1,4 +1,4 @@
-// obchód: prawdziwa karta w przeglądarce, każdy pokój po kolei; node obchod.cjs <zwykly|rysunek|bryly|material> [plik.html]
+// obchód: prawdziwa karta w przeglądarce, każdy pokój po kolei; node obchod.cjs <zwykly|rysunek> [plik.html]
 // wynik (JSON w ostatniej linii): błędy, rysowania i trójkąty na widok, obrót, dotknięcie pokoju i powrót
 const { chromium } = require('playwright'), path = require('path'), fs = require('fs');
 const [style = 'zwykly', file = 'dist/podglad.html'] = process.argv.slice(2), root = path.resolve(__dirname, '../..');

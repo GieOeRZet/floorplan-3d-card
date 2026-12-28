@@ -1,0 +1,379 @@
+diff --git b/build.mjs a/build.mjs
+index fbfccd6..331656f 100644
+--- b/build.mjs
++++ a/build.mjs
+@@ -14,7 +14,8 @@ const once = { name: 'raz-na-rysowanie', setup: b => b.onLoad({ filter: /three\.
+   let contents = readFileSync(path, 'utf8');
+   for (const [from, to] of [['if ( v.needsUpdate !== false ) {', 'if ( v.needsUpdate !== false && ! ( v.shared === true && ! v.value?.isTexture && u.sent === v && u.sentAt === drawing ) ) { u.sent = v; u.sentAt = drawing;'],
+     ['this.render = function ( scene, camera ) {', 'this.render = function ( scene, camera ) { drawing ++;'], ['class WebGLUniforms {', 'let drawing = 0;\nclass WebGLUniforms {'],
+-    ['if ( renderTarget.samples > 0 ) {\n\n\t\t\tif ( useMultisampledRTT', 'if ( renderTarget.samples > 0 && ! renderTarget.held ) {\n\n\t\t\tif ( useMultisampledRTT']]) {      // drawing.js składa wygładzony obraz raz na klatkę, nie po każdym etapie
++    ['if ( renderTarget.samples > 0 ) {\n\n\t\t\tif ( useMultisampledRTT', 'if ( renderTarget.samples > 0 && ! renderTarget.held ) {\n\n\t\t\tif ( useMultisampledRTT'],      // drawing.js składa wygładzony obraz raz na klatkę, nie po każdym etapie
++    ["parameters.alphaToCoverage ? '#define ALPHA_TO_COVERAGE' : '',", "'#define FLAT ' + ( renderer.flat || 0 ), parameters.alphaToCoverage ? '#define ALPHA_TO_COVERAGE' : '',"]]) {
+     if (contents.split(from).length !== 2) throw new Error(`Inna wersja three: ${from}`);
+     contents = contents.replace(from, to);
+   }
+@@ -177,7 +178,7 @@ const hass = () => (groups(), { states: { ...states }, callService: (d, s, { ent
+ } });
+ const nameOf = (id, name) => names[id] || name;
+ const map = (list, entities, key) => Object.fromEntries(list.map((i, n) => [i, { [key]: entities[n] }]));
+-card.setConfig({ aspect_ratio: 'auto', style: q.has('rysunek') ? 'rysunek' : undefined, elevation: +(q.get('el') || 70), azimuth: +(q.get('az') || 0), mirror: q.has('mirror'),
++card.setConfig({ aspect_ratio: 'auto', style: ['rysunek', 'bryly', 'material'].find(s => q.has(s)), elevation: +(q.get('el') || 70), azimuth: +(q.get('az') || 0), mirror: q.has('mirror'),
+   rooms: Object.fromEntries(rooms.map((i, n) => [i, { light: ids.light[n], name: names[i], color: i === 'wc' || i.startsWith('pokoj_') || i === 'lazienka' || i === 'wiatrolap' || i === 'garderoba' || i === 'salon' ? [255, 253, 250] : undefined }])), doors: map(doors, ids.door, 'entity'),
+   windows: map(windows, ids.window, 'entity'), shutters: map(shutters, ids.shutter, 'entity'), lamps: { lustro_wc: { entity: 'light.lustro_wc', live: 'sensor.wlvp' }, sypialnia_2: { entity: 'light.sypialnia_2' }, sypialnia_1: { entity: 'light.sypialnia_1' }, panele_pn: { entity: 'light.panele_pn', color: [255, 120, 190] }, pasek_pd: { entity: 'light.pasek_pd', live: 'sensor.wlvp', color: [150, 170, 255] },
+     pasek_salon: { entity: 'light.pasek_salon', live: 'sensor.wlvp' }, pasek_rtv: { entity: 'light.pasek_rtv', live: 'sensor.wlvp' }, szafka: { entity: 'light.szafka' }, choinka: { entity: 'light.choinka' }, domki: { entity: 'light.domki' }, jadalnia_2: { entity: 'light.jadalnia_2' }, jadalnia_1: { entity: 'light.jadalnia_1' }, kuchnia_sufit: { entity: 'light.kuchnia_sufit' }, kuchnia_blat: { entity: 'light.kuchnia_blat' }, gwiazdy_kuchnia: { entity: 'light.gwiazdy_kuchnia' } },
+diff --git b/src/card.js a/src/card.js
+index 7753dae..a04a620 100644
+--- b/src/card.js
++++ a/src/card.js
+@@ -30,6 +30,7 @@ import { createPeople, PEOPLE_CSS } from './people.js';
+ import { createAgenda, AGENDA_CSS } from './agenda.js';
+ import { createPanel, PANEL_CSS } from './panel.js';
+ import { press } from './popup.js';
++import { STYLES } from './flat.js';
+ import './editor.js';
+ import { createRoomsBar, ROOMS_BAR, ROOMS_BAR_CSS } from './rooms-bar.js';
+ import { dropUnknown, usedEntities, missingEntities, silentEntities, createProblems, PROBLEMS_CSS } from './problems.js';
+@@ -46,7 +47,7 @@ const park = (key, scene) => { unpark(); scene.park(); parked = { key, scene, ti
+ class Floorplan3dCard extends HTMLElement {
+   setConfig(config) {
+     if (config.view && !['inside', 'outside', 'plot'].includes(config.view)) throw new Error('view: inside, outside albo plot');
+-    if (config.style && config.style !== 'rysunek') throw new Error('style: rysunek albo bez tego wpisu');
++    if (config.style && !STYLES[config.style]) throw new Error('style: rysunek, bryly, material albo bez tego wpisu');
+     if (config.daylight && !Number.isFinite(config.daylight.orientation)) throw new Error('daylight.orientation: azymut (stopnie), w który patrzy górna krawędź rzutu');
+     // literówka albo konfiguracja nowsza niż karta w pamięci przeglądarki: pomiń wpis i pokaż go w panelu
+     const checked = dropUnknown(config);
+@@ -116,7 +117,7 @@ class Floorplan3dCard extends HTMLElement {
+       onCall: (domain, service, data) => this._hass?.callService(domain, service, data),
+       onHistory: (id, from, to) => this._hass.callWS({ type: 'history/history_during_period', start_time: from.toISOString(), end_time: to.toISOString(), entity_ids: [id], minimal_response: true, no_attributes: true }),
+     };
+-    this._smoke = createSmoke(box, c.style === 'rysunek');
++    this._smoke = createSmoke(box, STYLES[c.style]?.drawn);
+     this._sky = createSky(box);
+     this._rooms = this._withRooms ? createRoomsBar(box, c.rooms, id => this._zoomTo(id)) : null;
+     this._alarms = createAlarms(box, id => { if (!this._scene) return; this._timeline?.hide(); this._hive?.close(); if (this._outside) { this._outside = false; this._showView(); } this._zoomTo(id); });
+@@ -175,7 +176,7 @@ class Floorplan3dCard extends HTMLElement {
+         mirror: c.mirror ?? false,
+         orientation: c.daylight?.orientation,
+         interactive: c.interactive ?? true,
+-        ...(c.style === 'rysunek' && { drawn: true }), ...(this._withRooms && { header: ROOMS_BAR }),
++        ...(c.style && { style: c.style }), ...(this._withRooms && { header: ROOMS_BAR }),
+       }, hand = {
+         // system zabrał kartę graficzną (np. aplikacja długo w tle): budujemy dom od nowa, ale nie w kółko
+         // po kilku próbach w ciągu minuty mówimy, co się stało, zamiast zostawić obraz, który na nic nie reaguje
+diff --git b/src/drawing.js a/src/drawing.js
+index 3b50186..952e2a9 100644
+--- b/src/drawing.js
++++ a/src/drawing.js
+@@ -34,6 +34,10 @@ void main(){
+   float close = 1. - smoothstep(.25, 1.1, pixel);      // z daleka drobne kreski by się zlały
+   float fold = smoothstep(.6, 1.6, bend) * mix(.38, .85, close) * calm, edge = smoothstep(6. + pixel * bold * (9. + 2. * steep), 12. + pixel * bold * (16. + 3. * steep), step2) * mix(.8, 1., close);
+   // wygładzenie: sąsiedzi o podobnej barwie, żeby faktury zamieniły się w plamy
++#ifdef PLAIN
++  // dzień jest szary, a barwne światło zostaje barwne; bez uśredniania, bo nie ma faktur
++  vec3 e = enc(c0.rgb); float lo = min(e.r, min(e.g, e.b)), hi = max(e.r, max(e.g, e.b)), seam = 0.; e = mix(vec3(dot(e, L)), e, smoothstep(.10, .34, (hi - lo) / max(hi, .08))); fold *= .75;
++#else
+   vec3 sum = c0.rgb * 2.; float n = 2.; vec3 e0 = enc(c0.rgb); float l0 = dot(e0, L), lo = l0, hi = l0, side = 0.;
+   for (int i = 0; i < 8; i++) { float k = float(i) * .7854; vec4 c = tone(vec2(cos(k), sin(k)) * w * 1.15); vec3 e = enc(c.rgb); float s = exp(-dot(e - e0, e - e0) * 90.); sum += c.rgb * s; n += s; float l = dot(e, L); side += l; lo = min(lo, l); hi = max(hi, l); }
+   // cienka ciemna fuga albo rysa w fakturze: ciemniejsza niż otoczenie, nie zwykłe przejście światła
+@@ -42,6 +46,7 @@ void main(){
+   // tony w łagodnych stopniach, mocniejsza barwa, chłodniejszy cień
+   float q = .1, b = floor(l / q), step1 = (b + clamp((l / q - b - .5) / .6 + .5, 0., 1.)) * q, lum = mix(l, step1, .5);
+   e *= lum / max(l, .004); e = mix(vec3(lum), e, 1.32 - .12 * smoothstep(.7, 1., lum)); e = (e - .5) * 1.05 + .5; e += (1. - smoothstep(0., .3, lum)) * vec3(-.004, 0., .016);
++#endif
+   float ink = clamp(max(max(fold, edge), seam), 0., 1.) * step(d0 < 1. ? 0. : 1., 0.);
+   float halo = d0 < 1. ? 0. : step(min(min(el, er), min(eu, ed)), .9999);      // obrys także po stronie tła
+   float alpha = clamp(c0.a, 0., 1.);
+@@ -67,7 +72,8 @@ void main(){
+   result = vec4(mix(col, vec3(.035, .045, .06), a), mix(alpha, 1., a));
+ }`;
+ 
+-export function createDrawing(renderer) {
++/** plain = styl „bryly”: same cienkie, szare kontury brył, bez fug i bez stopniowania tonów. */
++export function createDrawing(renderer, plain = false) {
+   const size = new THREE.Vector2(), target = new THREE.WebGLRenderTarget(4, 4, { samples: 4, colorSpace: THREE.SRGBColorSpace, generateMipmaps: false, stencilBuffer: true, depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedInt248Type, undefined, undefined, undefined, undefined, undefined, undefined, THREE.DepthStencilFormat) });
+   // barwy zapisane jak na płótnie: poświaty i przezroczystości mieszają się wtedy tak samo jak w zwykłym widoku (inaczej wychodzą bledsze)
+   target.isXRRenderTarget = true; target.texture.internalFormat = 'RGBA8';
+@@ -75,14 +81,14 @@ export function createDrawing(renderer) {
+   // barwy i kreski osobno, żeby przy składaniu było widać, czy kreska ma ciąg dalszy
+   const sheet = new THREE.WebGLRenderTarget(4, 4, { count: 2, depthBuffer: false, generateMipmaps: false });
+   sheet.textures[1].minFilter = sheet.textures[1].magFilter = THREE.NearestFilter;
+-  const join = { tint: { value: sheet.textures[0] }, line: { value: sheet.textures[1] }, px: uniforms.px, part: uniforms.part, a: { value: 0 }, ring: { value: 3 }, pen: { value: new THREE.Color(0.030, 0.036, 0.055) } };
++  const join = { tint: { value: sheet.textures[0] }, line: { value: sheet.textures[1] }, px: uniforms.px, part: uniforms.part, a: { value: 0 }, ring: { value: 3 }, pen: { value: plain ? new THREE.Color(0.13, 0.135, 0.15) : new THREE.Color(0.030, 0.036, 0.055) } };
+   const page = (values, fragmentShader, extra) => {
+     const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, depthTest: false, depthWrite: false, uniforms: values,
+       vertexShader: 'out vec2 at;void main(){at=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader, ...extra }));
+     quad.frustumCulled = false;
+     const stage = new THREE.Scene(); stage.add(quad); return stage;
+   };
+-  const inked = page(uniforms, INK, { blending: THREE.NoBlending });
++  const inked = page(uniforms, plain ? '#define PLAIN' + INK : INK, { blending: THREE.NoBlending });
+   const joined = page(join, JOIN, { transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
+   // wygładzony obraz składa się raz, dopiero przy flush: robiony po każdym etapie, i to z szablonem, dławił karty Intela w Windows
+   target.resolveStencilBuffer = false; target.held = true;
+diff --git b/src/editor-pages.js a/src/editor-pages.js
+index c58b44e..a31f011 100644
+--- b/src/editor-pages.js
++++ a/src/editor-pages.js
+@@ -155,7 +155,7 @@ const PAGES = {
+     ['share', 'mdi:content-copy', 'Przenieś na inne pulpity', 'te same encje w pozostałych stylach'],
+   ].map(([id, i, title, sub]) => ({ to: { page: id }, icon: i, title, sub })) }] }),
+   look: c => ({ title: 'Wygląd', blocks: [
+-    { fields: [pick(['style'], 'Styl', [[NONE, '3D dom'], ['rysunek', '3D rysunek']], { ...orNone, mode: 'list' }),
++    { fields: [pick(['style'], 'Styl', [[NONE, '3D dom'], ['rysunek', '3D rysunek'], ['bryly', '3D bryły'], ['material', '3D material']], { ...orNone, mode: 'list' }),
+       pick(['view'], 'Widok na start', [['inside', 'Wnętrze'], ['outside', 'Z zewnątrz'], ...(c.plot?.overview ? [['plot', 'Działka z góry']] : [])], { def: 'inside' })] },
+     { title: 'Przyciski i dotyk', fields: [flag(['view_switch'], 'Przycisk „Pokaż z zewnątrz”', true, 'Jego przytrzymanie otwiera panel „To urządzenie”.'), flag(['timeline'], 'Przycisk „Oś dnia”', true), flag(['thumbnails'], 'Miniatury pomieszczeń nad zbliżeniem', !!c.style), flag(['room_panel'], 'Panel pokoju po przybliżeniu', true),
+       flag(['room_zoom'], 'Dotknięcie przybliża pokój', true, 'Wyłączone: dotknięcie od razu działa na lampy i drzwi.'), flag(['interactive'], 'Obracanie i przybliżanie palcem', true)] },
+diff --git b/src/flat.js a/src/flat.js
+new file mode 100644
+index 0000000..bb7b771
+--- /dev/null
++++ a/src/flat.js
+@@ -0,0 +1,62 @@
++// Style „bryly” i „material” na żywym modelu: ta sama geometria, światła i cienie, tylko bez faktur i z własnymi barwami.
++// bryly: wszystko z jednego szarego materiału, bez drobiazgów, z kreską z drawing.js; material: gładkie, żywsze barwy bez kreski.
++import * as THREE from 'three';
++
++/** Style karty: drawn = przebieg z kreską, flat = numer dla programów (0 = zwykłe materiały). */
++export const STYLES = { rysunek: { drawn: true, flat: 0 }, bryly: { drawn: true, flat: 1 }, material: { drawn: false, flat: 2 } };
++
++// FLAT dopisuje do programów renderer (zob. build.mjs), więc dwie karty w różnych stylach sobie nie przeszkadzają
++const edit = (name, from, to) => { if (!THREE.ShaderChunk[name].includes(from)) throw new Error(`Inna wersja three: ${name}`); THREE.ShaderChunk[name] = THREE.ShaderChunk[name].replace(from, to); };
++edit('map_fragment', 'diffuseColor *= sampledDiffuseColor;', `#if defined( STANDARD ) && FLAT == 1
++		sampledDiffuseColor.rgb = vec3( 0.24 + 1.05 * pow( dot( textureLod( map, vMapUv, 16.0 ).rgb, vec3( 0.2126, 0.7152, 0.0722 ) ), 0.65 ) );
++	#elif defined( STANDARD ) && FLAT == 2
++	{	// najmniejsza kopia tekstury to jej średnia barwa; obrazy bez kopii zostają, jakie są
++		vec3 c = textureLod( map, vMapUv, 16.0 ).rgb;
++		float l = max( dot( c, vec3( 0.2126, 0.7152, 0.0722 ) ), 1e-4 );
++		sampledDiffuseColor.rgb = clamp( mix( vec3( l ), c, 1.3 ), 0.0, 1.0 ) * pow( l, -0.22 );
++	}
++	#endif
++	diffuseColor *= sampledDiffuseColor;`);
++edit('color_fragment', '#if defined( USE_COLOR ) || defined( USE_COLOR_ALPHA )', '#if ( defined( USE_COLOR ) || defined( USE_COLOR_ALPHA ) ) && ! ( defined( STANDARD ) && FLAT == 1 )');
++THREE.ShaderChunk.normal_fragment_maps = `#if defined( STANDARD ) && FLAT > 0
++	roughnessFactor = 1.0; metalnessFactor = 0.0;
++#else
++${THREE.ShaderChunk.normal_fragment_maps}
++#endif`;
++
++const hsl = {};
++/** Barwa materiału w danym stylu (zmienia podaną). */
++export function restyle(color, flat) {
++  if (!flat) return color;
++  color.getHSL(hsl, THREE.SRGBColorSpace);
++  if (flat === 1) return color.setScalar(0.26 + 0.28 * hsl.l);      // jeden szary: ślad dawnej jasności, żeby dach nie zlał się z trawnikiem
++  // szarości zostają szare, barwy robią się czystsze, a ciemne trochę jaśniejsze
++  return color.setHSL(hsl.h, Math.min(1, hsl.s > 0.12 ? hsl.s * 1.35 : hsl.s * 0.5), hsl.l ** 0.76, THREE.SRGBColorSpace);
++}
++
++const box = new THREE.Box3(), size = new THREE.Vector3();
++/** Drobiazg, który w stylu „bryly” znika; bryły lamp i wszystko, co reaguje na dotyk, zostaje. */
++export function trifle(o) {
++  let lamp = false; for (let p = o; p; p = p.parent) { if (p.userData.live) return false; lamp ||= !!p.userData.tap; }
++  if ([o.material].flat().some(m => !m?.isMeshStandardMaterial || (m.emissiveIntensity > 0 && m.emissive.getHex()))) return false;
++  if (!o.isInstancedMesh && [o.material].flat().some(m => m.alphaTest)) return true;      // naklejki i ażurowe maty
++  o.geometry.boundingBox || o.geometry.computeBoundingBox(); box.copy(o.geometry.boundingBox);
++  if (!o.isInstancedMesh) box.applyMatrix4(o.matrixWorld);
++  box.getSize(size); const [a, b, c] = size.toArray().sort((p, q) => p - q);
++  if (lamp) return b < 1.4 && c < 40;      // z lamp znikają tylko druciki
++  return o.isInstancedMesh ? c < 12 : c < 30 || (b < 3 && c < 60) || (a < 2.5 && c < 110 && b > 6 && size.y > 6);
++}
++
++/** Przerabia materiały dołożone od poprzedniego wywołania; wołać, zanim lampy zapamiętają barwy. */
++export function createFlat(renderer, flat) {
++  renderer.flat = flat;
++  const done = new Set(), seen = new Set();
++  return top => {
++    if (!flat) return;
++    top.updateWorldMatrix(true, true);
++    top.traverse(o => {
++      for (const m of [o.material].flat()) if (m?.isMeshStandardMaterial && !done.has(m)) { done.add(m); restyle(m.color, flat); }
++      if (flat === 1 && o.isMesh && !seen.has(o)) { seen.add(o); if (trifle(o)) o.visible = false; }
++    });
++  };
++}
+diff --git b/src/scene.js a/src/scene.js
+index 4ddf4aa..c16ba4c 100644
+--- b/src/scene.js
++++ a/src/scene.js
+@@ -19,6 +19,7 @@ import { createDoorLight } from './door-light.js';
+ import { hangSconces } from './sconces.js';
+ import { innerSill, outerSill, OUTER_SILL } from './sills.js';
+ import { createDrawing } from './drawing.js';
++import { createFlat, STYLES } from './flat.js';
+ import { createDaymap } from './daylight-shader.js';
+ import { unify, twin } from './hooks.js';
+ import { averageLevel, skyOf, spreadDaylight, sunDirection, smooth } from './daylight.js';
+@@ -55,9 +56,9 @@ export async function loadPicture(url) {
+ 
+ export function createScene(container, opts) {
+   const born = performance.now();
+-  const { wallHeight, elevation, azimuth, mirror, interactive, orientation, drawn, header = 0 } = opts;      // drawn: styl rysunkowy, header: wysokość paska nad zbliżeniem
++  const { wallHeight, elevation, azimuth, mirror, interactive, orientation, style, header = 0 } = opts, { drawn = false, flat = 0 } = STYLES[style] ?? {};      // drawn: styl z kreską, flat: styl bez faktur, header: wysokość paska nad zbliżeniem
+   const { onTap, onZoom, onBack, onDraw, onLost } = opts; let hand = { onTap, onZoom, onBack, onDraw, onLost };       // po przeniesieniu do nowej karty słucha już jej
+-  const renderer = new THREE.WebGLRenderer({ antialias: !drawn, alpha: true, stencil: !drawn }), drawing = drawn ? createDrawing(renderer) : null;
++  const renderer = new THREE.WebGLRenderer({ antialias: !drawn, alpha: true, stencil: !drawn }), drawing = drawn ? createDrawing(renderer, flat === 1) : null, flatten = createFlat(renderer, flat);
+   renderer.debug.checkShaderErrors = !!globalThis.FLOORPLAN_DEBUG;      // samo pytanie o błędy zatrzymuje start; w podglądzie jest włączone
+   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+   renderer.shadowMap.enabled = true;
+@@ -1391,7 +1392,7 @@ export function createScene(container, opts) {
+   // przed umeblowaniem pamiętamy tylko ostatnie polecenie każdego rodzaju (paski LED przysyłają ich kilkanaście na sekundę)
+   const later = f => { const kind = kinds++; return (...a) => { if (furnished) { f(...a); return; } const key = kind + (typeof a[0] === 'string' ? a[0] : ''); waiting.delete(key); waiting.set(key, () => f(...a)); }; };
+   const paints = top => { const all = new Set(); top.traverse(o => { for (const m of [o.material].flat()) if (m?.isMeshStandardMaterial) all.add(m); }); return all; };
+-  cover(); { const early = paints(scene), join = unify(early); for (const m of early) join(m, true); }
++  flatten(scene); cover(); { const early = paints(scene), join = unify(early); for (const m of early) join(m, true); }
+   castAgain();
+   const breathe = () => new Promise(r => { const c = new MessageChannel(), go = () => { c.port1.close(); r(); }; c.port1.onmessage = go; if (document.hidden) c.port2.postMessage(0); else requestAnimationFrame(() => c.port2.postMessage(0)); });
+   const marks = [], mark = name => marks.push([name, Math.round(performance.now() - born)]);      // co ile trwało, do panelu "To urządzenie"
+@@ -1403,7 +1404,7 @@ export function createScene(container, opts) {
+     await breathe();
+     const shell = new Set(root.children), held = [], early = paints(scene);
+     const hold = () => { for (const o of [...root.children]) if (!shell.has(o) && o !== exterior.group && ![...heat.values()].includes(o)) { root.remove(o); held.push(o); } };
+-    for (const stage of stages) { if (dead) return; stage(); hold(); await breathe(); }
++    for (const stage of stages) { if (dead) return; stage(); flatten(scene); hold(); await breathe(); }
+     if (dead) return;
+     const show = () => { for (const o of held) root.add(o); };
+     show(); survey(); cover(); const names = o => { const [x0, y0, x1, y1] = o.userData.span || [0, 0, 0, 0]; return roomAt((x0 + x1) / 2, (y0 + y1) / 2, 30) || 'dwór'; };
+@@ -1482,7 +1483,8 @@ export function createScene(container, opts) {
+       else if (lamp) remember(LAMP_ROOM[id], id, () => lamp(on, rgb, brightness));
+       render();
+     }),
+-    setPicture: later((id, texture) => { southRoom.setPicture(id, texture); render(); }),
++    setPicture: later((id, texture) => { if (flat === 2) { texture.generateMipmaps = false; texture.minFilter = THREE.LinearFilter; }      // bez mniejszych kopii styl gładki zostawia obraz (zob. flat.js)
++      southRoom.setPicture(id, texture); render(); }),
+     setOutside, control, revive,
+     /** Do testów: bryły pokoju, które bledną od strony ściany side (0 zachód, 1 północ, 2 wschód, 3 południe rzutu). */
+     blockers: findBlockers,
+diff --git b/test/editor.test.js a/test/editor.test.js
+index 177f23c..4fae9f3 100644
+--- b/test/editor.test.js
++++ a/test/editor.test.js
+@@ -45,7 +45,7 @@ test('wartość domyślna nie trafia do konfiguracji', () => {
+   assert.deepEqual(change({}, f, false), { view_switch: false });
+   assert.deepEqual(change({ view_switch: false }, f, true), {});
+   const s = field({ page: 'look' }, {}, 'style');
+-  assert.deepEqual(change({ style: 'rysunek' }, s, '-'), {}); assert.deepEqual(change({}, s, 'rysunek'), { style: 'rysunek' });
++  assert.deepEqual(change({ style: 'bryly' }, s, '-'), {}); assert.deepEqual(change({}, s, 'material'), { style: 'material' });
+ });
+ 
+ test('sekcja daylight zawsze ma orientację', () => {
+@@ -67,8 +67,8 @@ test('kolejność i usuwanie na liście', () => {
+ });
+ 
+ test('kopiowanie na inny pulpit zostawia wygląd i klucze pulpitu', () => {
+-  const a = { type: 'custom:floorplan-3d-card', rooms: { wc: { light: 'light.n' } }, card_mod: 1 }, b = { type: a.type, style: 'rysunek', timeline: false, rooms: { wc: { light: 'light.s' } }, tv: { entity: 'x' }, grid_options: { rows: 4 } };
+-  assert.deepEqual(shareInto(a, b), { type: a.type, style: 'rysunek', timeline: false, grid_options: { rows: 4 }, rooms: a.rooms });
++  const a = { type: 'custom:floorplan-3d-card', style: 'bryly', rooms: { wc: { light: 'light.n' } }, card_mod: 1 }, b = { type: a.type, style: 'material', timeline: false, rooms: { wc: { light: 'light.s' } }, tv: { entity: 'x' }, grid_options: { rows: 4 } };
++  assert.deepEqual(shareInto(a, b), { type: a.type, style: 'material', timeline: false, grid_options: { rows: 4 }, rooms: a.rooms });
+   const board = { title: 'T', views: [{ cards: [{ type: 'markdown' }, { type: 'vertical-stack', cards: [b] }] }] }, r = shareAll(a, board);
+   assert.equal(r.count, 1); assert.equal(r.differs, true); assert.equal(r.config.views[0].cards[1].cards[0].rooms.wc.light, 'light.n'); assert.deepEqual(r.config.views[0].cards[0], { type: 'markdown' });
+   assert.equal(shareAll(a, r.config).differs, false);
+diff --git b/test/flat.test.js a/test/flat.test.js
+new file mode 100644
+index 0000000..ba03157
+--- /dev/null
++++ a/test/flat.test.js
+@@ -0,0 +1,25 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import * as THREE from 'three';
++import { restyle, trifle, STYLES } from '../src/flat.js';
++
++const mesh = (w, h, d, o = {}) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial(o)); m.updateWorldMatrix(true, true); return m; };
++
++test('bryły: każda barwa staje się szara, jasna zostaje jaśniejsza od ciemnej', () => {
++  const red = restyle(new THREE.Color(0xcc2020), 1), white = restyle(new THREE.Color(0xffffff), 1), black = restyle(new THREE.Color(0x101010), 1);
++  assert.ok(red.r === red.g && red.g === red.b); assert.ok(white.r > red.r && red.r > black.r && black.r > 0.2);
++});
++
++test('material: szary nie nabiera barwy, barwa zostaje przy swoim odcieniu', () => {
++  const grey = restyle(new THREE.Color(0x808080), 2), blue = new THREE.Color(0x4a77ab), was = blue.getHSL({}).h;
++  assert.ok(Math.abs(grey.r - grey.b) < 1e-6); assert.ok(Math.abs(restyle(blue, 2).getHSL({}).h - was) < 0.03);
++});
++
++test('zwykły styl niczego nie zmienia', () => { assert.equal(restyle(new THREE.Color(0x123456), 0).getHex(), 0x123456); assert.equal(STYLES.rysunek.flat, 0); });
++
++test('bryły: znikają drobiazgi, zostają meble i to, czego się dotyka', () => {
++  assert.ok(trifle(mesh(10, 12, 8))); assert.ok(!trifle(mesh(90, 45, 60)));
++  const lamp = mesh(12, 12, 12); lamp.userData.tap = ['room', 'salon']; assert.ok(!trifle(lamp));
++  const wire = mesh(0.4, 30, 0.4); wire.userData.tap = ['room', 'salon']; assert.ok(trifle(wire));
++  assert.ok(!trifle(mesh(10, 10, 10, { emissive: 0xffffff })));
++});
+diff --git b/tools/straznik/obchod.cjs a/tools/straznik/obchod.cjs
+index cc4269b..dbfe078 100644
+--- b/tools/straznik/obchod.cjs
++++ a/tools/straznik/obchod.cjs
+@@ -1,4 +1,4 @@
+-// obchód: prawdziwa karta w przeglądarce, każdy pokój po kolei; node obchod.cjs <zwykly|rysunek> [plik.html]
++// obchód: prawdziwa karta w przeglądarce, każdy pokój po kolei; node obchod.cjs <zwykly|rysunek|bryly|material> [plik.html]
+ // wynik (JSON w ostatniej linii): błędy, rysowania i trójkąty na widok, obrót, dotknięcie pokoju i powrót
+ const { chromium } = require('playwright'), path = require('path'), fs = require('fs');
+ const [style = 'zwykly', file = 'dist/podglad.html'] = process.argv.slice(2), root = path.resolve(__dirname, '../..');
+diff --git b/tools/straznik/straznik.mjs a/tools/straznik/straznik.mjs
+index e7d9ab3..4c179f1 100644
+--- b/tools/straznik/straznik.mjs
++++ a/tools/straznik/straznik.mjs
+@@ -58,10 +58,11 @@ const checks = {
+   },
+   async obchod() {
+     const shell = has('xvfb-run') ? ['xvfb-run', ['-a', 'node']] : ['node', []];
+-    const all = await Promise.all(['zwykly', 'rysunek'].map(async style => {
++    const all = [];      // najwyżej dwie przeglądarki naraz
++    for (const pair of [['zwykly', 'rysunek'], ['bryly', 'material']]) all.push(...await Promise.all(pair.map(async style => {
+       const { out } = await run(shell[0], [...shell[1], 'tools/straznik/obchod.cjs', style], { ms: 180000, env: { LIBGL_ALWAYS_SOFTWARE: '1' } });
+       const line = out.split('\n').find(l => l.startsWith('{"style"')); return line ? JSON.parse(line) : { style, errors: ['brak wyniku: ' + out.slice(-300)], views: {}, touch: {} };
+-    }));
++    })));
+     const bad = [], warn = [], base = existsSync(BASE) ? JSON.parse(readFileSync(BASE, 'utf8')) : {};
+     for (const { style, errors, views, touch } of all) {
+       bad.push(...errors.map(e => `${style}: ${e}`));
+@@ -72,7 +73,7 @@ const checks = {
+       bad.push(...worse.map(t => `${style}: ${t}`)); warn.push(...better.map(t => `${style}: lżej, ${t} (odśwież wzorzec)`));
+     }
+     if (mode === 'wzorzec') bad.length ? warn.push('wzorzec bez zmian, bo obchód ma błędy') : writeFileSync(BASE, JSON.stringify(Object.fromEntries(all.map(a => [a.style, a.views])), null, 1).replace(/\[\s+(\d+),\s+(\d+)\s+\]/g, '[$1, $2]') + '\n');
+-    return { bad, warn, note: `${Object.keys(all[0].views).length} widoków w obu stylach, zdjęcia w pub/obchod_*.png` };
++    return { bad, warn, note: `${Object.keys(all[0].views).length} widoków w czterech stylach, zdjęcia w pub/obchod_*.png` };
+   },
+ };
+ 
+diff --git b/tools/straznik/wzorzec.json a/tools/straznik/wzorzec.json
+index 1fdb599..b9d28e7 100644
+--- b/tools/straznik/wzorzec.json
++++ a/tools/straznik/wzorzec.json
+@@ -30,5 +30,37 @@
+   "wiatrolap": [226, 389411],
+   "wc": [170, 294300],
+   "spizarnia": [169, 391854]
++ },
++ "bryly": {
++  "dom": [342, 419504],
++  "garderoba": [76, 150559],
++  "lazienka": [224, 383711],
++  "sypialnia": [264, 421241],
++  "pokoj_pn": [346, 487216],
++  "salon": [497, 525800],
++  "jadalnia": [199, 395867],
++  "kuchnia": [289, 381216],
++  "przedpokoj": [425, 456430],
++  "pokoj_pd": [265, 357612],
++  "kotlownia": [239, 498819],
++  "wiatrolap": [227, 389566],
++  "wc": [171, 298756],
++  "spizarnia": [170, 392289]
++ },
++ "material": {
++  "dom": [346, 435697],
++  "garderoba": [73, 152573],
++  "lazienka": [224, 395990],
++  "sypialnia": [268, 438884],
++  "pokoj_pn": [347, 502691],
++  "salon": [502, 542327],
++  "jadalnia": [202, 408022],
++  "kuchnia": [289, 390534],
++  "przedpokoj": [426, 472213],
++  "pokoj_pd": [267, 378715],
++  "kotlownia": [239, 520158],
++  "wiatrolap": [224, 400133],
++  "wc": [168, 305022],
++  "spizarnia": [167, 402576]
+  }
+ }
