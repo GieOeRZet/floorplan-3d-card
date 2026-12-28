@@ -296,6 +296,7 @@ W nawiasie commit, w którym jest rozwiązanie. Gdy nie wynika to z opisu commit
 | Paski światła na elewacji | granica strefy leżała równo w licu ściany | strefa kończy się 4 cm wcześniej (`ENTRY`) | żadnej granicy w shaderze nie kłaść w płaszczyźnie bryły |
 | Obraz nieostry po przelocie | `sharpen` wypadał w trakcie lotu i nikt go nie ponawiał | ponowienie na końcu `flyTo` | |
 | Blade paski LED w stylu „rysunek” | przezroczystości mieszane w innym kodowaniu barw | bufor trzyma barwy zakodowane jak płótno (`8ef787c`) | nie zmieniać typu bufora bez porównania stylów |
+| Karta rośnie bez końca w edycji pulpitu | płótno leżało w układzie strony i rozpychało kartę, do której się dopasowuje | płótno ma `position:absolute` | strażnik sprawdza to w obchodzie (`edycja`) |
 
 ### Dane i decyzje
 

@@ -64,7 +64,8 @@ export function createScene(container, opts) {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   container.appendChild(renderer.domElement);
-  renderer.domElement.style.display = 'block'; safeCapture(renderer.domElement);
+  renderer.domElement.style.cssText = 'display:block;position:absolute;inset:0';      // poza układem strony: obraz nie może rozpychać karty, bo dopasowuje się do niej i rosłaby bez końca (edycja pulpitu)
+  safeCapture(renderer.domElement);
 
   const scene = new THREE.Scene();
   const root = new THREE.Group();           // układ planu: (x, z, y)

@@ -42,6 +42,12 @@ const [style = 'zwykly', file = 'dist/podglad.html'] = process.argv.slice(2), ro
   const tap = await p.evaluate(() => { const r = card.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
   await p.mouse.click(...tap); await p.waitForTimeout(1500);
   touch.dotkniecie = await p.evaluate(() => !!card._zoom);
+  // układ jak w edycji pulpitu: pod kartą pasek przycisków, a wiersz rośnie z zawartością; karta ma stać w miejscu
+  touch.edycja = await p.evaluate(async () => {
+    const g = document.createElement('div'), i = document.createElement('div'), t = document.createElement('div'), tall = () => card.getBoundingClientRect().height, wait = ms => new Promise(q => setTimeout(q, ms));
+    document.body.innerHTML = ''; g.style.cssText = 'display:grid;min-height:600px'; t.style.height = '59px'; i.append(card, t); g.append(i); document.body.append(g);
+    await wait(500); const was = tall(); await wait(800); return tall() === was && was < 700;
+  });
   console.log(JSON.stringify({ style, errors, views, touch }));
   await b.close();
 })().catch(e => { console.log(JSON.stringify({ style, errors: ['obchód przerwany: ' + e.message.slice(0, 300)], views: {}, touch: {} })); process.exit(1); });
