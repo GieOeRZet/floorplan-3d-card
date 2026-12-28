@@ -30,6 +30,7 @@ import { createPeople, PEOPLE_CSS } from './people.js';
 import { createAgenda, AGENDA_CSS } from './agenda.js';
 import { createPanel, PANEL_CSS } from './panel.js';
 import { press } from './popup.js';
+import { STYLES } from './flat.js';
 import { createRoomsBar, ROOMS_BAR, ROOMS_BAR_CSS } from './rooms-bar.js';
 import { dropUnknown, usedEntities, missingEntities, silentEntities, createProblems, PROBLEMS_CSS } from './problems.js';
 
@@ -45,7 +46,7 @@ const park = (key, scene) => { unpark(); scene.park(); parked = { key, scene, ti
 class Floorplan3dCard extends HTMLElement {
   setConfig(config) {
     if (config.view && !['inside', 'outside', 'plot'].includes(config.view)) throw new Error('view: inside, outside albo plot');
-    if (config.style && config.style !== 'rysunek') throw new Error('style: rysunek albo bez tego wpisu');
+    if (config.style && !STYLES[config.style]) throw new Error('style: rysunek, bryly, material albo bez tego wpisu');
     if (config.daylight && !Number.isFinite(config.daylight.orientation)) throw new Error('daylight.orientation: azymut (stopnie), w który patrzy górna krawędź rzutu');
     // literówka albo konfiguracja nowsza niż karta w pamięci przeglądarki: pomiń wpis i pokaż go w panelu
     const checked = dropUnknown(config);
@@ -58,8 +59,8 @@ class Floorplan3dCard extends HTMLElement {
 
   // rzut całej działki z góry tylko na życzenie; działka też jest widokiem z zewnątrz
   get _overview() { return this._config.plot?.overview === true; }
-  // miniatury pomieszczeń nad zbliżeniem: w stylu rysunkowym, gdzie indziej tylko na życzenie
-  get _withRooms() { return this._config.thumbnails ?? this._config.style === 'rysunek'; }
+  // miniatury pomieszczeń nad zbliżeniem: przy wybranym stylu, gdzie indziej tylko na życzenie
+  get _withRooms() { return this._config.thumbnails ?? !!this._config.style; }
   get _outside() { return this._view !== 'inside'; }
   set _outside(on) { this._view = on ? 'outside' : 'inside'; }
 
@@ -112,7 +113,7 @@ class Floorplan3dCard extends HTMLElement {
       onCall: (domain, service, data) => this._hass?.callService(domain, service, data),
       onHistory: (id, from, to) => this._hass.callWS({ type: 'history/history_during_period', start_time: from.toISOString(), end_time: to.toISOString(), entity_ids: [id], minimal_response: true, no_attributes: true }),
     };
-    this._smoke = createSmoke(box, c.style === 'rysunek');
+    this._smoke = createSmoke(box, STYLES[c.style]?.drawn);
     this._sky = createSky(box);
     this._rooms = this._withRooms ? createRoomsBar(box, c.rooms, id => this._zoomTo(id)) : null;
     this._alarms = createAlarms(box, id => { if (!this._scene) return; this._timeline?.hide(); this._hive?.close(); if (this._outside) { this._outside = false; this._showView(); } this._zoomTo(id); });
@@ -171,7 +172,7 @@ class Floorplan3dCard extends HTMLElement {
         mirror: c.mirror ?? false,
         orientation: c.daylight?.orientation,
         interactive: c.interactive ?? true,
-        ...(c.style === 'rysunek' && { drawn: true }), ...(this._withRooms && { header: ROOMS_BAR }),
+        ...(c.style && { style: c.style }), ...(this._withRooms && { header: ROOMS_BAR }),
       }, hand = {
         // system zabrał kartę graficzną (np. aplikacja długo w tle): budujemy dom od nowa, ale nie w kółko
         // po kilku próbach w ciągu minuty mówimy, co się stało, zamiast zostawić obraz, który na nic nie reaguje

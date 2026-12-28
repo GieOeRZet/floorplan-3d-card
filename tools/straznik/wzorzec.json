@@ -1,6 +1,6 @@
 {
  "zwykly": {
-  "dom": [346, 435697],
+  "dom": [347, 435897],
   "garderoba": [67, 128955],
   "lazienka": [194, 318865],
   "sypialnia": [255, 432780],
@@ -26,9 +26,41 @@
   "kuchnia": [292, 390540],
   "przedpokoj": [429, 472219],
   "pokoj_pd": [269, 367993],
-  "kotlownia": [241, 509436],
+  "kotlownia": [239, 509312],
   "wiatrolap": [226, 389411],
   "wc": [170, 294300],
   "spizarnia": [169, 391854]
+ },
+ "bryly": {
+  "dom": [342, 419504],
+  "garderoba": [76, 150559],
+  "lazienka": [224, 383711],
+  "sypialnia": [264, 421241],
+  "pokoj_pn": [346, 487216],
+  "salon": [497, 525800],
+  "jadalnia": [199, 395867],
+  "kuchnia": [289, 381216],
+  "przedpokoj": [425, 456430],
+  "pokoj_pd": [265, 357612],
+  "kotlownia": [239, 498819],
+  "wiatrolap": [227, 389566],
+  "wc": [171, 298756],
+  "spizarnia": [170, 392289]
+ },
+ "material": {
+  "dom": [346, 435697],
+  "garderoba": [73, 152573],
+  "lazienka": [224, 395990],
+  "sypialnia": [268, 438884],
+  "pokoj_pn": [347, 502691],
+  "salon": [502, 542327],
+  "jadalnia": [202, 408022],
+  "kuchnia": [289, 390534],
+  "przedpokoj": [426, 472213],
+  "pokoj_pd": [267, 378715],
+  "kotlownia": [239, 520158],
+  "wiatrolap": [224, 400133],
+  "wc": [168, 305022],
+  "spizarnia": [167, 402576]
  }
 }

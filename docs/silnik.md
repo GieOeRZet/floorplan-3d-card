@@ -34,7 +34,8 @@ Opis techniczny tego, jak powstaje i jak się rysuje dom. Wymiary domu: `src/pla
 | `tap.js` | rozpoznawanie dotknięć |
 | `still.js` | zapamiętane tło zbliżenia przy migającym pasku |
 | `gpu.js` | łatki shaderów three, cięcie sprzętowe, maska podłogi, tło w połowie rozdzielczości |
-| `drawing.js` | styl „rysunek” |
+| `drawing.js` | kreska stylów „rysunek” i „bryły” |
+| `flat.js` | style „bryły” i „material”: barwy bez faktur |
 | `room-kit.js` | `createKit`: materiały i bryły pokoju, `paintWalls`, `respond`, `halved`, `TOUCH` |
 | `touch.js`, `touch-bridge.js`, `touch-watch.js` | znaczenie dotknięcia, zapasowa droga dotyku, odblokowanie sterowania (rozdział 7, „Dotyk”) |
 | światło | rozdział 8 |
@@ -283,6 +284,15 @@ Ten sam dom maluje się do bufora `target` z głębią, a dwa przebiegi zamienia
 | `JOIN` | zostawia tylko kreski, które dokądś prowadzą; samotna plamka znika |
 
 W zbliżeniu robi się to dwa razy: dom z przygaszeniem (`veil`) i pokój na wierzch (`over`). Bufor trzyma barwy zakodowane jak płótno, żeby przezroczystości mieszały się tak samo jak w zwykłym widoku; shader sam je odkodowuje. Wygładzanie daje wtedy bufor (`samples: 4`), nie płótno. Programy dla tego stylu trzeba szykować z ustawionym `drawing.target`.
+
+### Style bez faktur (`flat.js`)
+
+`STYLES` mówi, z czego składa się styl: `drawn` (przebiegi z `drawing.js`) i `flat` (1 bryły, 2 material). Światła, cienie, rolety i dotyk są te same.
+
+- `build.mjs` dopisuje do każdego programu `#define FLAT` z `renderer.flat`, a `flat.js` zmienia trzy kawałki shaderów three. Działają tylko dla `MeshStandardMaterial`; ekrany i poświaty (`MeshBasicMaterial`) zostają.
+- Barwę tekstury zastępuje jej najmniejsza kopia, czyli średnia. Tekstura bez kopii (`generateMipmaps = false`) zostaje obrazem, tak zachowują się plakaty w „material”.
+- `createFlat` przerabia barwy materiałów po każdym etapie budowy. Musi zdążyć przed pierwszym `respond`, bo lampy zapamiętują wtedy barwy do przygaszania.
+- W „bryłach” `trifle` chowa drobiazgi przed sklejaniem. Rzeczy z `tap` i `live` zostają, z lamp znikają tylko druciki.
 
 ## 10. Życie sceny
 

@@ -22,8 +22,8 @@ Po aktualizacji zamknij aplikację całkiem i otwórz ją ponownie, żeby nie dz
 |---|---|---|---|
 | `view` | `inside` / `outside` / `plot` | `inside` | widok na start; `plot` bez `plot.overview: true` otwiera widok z zewnątrz; inna wartość to błąd karty |
 | `view_switch` | bool | `true` | `false` chowa przycisk zmiany widoku, a z nim dostęp do panelu „To urządzenie” |
-| `style` | `rysunek` | brak | dom jako rysunek z konturem; inna wartość to błąd karty |
-| `thumbnails` | bool | `true` przy `style: rysunek`, inaczej `false` | miniatury pomieszczeń u góry zbliżenia |
+| `style` | `rysunek` / `bryly` / `material` | brak | `rysunek`: dom jako rysunek z konturem; `bryly`: szare bryły bez faktur i drobiazgów, z cienką kreską; `material`: gładkie, żywsze barwy bez faktur; inna wartość to błąd karty |
+| `thumbnails` | bool | `true` przy każdym `style`, inaczej `false` | miniatury pomieszczeń u góry zbliżenia |
 | `room_zoom` | bool | `true` | `false`: dotknięcie w widoku całego domu działa od razu na lampy, drzwi i rolety |
 | `interactive` | bool | `true` | `false` blokuje obracanie i przybliżanie palcem; dotknięcia działają dalej |
 | `elevation` | stopnie | `70` | kąt patrzenia na cały dom, 90 = pionowo z góry |

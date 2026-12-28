@@ -19,6 +19,7 @@ import { createDoorLight } from './door-light.js';
 import { hangSconces } from './sconces.js';
 import { innerSill, outerSill, OUTER_SILL } from './sills.js';
 import { createDrawing } from './drawing.js';
+import { createFlat, STYLES } from './flat.js';
 import { createDaymap } from './daylight-shader.js';
 import { unify, twin } from './hooks.js';
 import { averageLevel, skyOf, spreadDaylight, sunDirection, smooth } from './daylight.js';
@@ -55,9 +56,9 @@ export async function loadPicture(url) {
 
 export function createScene(container, opts) {
   const born = performance.now();
-  const { wallHeight, elevation, azimuth, mirror, interactive, orientation, drawn, header = 0 } = opts;      // drawn: styl rysunkowy, header: wysokość paska nad zbliżeniem
+  const { wallHeight, elevation, azimuth, mirror, interactive, orientation, style, header = 0 } = opts, { drawn = false, flat = 0 } = STYLES[style] ?? {};      // drawn: styl z kreską, flat: styl bez faktur, header: wysokość paska nad zbliżeniem
   const { onTap, onZoom, onBack, onDraw, onLost } = opts; let hand = { onTap, onZoom, onBack, onDraw, onLost };       // po przeniesieniu do nowej karty słucha już jej
-  const renderer = new THREE.WebGLRenderer({ antialias: !drawn, alpha: true, stencil: !drawn }), drawing = drawn ? createDrawing(renderer) : null;
+  const renderer = new THREE.WebGLRenderer({ antialias: !drawn, alpha: true, stencil: !drawn }), drawing = drawn ? createDrawing(renderer, flat === 1) : null, flatten = createFlat(renderer, flat);
   renderer.debug.checkShaderErrors = !!globalThis.FLOORPLAN_DEBUG;      // samo pytanie o błędy zatrzymuje start; w podglądzie jest włączone
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
@@ -1390,7 +1391,7 @@ export function createScene(container, opts) {
   // przed umeblowaniem pamiętamy tylko ostatnie polecenie każdego rodzaju (paski LED przysyłają ich kilkanaście na sekundę)
   const later = f => { const kind = kinds++; return (...a) => { if (furnished) { f(...a); return; } const key = kind + (typeof a[0] === 'string' ? a[0] : ''); waiting.delete(key); waiting.set(key, () => f(...a)); }; };
   const paints = top => { const all = new Set(); top.traverse(o => { for (const m of [o.material].flat()) if (m?.isMeshStandardMaterial) all.add(m); }); return all; };
-  cover(); { const early = paints(scene), join = unify(early); for (const m of early) join(m, true); }
+  flatten(scene); cover(); { const early = paints(scene), join = unify(early); for (const m of early) join(m, true); }
   castAgain();
   const breathe = () => new Promise(r => { const c = new MessageChannel(), go = () => { c.port1.close(); r(); }; c.port1.onmessage = go; if (document.hidden) c.port2.postMessage(0); else requestAnimationFrame(() => c.port2.postMessage(0)); });
   const marks = [], mark = name => marks.push([name, Math.round(performance.now() - born)]);      // co ile trwało, do panelu "To urządzenie"
@@ -1402,7 +1403,7 @@ export function createScene(container, opts) {
     await breathe();
     const shell = new Set(root.children), held = [], early = paints(scene);
     const hold = () => { for (const o of [...root.children]) if (!shell.has(o) && o !== exterior.group && ![...heat.values()].includes(o)) { root.remove(o); held.push(o); } };
-    for (const stage of stages) { if (dead) return; stage(); hold(); await breathe(); }
+    for (const stage of stages) { if (dead) return; stage(); flatten(scene); hold(); await breathe(); }
     if (dead) return;
     const show = () => { for (const o of held) root.add(o); };
     show(); survey(); cover(); const names = o => { const [x0, y0, x1, y1] = o.userData.span || [0, 0, 0, 0]; return roomAt((x0 + x1) / 2, (y0 + y1) / 2, 30) || 'dwór'; };
@@ -1481,7 +1482,8 @@ export function createScene(container, opts) {
       else if (lamp) remember(LAMP_ROOM[id], id, () => lamp(on, rgb, brightness));
       render();
     }),
-    setPicture: later((id, texture) => { southRoom.setPicture(id, texture); render(); }),
+    setPicture: later((id, texture) => { if (flat === 2) { texture.generateMipmaps = false; texture.minFilter = THREE.LinearFilter; }      // bez mniejszych kopii styl gładki zostawia obraz (zob. flat.js)
+      southRoom.setPicture(id, texture); render(); }),
     setOutside, control, revive,
     /** Do testów: bryły pokoju, które bledną od strony ściany side (0 zachód, 1 północ, 2 wschód, 3 południe rzutu). */
     blockers: findBlockers,

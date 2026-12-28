@@ -69,6 +69,7 @@ Obie karty w `dist/` powstają przy każdym budowaniu, także z `FLOORPLAN_PREVI
 | `day` | oś dnia (nie pyta o domowników), energia, praca palnika, tryb na ścianę, ocena płynności, lista osób |
 | `daylight` | położenie słońca, niebo, rolety odcinające światło; meble garderoby i spiżarni |
 | `door-light` | światło pokoju kończy się na drzwiach i wychodzi tylko przez uchylone |
+| `flat` | barwy stylów „bryły” i „material”, które drobiazgi znikają |
 | `soft-lights` | pasek LED za sofą: dolne, zasłonięte diody nie barwią światła w pokoju |
 | `drag` | pasek alarmu: dotknięcie to przycisk, przeciągnięcie obraca dom |
 | `everyday` | alarmy okien, mrozu, drzwi i zamka; „Dobranoc”; mapa temperatur; śnieg; księżyc; palnik i zapas pelletu |
@@ -128,7 +129,7 @@ Plik otwiera się prosto w przeglądarce. Przyciski u góry zmieniają drzwi, ok
 | `niebo=N` | 0 zima, 1 lato, 2 chmury, 3 zachód, 4 zmierzch z deszczem, 5 noc, 6 śnieg, 7 ulewa, 8 mgła, 9 noc ze śniegiem |
 | `tv=N` | 0 wyłączony, 1 Netflix, 2 Prime Video, 3 Spotify, 4 Player, 5 YouTube, 6 telewizja; bez niego 1 |
 | `zewnatrz`, `dzialka` | start w widoku z zewnątrz albo w rzucie działki |
-| `rysunek` | styl „rysunek” na żywym modelu |
+| `rysunek`, `bryly`, `material` | styl karty na żywym modelu |
 | `mirror`, `bez-dnia`, `bez-menu` | odbicie lustrzane, bez światła dziennego, bez menu |
 | `az`, `el` | kąt startowy kamery; bez nich 0 i 70 |
 | `szybko` | wyłącza sprawdzanie błędów shaderów; używać przy pomiarze czasu |

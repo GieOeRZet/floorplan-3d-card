@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 
 const INK = `
-uniform sampler2D paint, deep; uniform vec2 px, part; uniform float wide, fine, bold, near, far, reach; in vec2 at;
+uniform sampler2D paint, deep; uniform bool plain; uniform vec2 px, part; uniform float wide, fine, bold, near, far, reach; in vec2 at;
 layout(location = 0) out vec4 tint; layout(location = 1) out vec4 line;
 vec2 mid;                     // środek piksela: głębię czytamy co pełny piksel, inaczej nierówny krok udaje krawędź
 float raw(float x, float y){ return texture(deep, clamp(mid + vec2(x, y) * px, px * .5, part - px * .5)).r; }
@@ -42,6 +42,7 @@ void main(){
   // tony w łagodnych stopniach, mocniejsza barwa, chłodniejszy cień
   float q = .1, b = floor(l / q), step1 = (b + clamp((l / q - b - .5) / .6 + .5, 0., 1.)) * q, lum = mix(l, step1, .5);
   e *= lum / max(l, .004); e = mix(vec3(lum), e, 1.32 - .12 * smoothstep(.7, 1., lum)); e = (e - .5) * 1.05 + .5; e += (1. - smoothstep(0., .3, lum)) * vec3(-.004, 0., .016);
+  if (plain) { e = enc(sum / n); float lo2 = min(e.r, min(e.g, e.b)), hi2 = max(e.r, max(e.g, e.b)); e = mix(vec3(dot(e, L)), e, smoothstep(.10, .34, (hi2 - lo2) / max(hi2, .08))); seam = 0.; fold *= .75; }      // dzień jest szary, a barwne światło zostaje barwne
   float ink = clamp(max(max(fold, edge), seam), 0., 1.) * step(d0 < 1. ? 0. : 1., 0.);
   float halo = d0 < 1. ? 0. : step(min(min(el, er), min(eu, ed)), .9999);      // obrys także po stronie tła
   float alpha = clamp(c0.a, 0., 1.);
@@ -50,7 +51,7 @@ void main(){
 // Złożenie: kreska zostaje tylko wtedy, gdy dokądś prowadzi, czyli przecina kwadrat o boku 2 * ring wokół piksela.
 // Samotna plamka (szpara, krawędź cieńsza niż piksel, sęk) znika niezależnie od przyczyny.
 const JOIN = `
-uniform sampler2D tint, line; uniform vec2 px, part; uniform float a; uniform int ring; in vec2 at; out vec4 result;
+uniform sampler2D tint, line; uniform vec2 px, part; uniform float a; uniform int ring; uniform vec3 pen; in vec2 at; out vec4 result;
 void main(){
   vec4 c = texture(tint, min(at * part, part - px * .5)); ivec2 p = ivec2(at * part / px), end = ivec2(part / px + .5) - 1;
   vec2 k = texelFetch(line, min(p, end), 0).rg; float ink = k.r, halo = k.g, alpha = c.a;
@@ -62,20 +63,21 @@ void main(){
     }
     ink *= smoothstep(.04, .1, far);
   }
-  vec3 col = mix(c.rgb, vec3(.030, .036, .055), ink * .94);
-  alpha = max(alpha, halo * .9); col = mix(col, vec3(.030, .036, .055) * .9, halo * (1. - c.a));
+  vec3 col = mix(c.rgb, pen, ink * .94);
+  alpha = max(alpha, halo * .9); col = mix(col, pen * .9, halo * (1. - c.a));
   result = vec4(mix(col, vec3(.035, .045, .06), a), mix(alpha, 1., a));
 }`;
 
-export function createDrawing(renderer) {
+/** plain = styl „bryly”: same cienkie, szare kontury brył, bez fug i bez stopniowania tonów. */
+export function createDrawing(renderer, plain = false) {
   const size = new THREE.Vector2(), target = new THREE.WebGLRenderTarget(4, 4, { samples: 4, colorSpace: THREE.SRGBColorSpace, generateMipmaps: false, stencilBuffer: true, depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedInt248Type, undefined, undefined, undefined, undefined, undefined, undefined, THREE.DepthStencilFormat) });
   // barwy zapisane jak na płótnie: poświaty i przezroczystości mieszają się wtedy tak samo jak w zwykłym widoku (inaczej wychodzą bledsze)
   target.isXRRenderTarget = true; target.texture.internalFormat = 'RGBA8';
-  const uniforms = { paint: { value: target.texture }, deep: { value: target.depthTexture }, px: { value: new THREE.Vector2() }, part: { value: new THREE.Vector2(1, 1) }, wide: { value: 1 }, fine: { value: 1 }, bold: { value: 1 }, near: { value: 1 }, far: { value: 2 }, reach: { value: 0 } };
+  const uniforms = { plain: { value: plain }, paint: { value: target.texture }, deep: { value: target.depthTexture }, px: { value: new THREE.Vector2() }, part: { value: new THREE.Vector2(1, 1) }, wide: { value: 1 }, fine: { value: 1 }, bold: { value: 1 }, near: { value: 1 }, far: { value: 2 }, reach: { value: 0 } };
   // barwy i kreski osobno, żeby przy składaniu było widać, czy kreska ma ciąg dalszy
   const sheet = new THREE.WebGLRenderTarget(4, 4, { count: 2, depthBuffer: false, generateMipmaps: false });
   sheet.textures[1].minFilter = sheet.textures[1].magFilter = THREE.NearestFilter;
-  const join = { tint: { value: sheet.textures[0] }, line: { value: sheet.textures[1] }, px: uniforms.px, part: uniforms.part, a: { value: 0 }, ring: { value: 3 } };
+  const join = { tint: { value: sheet.textures[0] }, line: { value: sheet.textures[1] }, px: uniforms.px, part: uniforms.part, a: { value: 0 }, ring: { value: 3 }, pen: { value: plain ? new THREE.Color(0.13, 0.135, 0.15) : new THREE.Color(0.030, 0.036, 0.055) } };
   const page = (values, fragmentShader, extra) => {
     const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, depthTest: false, depthWrite: false, uniforms: values,
       vertexShader: 'out vec2 at;void main(){at=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader, ...extra }));

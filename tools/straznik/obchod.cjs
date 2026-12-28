@@ -1,4 +1,4 @@
-// obchód: prawdziwa karta w przeglądarce, każdy pokój po kolei; node obchod.cjs <zwykly|rysunek> [plik.html]
+// obchód: prawdziwa karta w przeglądarce, każdy pokój po kolei; node obchod.cjs <zwykly|rysunek|bryly|material> [plik.html]
 // wynik (JSON w ostatniej linii): błędy, rysowania i trójkąty na widok, obrót, dotknięcie pokoju i powrót
 const { chromium } = require('playwright'), path = require('path'), fs = require('fs');
 const [style = 'zwykly', file = 'dist/podglad.html'] = process.argv.slice(2), root = path.resolve(__dirname, '../..');
@@ -8,7 +8,7 @@ const [style = 'zwykly', file = 'dist/podglad.html'] = process.argv.slice(2), ro
   p.setDefaultTimeout(60000);
   p.on('pageerror', e => errors.push(e.message.slice(0, 300)));
   p.on('console', m => m.type() === 'error' && errors.push(m.text().slice(0, 300)));
-  await p.goto(`file://${path.resolve(root, file)}?niebo=1&bez-dnia${style === 'rysunek' ? '&rysunek' : ''}`);
+  await p.goto(`file://${path.resolve(root, file)}?niebo=1&bez-dnia${style === 'zwykly' ? '' : '&' + style}`);
   await p.addStyleTag({ content: 'body>nav,body>p{display:none!important}#card{height:100%!important}' });
   await p.evaluate(() => card._scene.ready);
   await p.evaluate(() => card._scene.setSeason(true));
