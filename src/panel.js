@@ -60,6 +60,7 @@ export function createPanel(host, config, { onToggle, onMore, onCall, onOff, onO
   grip.type = 'button';
   const button = (className, text, parent, act) => { const b = make('button', className, parent, text); b.type = 'button'; b.onclick = act; return b; };
   button('', '← Cały dom', foot, () => onBack());
+  const deco = button('deco', 'Zgaś ozdoby', foot, () => { const lit = items.filter(i => i.festive && isLit(i, states)); if (lit.length) onOff(lit); });
   const off = button('off', '', foot, () => { const lit = lights().filter(i => isLit(i, states)); if (lit.length) onOff(lit); });
   let states = {}, seen = null, room = null, items = [], rows = [], mini = false;
   // ozdoby mają własne przełączniki: nie liczą się do lamp i „Zgaś światło” ich nie gasi
@@ -132,6 +133,7 @@ export function createPanel(host, config, { onToggle, onMore, onCall, onOff, onO
     rows.forEach(f => f());
     const t = roomTemperature(config, room, states), all = lights(), on = all.filter(i => isLit(i, states)).length;
     warm.textContent = t === null ? '' : degrees(t); note.textContent = lightsText(on, all.length); off.hidden = !all.length; off.disabled = !on;
+    deco.hidden = !items.some(i => i.festive); deco.disabled = !items.some(i => i.festive && isLit(i, states));
   };
   const tick = setInterval(refresh, 1000), size = new ResizeObserver(() => { if (!el.hidden) onSize(); }); size.observe(el);
   return {
@@ -166,7 +168,7 @@ export const PANEL_CSS = `
   .panel .flip::after{content:'';position:absolute;left:8px;top:12px;width:20px;height:20px;border-radius:50%;background:#8e9cae;transition:transform .15s}.panel .flip.on::before{background:#e8b04a}.panel .flip.on::after{transform:translateX(18px);background:#1d1a12}
   .panel .dim{flex:0 1 34%;position:relative;height:40px}.panel .dim::before{content:'';position:absolute;left:0;right:0;top:17px;height:6px;border-radius:3px;background:linear-gradient(90deg,#e8b04a var(--v,0%),#2a3342 var(--v,0%))}
   .panel .dim input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;touch-action:pan-y}.panel .dim:focus-within::before,.panel button:focus-visible{outline:2px solid rgb(var(--a));outline-offset:2px}
-  .panel .foot{flex:none;display:flex;gap:8px;padding-top:10px}.panel .foot button{flex:1;min-height:46px;padding:4px 10px;border-radius:14px;background:rgba(var(--a),.13);border:1px solid rgba(var(--a),.3)}.panel .foot .off{flex:2;font-weight:650;background:#e8b04a;border-color:#e8b04a;color:#1d1a12}.panel .foot .off:disabled{background:none;border-color:rgba(var(--a),.2);color:inherit}
+  .panel .foot{flex:none;display:flex;gap:8px;padding-top:10px}.panel .foot button{flex:1;min-height:46px;padding:4px 10px;border-radius:14px;background:rgba(var(--a),.13);border:1px solid rgba(var(--a),.3)}.panel .foot .deco:not([hidden])~.off{flex:1.5}.panel .foot:has(.deco:not([hidden])) button{padding:4px 6px;font-size:14px;line-height:1.2}.panel .foot .off{flex:2;font-weight:650;background:#e8b04a;border-color:#e8b04a;color:#1d1a12}.panel .foot .off:disabled{background:none;border-color:rgba(var(--a),.2);color:inherit}
   .thumbs .panel{max-height:52%}.panel.mini .rows{display:none}
   .paneled:not(.past) .bar,.paneled .hive,.paneled .hive-dim{display:none!important}
   @container (min-width:${WIDE}px){.panel,.thumbs .panel{left:auto;right:10px;bottom:10px;width:${SIDE}px;max-height:calc(100% - var(--thumbs,0px) - 24px);border:1px solid rgba(var(--a),.3);border-radius:20px}}`;
