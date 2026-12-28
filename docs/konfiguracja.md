@@ -10,7 +10,11 @@ Spis: [instalacja](#instalacja) · [opcje ogólne](#opcje-ogólne) · [dom](#pom
 
 **Ręcznie:** skopiuj `dist/floorplan-3d-card.js` do `/config/www/` i dodaj zasób `/local/floorplan-3d-card.js`, typ *Moduł JavaScript*.
 
-Najmniejsza konfiguracja to sam typ: `type: custom:floorplan-3d-card`. Karta domyślnie zajmuje całą szerokość widoku; edytora graficznego nie ma.
+Najmniejsza konfiguracja to sam typ: `type: custom:floorplan-3d-card`. Karta domyślnie zajmuje całą szerokość widoku.
+
+**Konfigurator.** Wszystko z tego opisu można ustawić bez pisania kodu: ołówek na pulpicie, potem „Edytuj” przy karcie. Ustawienia są podzielone na strony (wygląd, pomieszczenia, na zewnątrz, sprzęty, menu, alarmy), a podgląd zmienia się od razu. Pola równe domyślnym nie trafiają do kodu, a wpisy, których konfigurator nie zna, zostają nietknięte. Na pierwszej stronie widać encje, których nie ma w Home Assistancie.
+
+Każda karta ma własne ustawienia. „Przenieś na inne pulpity” kopiuje encje, menu, alarmy i sprzęty na karty z innych pulpitów; każda zachowuje swój styl i resztę ze strony „Wygląd” (razem z `timeline`, `room_panel` i `wall`). Od razu po skopiowaniu można to cofnąć. Trzeba być administratorem.
 
 Numer działającej wersji jest w panelu „To urządzenie” (przytrzymaj przycisk widoku w rogu).
 

@@ -31,6 +31,7 @@ import { createAgenda, AGENDA_CSS } from './agenda.js';
 import { createPanel, PANEL_CSS } from './panel.js';
 import { press } from './popup.js';
 import { STYLES } from './flat.js';
+import './editor.js';
 import { createRoomsBar, ROOMS_BAR, ROOMS_BAR_CSS } from './rooms-bar.js';
 import { dropUnknown, usedEntities, missingEntities, silentEntities, createProblems, PROBLEMS_CSS } from './problems.js';
 
@@ -53,7 +54,7 @@ class Floorplan3dCard extends HTMLElement {
     this._config = checked.config; this._unknown = checked.unknown; this._used = usedEntities(checked.config);
     this._view = config.view === 'plot' && !this._overview ? 'outside' : config.view || 'inside';
     this._zoom = null;
-    this._destroy();
+    this._destroy(true);                     // po zmianie w konfiguratorze ten sam dom wraca od razu; buduje się od nowa tylko, gdy zmienił się jego kształt lub styl
     if (this.isConnected) this._build();
   }
 
@@ -75,12 +76,15 @@ class Floorplan3dCard extends HTMLElement {
     // telefon po obudzeniu dopiero łączy się na nowo: czas uśpienia nie jest zerwanym połączeniem
     this._woken ??= () => { if (!document.hidden && this._link?.since) this._link.since = Date.now(); };
     document.addEventListener('visibilitychange', this._woken);
+    // podgląd w oknie „Edytuj kartę” po zamknięciu okna znika od razu, bo drugi gotowy dom tylko zajmowałby pamięć telefonu
+    this._trial = false; for (let n = this; n && !this._trial; n = n.parentNode || n.host) this._trial = n.localName === 'hui-dialog-edit-card';
     if (this._config && !this._scene) this._build();
   }
-  disconnectedCallback() { document.removeEventListener('visibilitychange', this._woken); this._destroy(true); }
+  disconnectedCallback() { document.removeEventListener('visibilitychange', this._woken); this._destroy(!this._trial); }
   getCardSize() { return 8; }
   getGridOptions() { return { columns: 'full', rows: 8 }; }
   static getStubConfig() { return {}; }
+  static getConfigElement() { return document.createElement('floorplan-3d-card-editor'); }
 
   _destroy(keep = false) {
     // otwarte okienka zamykamy: mają własne zegary, a oś dnia po powrocie trzymałaby dom w przeszłości
@@ -200,7 +204,7 @@ class Floorplan3dCard extends HTMLElement {
         },
       };
       // wracając z innego pulpitu, bierzemy ten sam, gotowy dom
-      const view = root.querySelector('.view'); this._sceneKey = JSON.stringify([shape, c.pictures, c.pictures_key]);
+      const view = root.querySelector('.view'); this._sceneKey = JSON.stringify([shape, c.pictures, c.pictures_key, ...['plot', 'boiler', 'aquarium', 'trash'].map(k => !!c[k])]);
       const kept = unpark(this._sceneKey); fresh = !kept;
       if (kept) kept.move(view, hand);
       this._scene = kept || createScene(view, { ...shape, ...hand });
@@ -444,8 +448,8 @@ class Floorplan3dCard extends HTMLElement {
     if (this._last && last.every((s, i) => s === this._last[i])) return;
     this._last = last;
 
-    for (const [id, { light, color }] of Object.entries(c.rooms || {})) {
-      const s = states[light];
+    for (const { id } of ROOMS) {
+      const { light, color } = c.rooms?.[id] || {}, s = states[light];
       this._scene.setRoomLight(id, s?.state === 'on', s?.attributes?.rgb_color ?? color ?? NEUTRAL, (s?.attributes?.brightness ?? 255) / 255);
     }
     // pasek z podglądem na żywo ma już swoje kolory; po zgaszeniu wraca do stanu encji

@@ -348,3 +348,9 @@ Panel (`panel.js`) zasłania dół albo prawą stronę obrazu. `scene.zoomTo(pok
 ## Znaki nad obrazem
 
 Pulsujące obrysy (`alarms.js`) i dym (`smoke.js`) to elementy HTML nad obrazem 3D. Animuje je przeglądarka, więc dom nie jest rysowany od nowa. Po każdym rysowaniu `_placeMarks` w `card.js` przesuwa je na miejsce: `scene.spot(klucz)` rzutuje bryłę z `SPOTS` (`spots.js`), `scene.chimney()` wylot komina. `spotCorners` zwraca `null`, gdy miejsca nie widać: okno po drugiej stronie domu, rzecz w innym pokoju, kosz za domem, garażem albo żywopłotem.
+
+## Konfigurator (`editor.js`, `editor-pages.js`)
+
+`editor-pages.js` opisuje strony jako dane (pola z adresem w konfiguracji, listy, odnośniki) i ma czyste funkcje zapisu; nie zna DOM, więc sprawdzają go testy. `editor.js` rysuje te strony formularzami `ha-form` i zgłasza `config-changed`. Nowy klucz konfiguracji dostaje pole w `editor-pages.js`; test `editor` pilnuje lamp, drzwi, okien i opcji ogólnych.
+
+Układ strony powstaje od nowa tylko po zmianie zestawu pól, bo przebudowa w trakcie pisania zabierałaby kursor. `setConfig` karty odkłada i od razu odbiera ten sam dom (`park`), więc zmiana encji trwa kilka milisekund; od nowa buduje się tylko po zmianie stylu, kształtu albo zestawu sekcji `plot`, `boiler`, `aquarium`, `trash`. Podgląd z okna edycji nie jest odkładany po zamknięciu.

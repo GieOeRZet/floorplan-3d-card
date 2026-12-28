@@ -82,6 +82,7 @@ Obie karty w `dist/` powstają przy każdym budowaniu, także z `FLOORPLAN_PREVI
 | `panel` | wiersze panelu pokoju, suwaki, temperatura, podpis lamp; terminy agendy, strefa czasowa, frakcje |
 | `plot` | wymiary działki, dotyk bram i lamp, stany bramy, rzut działki tylko na życzenie |
 | `popup` | rodzaje kafelków (sprzęt przełącza się dopiero z `toggle`), odliczanie, wykres; ozdoby przy choince; lampa w `spizarnia` |
+| `editor` | konfigurator: każda strona się otwiera, obejmuje wszystkie lampy, drzwi, okna i klucze z opisu; zapis bez wartości domyślnych, listy, kopiowanie między pulpitami |
 | `problems` | nieznane i puste wpisy są pomijane, alarm z literówką zostaje bez pokoju, brakujące encje wypisane raz |
 | `room-house` | opis gotowego rysunku domu w `dist/`: wszystkie pokoje i mapy światła w atlasie; odczyt starszego opisu jednego pokoju |
 | `room-lights` | kolory lamp i pasków na karcie rysunkowej, przejście dnia w noc |

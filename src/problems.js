@@ -35,6 +35,11 @@ export function dropUnknown(config) {
   }
   const tidy = v => Array.isArray(v) ? v.filter(x => (x ?? null) !== null).map(tidy) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, tidy(x)])) : v;
   for (const key of ['menu', 'aquarium', 'people', 'agenda']) if (config[key]) clean[key] = tidy(config[key]);      // puste pozycje list
+  // pozycja bez encji (np. właśnie dodawana w konfiguratorze) nie ma czego pokazać
+  const filled = o => o && Object.fromEntries(Object.entries(o).map(([k, v]) => [k, Array.isArray(v) && ['list', 'entities', 'options', 'parts', 'calendars', 'items', 'alerts', 'badges'].includes(k) ? v.filter(x => typeof x === 'string' || x?.entity) : v]));
+  for (const key of ['aquarium', 'aircon', 'energy', 'people', 'agenda', 'alarms', 'menu']) if (config[key]) clean[key] = filled(clean[key]);
+  if (clean.menu?.groups) clean.menu.groups = clean.menu.groups.filter(g => g.name).map(filled);
+  if (clean.menu?.rooms) clean.menu.rooms = Object.fromEntries(Object.entries(clean.menu.rooms).filter(([, v]) => v).map(([id, all]) => [id, all.filter(x => typeof x === 'string' || x?.entity)]));
   if (config.temperatures) clean.temperatures = Object.fromEntries(Object.entries(config.temperatures).filter(([, v]) => v));
   return { config: clean, unknown };
 }
