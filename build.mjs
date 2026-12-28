@@ -14,6 +14,7 @@ const once = { name: 'raz-na-rysowanie', setup: b => b.onLoad({ filter: /three\.
   let contents = readFileSync(path, 'utf8');
   for (const [from, to] of [['if ( v.needsUpdate !== false ) {', 'if ( v.needsUpdate !== false && ! ( v.shared === true && ! v.value?.isTexture && u.sent === v && u.sentAt === drawing ) ) { u.sent = v; u.sentAt = drawing;'],
     ['this.render = function ( scene, camera ) {', 'this.render = function ( scene, camera ) { drawing ++;'], ['class WebGLUniforms {', 'let drawing = 0;\nclass WebGLUniforms {'],
+    ['if ( renderTarget.samples > 0 ) {\n\n\t\t\tif ( useMultisampledRTT', 'if ( renderTarget.samples > 0 && ! renderTarget.held ) {\n\n\t\t\tif ( useMultisampledRTT'],      // drawing.js składa wygładzony obraz raz na klatkę, nie po każdym etapie
     ["parameters.alphaToCoverage ? '#define ALPHA_TO_COVERAGE' : '',", "'#define FLAT ' + ( renderer.flat || 0 ), parameters.alphaToCoverage ? '#define ALPHA_TO_COVERAGE' : '',"]]) {
     if (contents.split(from).length !== 2) throw new Error(`Inna wersja three: ${from}`);
     contents = contents.replace(from, to);

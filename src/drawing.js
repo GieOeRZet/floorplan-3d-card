@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 
 const INK = `
-uniform sampler2D paint, deep; uniform bool plain; uniform vec2 px, part; uniform float wide, fine, bold, near, far, reach; in vec2 at;
+uniform sampler2D paint, deep; uniform vec2 px, part; uniform float wide, fine, bold, near, far, reach; in vec2 at;
 layout(location = 0) out vec4 tint; layout(location = 1) out vec4 line;
 vec2 mid;                     // środek piksela: głębię czytamy co pełny piksel, inaczej nierówny krok udaje krawędź
 float raw(float x, float y){ return texture(deep, clamp(mid + vec2(x, y) * px, px * .5, part - px * .5)).r; }
@@ -34,6 +34,10 @@ void main(){
   float close = 1. - smoothstep(.25, 1.1, pixel);      // z daleka drobne kreski by się zlały
   float fold = smoothstep(.6, 1.6, bend) * mix(.38, .85, close) * calm, edge = smoothstep(6. + pixel * bold * (9. + 2. * steep), 12. + pixel * bold * (16. + 3. * steep), step2) * mix(.8, 1., close);
   // wygładzenie: sąsiedzi o podobnej barwie, żeby faktury zamieniły się w plamy
+#ifdef PLAIN
+  // dzień jest szary, a barwne światło zostaje barwne; bez uśredniania, bo nie ma faktur
+  vec3 e = enc(c0.rgb); float lo = min(e.r, min(e.g, e.b)), hi = max(e.r, max(e.g, e.b)), seam = 0.; e = mix(vec3(dot(e, L)), e, smoothstep(.10, .34, (hi - lo) / max(hi, .08))); fold *= .75;
+#else
   vec3 sum = c0.rgb * 2.; float n = 2.; vec3 e0 = enc(c0.rgb); float l0 = dot(e0, L), lo = l0, hi = l0, side = 0.;
   for (int i = 0; i < 8; i++) { float k = float(i) * .7854; vec4 c = tone(vec2(cos(k), sin(k)) * w * 1.15); vec3 e = enc(c.rgb); float s = exp(-dot(e - e0, e - e0) * 90.); sum += c.rgb * s; n += s; float l = dot(e, L); side += l; lo = min(lo, l); hi = max(hi, l); }
   // cienka ciemna fuga albo rysa w fakturze: ciemniejsza niż otoczenie, nie zwykłe przejście światła
@@ -42,7 +46,7 @@ void main(){
   // tony w łagodnych stopniach, mocniejsza barwa, chłodniejszy cień
   float q = .1, b = floor(l / q), step1 = (b + clamp((l / q - b - .5) / .6 + .5, 0., 1.)) * q, lum = mix(l, step1, .5);
   e *= lum / max(l, .004); e = mix(vec3(lum), e, 1.32 - .12 * smoothstep(.7, 1., lum)); e = (e - .5) * 1.05 + .5; e += (1. - smoothstep(0., .3, lum)) * vec3(-.004, 0., .016);
-  if (plain) { e = enc(sum / n); float lo2 = min(e.r, min(e.g, e.b)), hi2 = max(e.r, max(e.g, e.b)); e = mix(vec3(dot(e, L)), e, smoothstep(.10, .34, (hi2 - lo2) / max(hi2, .08))); seam = 0.; fold *= .75; }      // dzień jest szary, a barwne światło zostaje barwne
+#endif
   float ink = clamp(max(max(fold, edge), seam), 0., 1.) * step(d0 < 1. ? 0. : 1., 0.);
   float halo = d0 < 1. ? 0. : step(min(min(el, er), min(eu, ed)), .9999);      // obrys także po stronie tła
   float alpha = clamp(c0.a, 0., 1.);
@@ -73,7 +77,7 @@ export function createDrawing(renderer, plain = false) {
   const size = new THREE.Vector2(), target = new THREE.WebGLRenderTarget(4, 4, { samples: 4, colorSpace: THREE.SRGBColorSpace, generateMipmaps: false, stencilBuffer: true, depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedInt248Type, undefined, undefined, undefined, undefined, undefined, undefined, THREE.DepthStencilFormat) });
   // barwy zapisane jak na płótnie: poświaty i przezroczystości mieszają się wtedy tak samo jak w zwykłym widoku (inaczej wychodzą bledsze)
   target.isXRRenderTarget = true; target.texture.internalFormat = 'RGBA8';
-  const uniforms = { plain: { value: plain }, paint: { value: target.texture }, deep: { value: target.depthTexture }, px: { value: new THREE.Vector2() }, part: { value: new THREE.Vector2(1, 1) }, wide: { value: 1 }, fine: { value: 1 }, bold: { value: 1 }, near: { value: 1 }, far: { value: 2 }, reach: { value: 0 } };
+  const uniforms = { paint: { value: target.texture }, deep: { value: target.depthTexture }, px: { value: new THREE.Vector2() }, part: { value: new THREE.Vector2(1, 1) }, wide: { value: 1 }, fine: { value: 1 }, bold: { value: 1 }, near: { value: 1 }, far: { value: 2 }, reach: { value: 0 } };
   // barwy i kreski osobno, żeby przy składaniu było widać, czy kreska ma ciąg dalszy
   const sheet = new THREE.WebGLRenderTarget(4, 4, { count: 2, depthBuffer: false, generateMipmaps: false });
   sheet.textures[1].minFilter = sheet.textures[1].magFilter = THREE.NearestFilter;
@@ -84,8 +88,11 @@ export function createDrawing(renderer, plain = false) {
     quad.frustumCulled = false;
     const stage = new THREE.Scene(); stage.add(quad); return stage;
   };
-  const inked = page(uniforms, INK, { blending: THREE.NoBlending });
+  const inked = page(uniforms, plain ? '#define PLAIN' + INK : INK, { blending: THREE.NoBlending });
   const joined = page(join, JOIN, { transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
+  // wygładzony obraz składa się raz, dopiero przy flush: robiony po każdym etapie, i to z szablonem, dławił karty Intela w Windows
+  target.resolveStencilBuffer = false; target.held = true;
+  const nothing = new THREE.Scene();
   let part = 1;
   return {
     target,
@@ -105,7 +112,8 @@ export function createDrawing(renderer, plain = false) {
       uniforms.fine.value = Math.max(1, Math.round(renderer.getPixelRatio() * 0.6 * part)); uniforms.bold.value = Math.max(1, Math.round(renderer.getPixelRatio() * 0.9 * part));
       uniforms.near.value = camera.near; uniforms.far.value = camera.far; join.a.value = veil; join.ring.value = Math.max(3, Math.round(renderer.getPixelRatio() * 1.5 * part));
       uniforms.reach.value = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / tall;
-      renderer.autoClear = false; renderer.setRenderTarget(sheet); renderer.render(inked, camera);
+      renderer.autoClear = false; target.held = false; renderer.setRenderTarget(target); renderer.render(nothing, camera); target.held = true;
+      renderer.setRenderTarget(sheet); renderer.render(inked, camera);
       renderer.setRenderTarget(null); renderer.autoClear = !over; renderer.render(joined, camera); renderer.autoClear = auto;
     },
 dispose() { target.depthTexture.dispose(); target.dispose(); sheet.dispose(); for (const { children: [q] } of [inked, joined]) { q.geometry.dispose(); q.material.dispose(); } },

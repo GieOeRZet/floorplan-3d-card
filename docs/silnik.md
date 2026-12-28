@@ -285,6 +285,8 @@ Ten sam dom maluje się do bufora `target` z głębią, a dwa przebiegi zamienia
 
 W zbliżeniu robi się to dwa razy: dom z przygaszeniem (`veil`) i pokój na wierzch (`over`). Bufor trzyma barwy zakodowane jak płótno, żeby przezroczystości mieszały się tak samo jak w zwykłym widoku; shader sam je odkodowuje. Wygładzanie daje wtedy bufor (`samples: 4`), nie płótno. Programy dla tego stylu trzeba szykować z ustawionym `drawing.target`.
 
+Three.js składa wygładzony bufor po każdym `render`, a klatka zbliżenia ma ich kilka. `target.held` (łatka w `build.mjs`) wstrzymuje to do `flush`, a `resolveStencilBuffer = false` pomija szablon. Na kartach Intela w Windows każde takie złożenie jest bardzo drogie.
+
 ### Style bez faktur (`flat.js`)
 
 `STYLES` mówi, z czego składa się styl: `drawn` (przebiegi z `drawing.js`) i `flat` (1 bryły, 2 material). Światła, cienie, rolety i dotyk są te same.
