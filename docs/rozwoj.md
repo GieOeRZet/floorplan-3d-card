@@ -69,6 +69,7 @@ Obie karty w `dist/` powstają przy każdym budowaniu, także z `FLOORPLAN_PREVI
 | `day` | oś dnia (nie pyta o domowników), energia, praca palnika, tryb na ścianę, ocena płynności, lista osób |
 | `daylight` | położenie słońca, niebo, rolety odcinające światło; meble garderoby i spiżarni |
 | `door-light` | światło pokoju kończy się na drzwiach i wychodzi tylko przez uchylone |
+| `soft-lights` | pasek LED za sofą: dolne, zasłonięte diody nie barwią światła w pokoju |
 | `drag` | pasek alarmu: dotknięcie to przycisk, przeciągnięcie obraca dom |
 | `everyday` | alarmy okien, mrozu, drzwi i zamka; „Dobranoc”; mapa temperatur; śnieg; księżyc; palnik i zapas pelletu |
 | `exterior` | halogeny, 30 diod frontu, sople, pergola, girlanda tylko w święta, opaska, kolejność diod lustra `wc` |

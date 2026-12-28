@@ -241,7 +241,7 @@ Każde światło „w materiale” to `createFeature` + `addFeature`. `unify` sk
 | rank | Dodatek | Plik, funkcja | Co robi |
 |---|---|---|---|
 | 0 | `wash` | `exterior.js`, `createWash` | lampy podbitki, kinkiety, sople, śnieg |
-| 1 | `soft…` | `soft-lights.js`, `createSoftLights` | miękkie punkty pasków i lampek, bez cieni |
+| 1 | `soft…` | `soft-lights.js`, `createSoftLights` | miękkie punkty pasków i lampek, bez map cieni; `turned` = ile światła dostaje ścianka odwrócona od punktu, `over` = niski mebel, za którym jest cień |
 | 2 | `lamp…` | `local-lamp.js`, `createLocalLamp` | lampa bez mapy cieni; półki zasłaniają ją jako prostokąty |
 | 3 | `gloss` | `dining-room.js` | połysk stołu |
 | 4 | `down…` | `down-lights.js`, `createDownLights` | stożki w dół, zasłaniane przez blaty i ściany |

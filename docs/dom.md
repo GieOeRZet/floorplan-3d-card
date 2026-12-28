@@ -180,6 +180,7 @@ Kolory kolejnych diod na żywo (`setLeds`) pokazują `pasek_salon`, `pasek_rtv`,
 
 - Prywatne obrazy ma tylko `pokoj_pd`: wszystkie klucze z `PICTURES`.
 - Salon, jadalnia, kuchnia i przedpokój mają wspólny `kit`; ściany przedpokoju maluje `living-room.js`.
+- Dół paska w `pokoj_pd` jest za sofą (`SOUTH_ROOM.strip.hidden`): widać go na taśmie i ścianach narożnika, ale pokój oświetlają tylko diody nad oparciem.
 - Niska zabudowa kuchni przechodzi przez `low()` (`stands = -1`), więc nigdy nie robi się półprzejrzysta.
 - Komoda w sypialni i głośniki w salonie mają `hugs`: są niskie, ale blakną razem z meblem obok.
 - Płytki WC (`tiledFace`) i zabudowa spłuczki powstają w `scene.js`.

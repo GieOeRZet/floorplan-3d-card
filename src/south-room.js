@@ -195,9 +195,10 @@ export function furnishSouthRoom({ root, mat: shared, wallHeight, ambient, floor
   }
 
   const ceiling = { bulb: createBulb(root, L.x, L.z, L.y), on: false, rgb: [255, 255, 255], power: 0 };
-  // pasek świeci całą wysokością: cztery miękkie punkty w kolorach diod na swojej wysokości oraz poświata na obu ścianach narożnika
-  const strip = { on: false, rgb: [255, 255, 255], power: 0 }, spots = [0, 1, 2, 3].map(i => ({ at: [R.strip.x - 14, R.strip.y - 14, wallHeight * (i + 0.5) / 4], reach: 105 }));
-  const soft = createSoftLights(root, spots, X0 - 1);
+  // cztery miękkie punkty w kolorach diod na swojej wysokości oraz poświata na obu ścianach narożnika
+  // dół paska jest za sofą: pokój oświetla tylko to, co wystaje nad oparcie, a siedzisko rzuca cień na podłogę
+  const strip = { on: false, rgb: [255, 255, 255], power: 0 }, HID = R.strip.hidden / wallHeight, spots = [0, 1, 2, 3].map(i => ({ at: [R.strip.x - 14, R.strip.y - 14, wallHeight * (HID + (1 - HID) * (i + 0.5) / 4)], reach: 105 }));
+  const soft = createSoftLights(root, spots, X0 - 1, { turned: 0, over: { rect: R.sofa, h: 44 } });
   for (const m of new Set([...materials(), floor])) soft.patch(m);
   const apply = (l, m, full, on, rgb, brightness) => {
     Object.assign(l, { on, rgb, power: full * (0.3 + 0.7 * brightness) });
@@ -212,15 +213,15 @@ export function furnishSouthRoom({ root, mat: shared, wallHeight, ambient, floor
   // colors = kolory kolejnych diod od podłogi (jasność jest już w kolorze); null = zgaszony
   const lightStrip = colors => {
     strip.on = !!colors;
-    soft.set(0, colors ? blurLeds(colors, spots.length, 0, 1, 0.14).map(c => c.map(v => v * 0.9)) : spots.map(() => [0, 0, 0]));
+    soft.set(0, colors ? blurLeds(colors, spots.length, HID, 1, 0.14).map(c => c.map(v => v * 0.9 * (1 - HID))) : spots.map(() => [0, 0, 0]));
     for (const g of glows) g.show(colors);
     stripMat.color.set(colors ? 0x2a2a2c : 0xe6e6e8);          // biała taśma w świetle dnia rozmywałaby kolory diod
     stripMat.emissiveIntensity = colors ? 1 : 0;
     if (colors) {
       for (let i = 0; i < LEDS; i++) leds.image.data.set([...colors[Math.min(colors.length - 1, Math.floor((i + 0.5) * colors.length / LEDS))], 255], i * 4);
       leds.needsUpdate = true;
-      const mean = [0, 1, 2].map(k => colors.reduce((s, c) => s + c[k], 0) / colors.length), top = Math.max(...mean);
-      Object.assign(strip, { rgb: top ? mean.map(v => v * 255 / top) : [0, 0, 0], power: R.strip.power * Math.min(1, top / 128) });
+      const seen = colors.slice(Math.min(colors.length - 1, Math.round(colors.length * HID))), mean = [0, 1, 2].map(k => seen.reduce((s, c) => s + c[k], 0) / seen.length), top = Math.max(...mean);
+      Object.assign(strip, { rgb: top ? mean.map(v => v * 255 / top) : [0, 0, 0], power: R.strip.power * (1 - HID) * Math.min(1, top / 128) });
     }
     expose();
   };
