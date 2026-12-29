@@ -88,6 +88,7 @@ Obie karty w `dist/` powstają przy każdym budowaniu, także z `FLOORPLAN_PREVI
 | `after` | co nie posłuchało po „Zgaś i opuść”; pasek o zerwanym połączeniu |
 | `model` | cały model na atrapie karty graficznej (`atrapa.js`): składa się, meble bledną tylko od swojej ściany, zgaszone lampy nie liczą cieni, ostrość w ruchu, zamknięcie domu |
 | `rooms-bar` | kadr i obrys miniatury pomieszczenia |
+| `top` | styl „z-gory”: barwy okienek, liczby na górnym pasku, szarości modelu |
 | `spots` | które okno, kocioł i kosz widać z danego miejsca, kosze we wnęce, kiedy kosz woła |
 | `straznik` | reguły strażnika: prywatne dane, cięższy widok, pliki bez opisu |
 | `states` | domyślne uchylenia, sterowanie encją, rolety, przeszklenia drzwi, strefa dzienna, kolor lampy RGBIC, wyposażenie `wc`, osobne sterowanie drzwi i okna o tym samym id |
@@ -109,7 +110,7 @@ Obie karty w `dist/` powstają przy każdym budowaniu, także z `FLOORPLAN_PREVI
 | `prywatnosc` | adresy, tokeny, współrzędne, wklejone obrazy oraz słowa z `pub/prywatne.txt` (jedno w wierszu; plik nie trafia do repo). Raport podaje plik, nie treść |
 | `dokumentacja` | każdy plik z `src/` i każdy test jest opisany, a opisany plik istnieje |
 | `wersja` | ta sama w `package.json` i `package-lock.json` |
-| `obchod` | prawdziwa karta w obu stylach: błędy, cały dom i każdy pokój, obrót palcem i dotknięcie pokoju; rysowania i trójkąty najwyżej 8 % ponad `tools/straznik/wzorzec.json`; zdjęcia w `pub/obchod_*.png` |
+| `obchod` | prawdziwa karta w trzech stylach: błędy, cały dom i każdy pokój, obrót palcem i dotknięcie pokoju; rysowania i trójkąty najwyżej 8 % ponad `tools/straznik/wzorzec.json`; zdjęcia w `pub/obchod_*.png` |
 
 `npm run straznik -- szybko` pomija przeglądarkę. `npm run straznik -- wzorzec` zapisuje nowy wzorzec, o ile obchód nie ma błędów: tylko wtedy, gdy zmiana kosztu jest zamierzona. Bez pliku z prywatnymi słowami strażnik ostrzega, że imion nie sprawdził.
 

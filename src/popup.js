@@ -126,7 +126,8 @@ export function createPopup(host, { onToggle, onMore, onCall, onHistory, onHide,
       const label = make('span', 'name', b), value = make('span', 'value', b); tap(b, item.entity, () => onMore(item.entity));
       return { draw() {
         const s = hass?.states[item.entity]; label.textContent = nameOf(item); b.classList.toggle('on', s?.state === 'on');
-        value.textContent = dead(s) ? 'niedostępne' : s.state === 'on' ? 'wł.' : s.state === 'off' ? 'wył.' : s.state;
+        const [on, off] = item.words || ['wł.', 'wył.'];
+        value.textContent = dead(s) ? 'niedostępne' : ['on', item.words && 'open'].includes(s.state) ? on : ['off', item.words && 'closed'].includes(s.state) ? off : s.state;
       } };
     },
     switch(item) {

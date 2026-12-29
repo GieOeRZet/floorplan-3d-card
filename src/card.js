@@ -31,6 +31,9 @@ import { createAgenda, AGENDA_CSS } from './agenda.js';
 import { createPanel, PANEL_CSS } from './panel.js';
 import { press } from './popup.js';
 import './editor.js';
+import { STYLES } from './flat.js';
+import { warmed } from './theme.js';
+import { createTopBar, createLabels, TOP_CSS } from './top-bar.js';
 import { createRoomsBar, ROOMS_BAR, ROOMS_BAR_CSS } from './rooms-bar.js';
 import { dropUnknown, usedEntities, missingEntities, silentEntities, createProblems, PROBLEMS_CSS } from './problems.js';
 
@@ -46,7 +49,7 @@ const park = (key, scene) => { unpark(); scene.park(); parked = { key, scene, ti
 class Floorplan3dCard extends HTMLElement {
   setConfig(config) {
     if (config.view && !['inside', 'outside', 'plot'].includes(config.view)) throw new Error('view: inside, outside albo plot');
-    if (config.style && config.style !== 'rysunek') throw new Error('style: rysunek albo bez tego wpisu');
+    if (config.style && !STYLES[config.style]) throw new Error('style: rysunek, z-gory albo bez tego wpisu');
     if (config.daylight && !Number.isFinite(config.daylight.orientation)) throw new Error('daylight.orientation: azymut (stopnie), w który patrzy górna krawędź rzutu');
     // literówka albo konfiguracja nowsza niż karta w pamięci przeglądarki: pomiń wpis i pokaż go w panelu
     const checked = dropUnknown(config);
@@ -88,14 +91,14 @@ class Floorplan3dCard extends HTMLElement {
   _destroy(keep = false) {
     // otwarte okienka zamykamy: mają własne zegary, a oś dnia po powrocie trzymałaby dom w przeszłości
     for (const part of [this._timeline, this._popup, this._dock, this._problems, this._farewell, this._energy, this._device, this._agenda]) part?.hide();
-    this._panel?.dispose(); this._agenda?.dispose(); this._panel = this._agenda = this._corner = null; this._menuOpen = false;
+    this._panel?.dispose(); this._agenda?.dispose(); this._rimWatch?.disconnect(); this._rimWatch = this._chipBar = this._labels = null; this._panel = this._agenda = this._corner = null; this._menuOpen = false;
     clearTimeout(this._roomsTimer); this._rooms = this._roomsTag = null; this._past = null; this._wall?.dispose(); this._watcher?.dispose(); this._bridge?.dispose(); this._watcher = this._bridge = null; this._wall = this._people = this._energy = this._timeline = this._device = null; this._shown = {}; this._snowAt = 0; this._farewell = this._heatButton = null; this._zoom = null; clearInterval(this._clock); this._nature = null; this._stopLive(); this._hive?.dispose(); this._hive = this._dock = this._badges = null; if (this._scene) (keep && !this._scene.lost ? park(this._sceneKey, this._scene) : this._scene.dispose()); this._scene = null; this._last = null; this._shownTime = null;
   }
 
   _build() {
     const c = this._config, started = performance.now(); let loaded = 0, fresh = true;
     const root = this.shadowRoot || this.attachShadow({ mode: 'open' });
-    root.innerHTML = `<style>
+    const top = c.style === 'z-gory', css = `
       :host{display:block;height:100%}
       ha-card,.wrap{display:block;width:100%;height:100%;overflow:hidden}
       .view{width:100%;height:100%;min-height:280px;aspect-ratio:${c.aspect_ratio || '4 / 3'};touch-action:none}
@@ -107,8 +110,11 @@ class Floorplan3dCard extends HTMLElement {
       .bar button[hidden],.room[hidden]{display:none}
       .room{align-self:center;margin-left:6px;pointer-events:none;font:600 17px system-ui,sans-serif;color:#e6ebf2;text-shadow:0 1px 4px #000}
       .load{align-self:center;pointer-events:none;font:500 13px system-ui,sans-serif;color:#b9c4d4;text-shadow:0 1px 4px #000}.load[hidden],.asleep .load{display:none}
-      .bar .back{font-size:16px;padding:11px 20px;border-radius:22px}${POPUP_CSS}${PROBLEMS_CSS}${HIVE_CSS}${BADGES_CSS}${WEATHER_CSS}${ALARMS_CSS}${SMOKE_CSS}${FAREWELL_CSS}${ENERGY_CSS}${WALL_CSS}${DEVICE_CSS}${PEOPLE_CSS}${AGENDA_CSS}${PANEL_CSS}${TIMELINE_CSS}${this._withRooms ? ROOMS_BAR_CSS : ''}
-    </style><ha-card><div class="view"></div><div class="bar"></div></ha-card>`;
+      .bar .back{font-size:16px;padding:11px 20px;border-radius:22px}${POPUP_CSS}${PROBLEMS_CSS}${HIVE_CSS}${BADGES_CSS}${ALARMS_CSS}${FAREWELL_CSS}${ENERGY_CSS}${WALL_CSS}${DEVICE_CSS}${PEOPLE_CSS}${AGENDA_CSS}${PANEL_CSS}${TIMELINE_CSS}${this._withRooms ? ROOMS_BAR_CSS : ''}
+`;
+    // w widoku z góry wszystkie okienka mają barwy tła karty (theme.js); pogoda i dym zostają w swoich
+    root.innerHTML = `<style>${top ? warmed(css) + TOP_CSS : css}${WEATHER_CSS}${SMOKE_CSS}
+    </style><ha-card${top ? ' class="top"' : ''}><div class="view"></div><div class="bar"></div></ha-card>`;
     const bar = root.querySelector('.bar');
     const box = root.querySelector('ha-card'), actions = {
       onToggle: entity_id => this._hass?.callService('homeassistant', 'toggle', { entity_id }),
@@ -138,8 +144,9 @@ class Floorplan3dCard extends HTMLElement {
     const zone = () => this._hass?.config?.time_zone, history = (ids, from, to, more) => this._hass.callWS({ type: 'history/history_during_period', start_time: new Date(from).toISOString(), end_time: new Date(to).toISOString(), entity_ids: ids, ...more });
     if (c.energy) this._energy = createEnergy(box, c, { zone, onMore: actions.onMore, onHistory: (ids, from, to) => history(ids, from, to, { minimal_response: true, no_attributes: true }),
       onStats: (ids, from, period) => this._hass.callWS({ type: 'recorder/statistics_during_period', start_time: new Date(from).toISOString(), statistic_ids: ids, period, types: ['change', 'state'], units: { energy: 'kWh' } }) });
-    if (c.people || c.agenda) {
+    if (c.people || c.agenda || top) {
       this._corner = box.appendChild(Object.assign(document.createElement('div'), { className: 'corner' }));
+      if (top) { this._chipBar = createTopBar(this._corner, c, (id, now) => this._pickChip(id, now)); this._labels = createLabels(box, c); }
       if (c.people) this._people = createPeople(this._corner, box, c, actions.onMore);
       if (c.agenda) this._agenda = createAgenda(this._corner, box, c, { zone, load: (id, from, to) => this._hass.callApi('GET', `calendars/${id}?start=${encodeURIComponent(from.toISOString())}&end=${encodeURIComponent(to.toISOString())}`) });
     }
@@ -163,19 +170,19 @@ class Floorplan3dCard extends HTMLElement {
     this._plotButton = button('Pokaż działkę', () => { this._view = 'plot'; this._showView(); });
     this._outButton = button('Pokaż z zewnątrz', () => { this._view = 'outside'; this._showView(); });
     this._chips = OUTDOOR.filter(id => c.outdoor?.[id]?.entity).map(id => [id, button(CHIPS[id], () => this._toggle(c.outdoor[id]))]);
-    if (c.temperatures) this._heatButton = button('Temperatury', () => { this._heat = !this._heat; this._syncExtras(); this._showView(); });
+    if (c.temperatures && !top) this._heatButton = button('Temperatury', () => { this._heat = !this._heat; this._syncExtras(); this._showView(); });
     if (c.timeline !== false) this._dayButton = button('Oś dnia', () => { this._popup.hide(); this._hive?.close(); box.classList.add('past'); this._timeline.open(); });
     const warn = button(''); warn.className = 'warn'; warn.hidden = true;
     this._problems = createProblems(root.querySelector('ha-card'), warn);
     try {
       const shape = {
         wallHeight: Math.max(DEFAULT_WALL_H, c.wall_height ?? DEFAULT_WALL_H),
-        elevation: c.elevation ?? 70,
+        elevation: c.elevation ?? (top ? 90 : 70),
         azimuth: c.azimuth ?? 0,
         mirror: c.mirror ?? false,
         orientation: c.daylight?.orientation,
         interactive: c.interactive ?? true,
-        ...(c.style === 'rysunek' && { drawn: true }), ...(this._withRooms && { header: ROOMS_BAR }),
+        ...(c.style && { style: c.style }), ...(this._withRooms && { header: ROOMS_BAR }),
       }, hand = {
         // system zabrał kartę graficzną (np. aplikacja długo w tle): budujemy dom od nowa, ale nie w kółko
         // po kilku próbach w ciągu minuty mówimy, co się stało, zamiast zostawić obraz, który na nic nie reaguje
@@ -216,6 +223,7 @@ class Floorplan3dCard extends HTMLElement {
       view.textContent = `Nie udało się uruchomić widoku 3D: ${e.message}`;
       return;
     }
+    if (top) { this._rimWatch = new ResizeObserver(() => this._setRim()); this._rimWatch.observe(this._corner); this._rimWatch.observe(bar); }
     this._bridge = createTouchBridge(box);
     this._watcher = createTouchWatch(box, { bridged: () => this._bridge?.used ?? 0, canvas: () => this._scene?.three.renderer.domElement, state: () => this._scene.control(), revive: () => this._scene.revive() });
     this._device = createDevice(box, c, { scene: () => this._scene, wall: () => this._wall, loadTime: () => loaded, touches: () => this._watcher.text(), unlock: () => { if (!this._scene || !this._watcher) return; this._watcher.mark('zamknięcie'); this._scene.revive(); }, go: (id, end) => { this._outside = id === 'outside'; if (this._outside || end) this._zoom = null; this._showView(); this._scene.zoomTo(this._outside ? null : id); if (!end) { this._zoom = this._outside ? null : id; this._showView(); } } });
@@ -294,6 +302,23 @@ class Floorplan3dCard extends HTMLElement {
     if (!this._corner) return;
     this._corner.hidden = !!this._zoom || !!this._menuOpen || this._view === 'plot';
     const strip = this._alarms.under(0); this._corner.style.top = `${strip ? strip + 8 : 12}px`; this._corner.classList.toggle('low', strip > 70);      // przy kilku alarmach z agendy zostaje pierwszy wiersz
+    this._setRim();
+  }
+
+  // widok z góry mieści cały dom między górnym paskiem a przyciskami; w pokoju i pod menu paski są schowane, więc kadr zostaje
+  _setRim() {
+    if (!this._rimWatch || this._corner.hidden || !this._scene) return;
+    const tall = part => this.shadowRoot.querySelector(part)?.offsetHeight ?? 0;
+    this._scene.setRim({ top: this._corner.offsetTop + this._corner.offsetHeight + 6, bottom: Math.max(tall('.bar') + 16, tall('.timeline') + 16, this._hive && this._corner.offsetWidth < 700 ? 112 : 0) });      // na telefonie dom stoi nad sześciokątem menu
+  }
+
+  // górny pasek: światła i okna pokazują listę, ciepło kładzie na dom mapę temperatur, rolety otwierają swoją grupę w menu
+  _pickChip(id, now) {
+    this._timeline?.hide();
+    if (id === 'heat' && this._config.temperatures) { this._heat = !this._heat; if (this._heat && this._outside) this._outside = false; this._syncExtras(); this._showView(); return; }
+    const want = { lights: 'light', heat: 'climate', covers: 'cover' }[id], group = this._hive && this._config.menu.groups?.find(g => !g.hold && (g.items || []).some(i => (i.entity ?? i).startsWith(want + '.')));
+    if (group && (id !== 'lights' || !now.list.length)) this._hive.open(group.name);
+    else if (now.list?.length) this._popup.open({ title: { lights: 'Światła', covers: 'Rolety', house: now.on ? 'Otwarte w domu' : 'Dom zamknięty' }[id], entities: now.list });
   }
 
   _showView() {
@@ -305,6 +330,7 @@ class Floorplan3dCard extends HTMLElement {
     this._backButton.hidden = this._roomTitle.hidden = !this._zoom;
     this._roomTitle.textContent = this._zoom ? this._config.rooms?.[this._zoom]?.name || ROOMS.find(r => r.id === this._zoom).name : '';
     if (this._heatButton) { this._heatButton.hidden = !!this._zoom || this._outside; this._heatButton.classList.toggle('on', !!this._heat); }
+    this._chipBar?.pick('heat', this._heat); if (this._labels) this._placeMarks();
     this._sky(fallOf(this._states?.[this._config.daylight?.weather]), this._outside && !plot);
     if (this._dayButton) this._dayButton.hidden = !!this._zoom;
     this._viewButton.hidden = !!this._zoom || this._config.view_switch === false;
@@ -395,6 +421,7 @@ class Floorplan3dCard extends HTMLElement {
     const s = this._scene; if (!s) return;
     if (this._alarms?.any()) this._alarms.place(m => m.spot ? s.spot(m.spot) : s.outline(m.room));
     if (this._smoke?.on()) this._smoke.place(s.chimney());
+    this._labels?.place(this._heat || this._zoom || this._outside ? null : id => s.outline(id));
   }
 
   // mapa temperatur, kocioł i śnieg: rysowane tylko, gdy coś się zmieni
@@ -431,7 +458,8 @@ class Floorplan3dCard extends HTMLElement {
 
   _sync() {
     // menu działa też wtedy, gdy przeglądarka nie potrafi pokazać widoku 3D
-    for (const part of [this._popup, this._farewell, this._dock, this._badges, this._hive, this._energy, this._people, this._agenda, this._panel, this._wall]) part?.update(this._hass);
+    for (const part of [this._popup, this._farewell, this._dock, this._badges, this._hive, this._energy, this._people, this._agenda, this._panel, this._wall, this._chipBar]) part?.update(this._hass);
+    this._labels?.update(this._hass?.states || {});
     this._syncAlarms();
     if (!this._scene) return;
     this._tick();

@@ -26,11 +26,11 @@ Po aktualizacji zamknij aplikację całkiem i otwórz ją ponownie, żeby nie dz
 |---|---|---|---|
 | `view` | `inside` / `outside` / `plot` | `inside` | widok na start; `plot` bez `plot.overview: true` otwiera widok z zewnątrz; inna wartość to błąd karty |
 | `view_switch` | bool | `true` | `false` chowa przycisk zmiany widoku, a z nim dostęp do panelu „To urządzenie” |
-| `style` | `rysunek` | brak | dom jako rysunek z konturem; inna wartość to błąd karty |
-| `thumbnails` | bool | `true` przy `style: rysunek`, inaczej `false` | miniatury pomieszczeń u góry zbliżenia |
+| `style` | `rysunek` / `z-gory` | brak | `rysunek`: dom jako rysunek z konturem; `z-gory`: rzut prosto z góry bez barw i faktur, z górnym paskiem i podpisami pomieszczeń; inna wartość to błąd karty |
+| `thumbnails` | bool | `true` przy ustawionym `style`, inaczej `false` | miniatury pomieszczeń u góry zbliżenia |
 | `room_zoom` | bool | `true` | `false`: dotknięcie w widoku całego domu działa od razu na lampy, drzwi i rolety |
 | `interactive` | bool | `true` | `false` blokuje obracanie i przybliżanie palcem; dotknięcia działają dalej |
-| `elevation` | stopnie | `70` | kąt patrzenia na cały dom, 90 = pionowo z góry |
+| `elevation` | stopnie | `70`, w stylu `z-gory` `90` | kąt patrzenia na cały dom, 90 = pionowo z góry |
 | `azimuth` | stopnie | `0` | obrót całego domu, 0 = wejście na dole |
 | `wall_height` | cm | `260` | wysokość ścian; mniejsze wartości niż 260 są ignorowane |
 | `mirror` | bool | `false` | lustrzane odbicie domu |

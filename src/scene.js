@@ -16,6 +16,7 @@ import { furnishLivingRoom } from './living-room.js';
 import { safeCapture } from './touch-bridge.js';
 import { AROUND, isLight, tapOf, createDoubleTap, swallowGhost } from './touch.js';
 import { createDoorLight } from './door-light.js';
+import { createFlat, STYLES } from './flat.js';
 import { hangSconces } from './sconces.js';
 import { innerSill, outerSill, OUTER_SILL } from './sills.js';
 import { createDrawing } from './drawing.js';
@@ -55,9 +56,9 @@ export async function loadPicture(url) {
 
 export function createScene(container, opts) {
   const born = performance.now();
-  const { wallHeight, elevation, azimuth, mirror, interactive, orientation, drawn, header = 0 } = opts;      // drawn: styl rysunkowy, header: wysokość paska nad zbliżeniem
+  const { wallHeight, elevation, azimuth, mirror, interactive, orientation, style, header = 0 } = opts, { drawn = false, top = false } = STYLES[style] ?? {};      // drawn: styl rysunkowy, top: widok z góry, header: wysokość paska nad zbliżeniem
   const { onTap, onZoom, onBack, onDraw, onLost } = opts; let hand = { onTap, onZoom, onBack, onDraw, onLost };       // po przeniesieniu do nowej karty słucha już jej
-  const renderer = new THREE.WebGLRenderer({ antialias: !drawn, alpha: true, stencil: !drawn }), drawing = drawn ? createDrawing(renderer) : null;
+  const renderer = new THREE.WebGLRenderer({ antialias: !drawn, alpha: true, stencil: !drawn }), drawing = drawn ? createDrawing(renderer) : null, flatten = top ? createFlat(renderer) : () => {}, shade0 = top ? '.075,.045,.05' : '.035,.045,.06', dimmed = top ? 0.5 : 0.74;
   renderer.debug.checkShaderErrors = !!globalThis.FLOORPLAN_DEBUG;      // samo pytanie o błędy zatrzymuje start; w podglądzie jest włączone
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
@@ -722,6 +723,8 @@ export function createScene(container, opts) {
   const bounds = [];
   for (const x of [-SIZE.w / 2, SIZE.w / 2]) for (const z of [-SIZE.d / 2 - 260, SIZE.d / 2 + 120])
     for (const y of [-47, wallHeight]) bounds.push(new V(x, y, z));
+  // widok z góry mieści same ściany domu, a taras wychodzi poza kadr: dom jest dzięki temu większy
+  const topBounds = [-1, 1].flatMap(x => [-1, 1].map(z => new V(x * (SIZE.w / 2 + 12), wallHeight, z * (SIZE.d / 2 + 12))));
   const outsideBounds = [];
   {
     const w = SIZE.w / 2 + ROOF.over + 5, d = SIZE.d / 2 + ROOF.over + 5;
@@ -738,11 +741,11 @@ export function createScene(container, opts) {
   const target = new V(0, 0, -50);
   let dist = 3000;
   // pasek u góry zasłania część zbliżenia: obraz schodzi pod niego
-  let level = false;
+  let level = false, rim = { top: 0, bottom: 0 };      // rim: ile u góry i u dołu całego domu zajmują paski karty (tylko widok z góry)
   let room = { bottom: 0, right: 0 };        // panel pokoju zasłania dół albo prawą stronę: zbliżenie środkuje się w tym, co zostaje
   const lift = () => {
-    if (!header && !room.bottom && !room.right && !camera.view?.enabled) return;
-    const w = container.clientWidth, h = container.clientHeight, k = level || !zoom ? 0 : blend, down = Math.round((header - room.bottom) / 2 * k), left = Math.round(room.right / 2 * k);
+    if (!header && !rim.top && !rim.bottom && !room.bottom && !room.right && !camera.view?.enabled) return;
+    const w = container.clientWidth, h = container.clientHeight, k = level || !zoom ? 0 : blend, home = level || outside ? 0 : zoom ? 1 - blend : 1, down = Math.round((header - room.bottom) / 2 * k + (rim.top - rim.bottom) / 2 * home), left = Math.round(room.right / 2 * k);
     if ((down || left) && w && h) camera.setViewOffset(w, h, left, -down, w, h); else if (camera.view?.enabled) camera.clearViewOffset();
   };
   const place = (el, az) => {
@@ -751,8 +754,10 @@ export function createScene(container, opts) {
     camera.lookAt(target);
     camera.updateMatrixWorld(); lift();
   };
+  // na wysokim ekranie widok z góry obraca dom na bok, wtedy wypełnia całą szerokość
+  const homeAz = () => azimuth + (top && container.clientHeight > container.clientWidth * 1.15 ? 90 : 0);
   // kadr pomieszczenia: odległość, przy której mieści się pod każdym kątem obrotu
-  const ZOOM_EL = 50;
+  const ZOOM_EL = top ? 90 : 50;
   const fitRoom = az => {
     const [x0, y0, x1, y1] = zoom.rect, pts = [];
     for (const x of [x0, x1]) for (const y of [y0, y1]) for (const z of [0, wallHeight]) pts.push(root.localToWorld(new V(x, z, y)));
@@ -761,12 +766,12 @@ export function createScene(container, opts) {
     const H = Math.max(1, container.clientHeight - header), wide = container.clientWidth / Math.max(1, container.clientWidth - room.right), tall = H / Math.max(H * 0.25, H - room.bottom);
     for (let i = 0; i < 6; i++) {
       let most = 0;
-      for (let a = 0; a < 360; a += 30) {
+      for (let a = top ? az : 0; a < 360; a += top ? 360 : 30) {
         place(ZOOM_EL, a);
         for (const p of pts) { const q = p.clone().project(camera); most = Math.max(most, Math.abs(q.x), Math.abs(q.y)); }
       }
       // nad panelem mieści się pokój widziany od swojej strony; przy innym kącie róg może wejść pod panel
-      if (wide * tall > 1) { place(ZOOM_EL, ROOMS.find(r => r.id === zoom.id).view ?? az); for (const p of pts) { const q = p.clone().project(camera); most = Math.max(most, Math.abs(q.x) * wide, Math.abs(q.y) * tall); } }
+      if (wide * tall > 1) { place(ZOOM_EL, top ? az : ROOMS.find(r => r.id === zoom.id).view ?? az); for (const p of pts) { const q = p.clone().project(camera); most = Math.max(most, Math.abs(q.x) * wide, Math.abs(q.y) * tall); } }
       dist *= most / 0.9;
     }
     level = false; if (header) dist *= container.clientHeight / Math.max(1, container.clientHeight - header);
@@ -784,9 +789,10 @@ export function createScene(container, opts) {
   };
   const fit = () => {
     if (plot) return fitPlot();
-    if (zoom) return fitRoom(controls.getAzimuthalAngle() * THREE.MathUtils.RAD2DEG);
-    const el = fenced ? 24 : outside ? 9 : elevation, az = fenced ? (mirror ? 26 : -26) : outside ? 24 : azimuth, box = fenced ? [...outsideBounds, ...yardBounds] : outside ? outsideBounds : bounds;
-    target.set(0, 0, -50);
+    if (zoom) return fitRoom(top ? homeAz() : controls.getAzimuthalAngle() * THREE.MathUtils.RAD2DEG);
+    const el = fenced ? 24 : outside ? 9 : elevation, az = fenced ? (mirror ? 26 : -26) : outside ? 24 : homeAz(), box = fenced ? [...outsideBounds, ...yardBounds] : outside ? outsideBounds : top ? topBounds : bounds;
+    const h = container.clientHeight, free = outside ? 1 : Math.max(0.4, (h - rim.top - rim.bottom) / Math.max(1, h));
+    target.set(0, 0, -50); level = true;
     for (let i = 0; i < 8; i++) {
       place(el, az);
       const p = box.map(b => b.clone().project(camera));
@@ -795,8 +801,9 @@ export function createScene(container, opts) {
       const half = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * dist;
       target.addScaledVector(new V().setFromMatrixColumn(camera.matrixWorld, 0), cx * half * camera.aspect);
       target.addScaledVector(new V().setFromMatrixColumn(camera.matrixWorld, 1), cy * half);
-      dist *= Math.max((Math.max(...xs) - Math.min(...xs)) / 2, (Math.max(...ys) - Math.min(...ys)) / 2) / 0.96;
+      dist *= Math.max((Math.max(...xs) - Math.min(...xs)) / 2, (Math.max(...ys) - Math.min(...ys)) / 2 / free) / 0.96;
     }
+    level = false;
     place(el, az);
   };
 
@@ -828,10 +835,10 @@ export function createScene(container, opts) {
   const cuts = [[1, 0], [0, 1], [-1, 0], [0, -1]].map(([x, z]) => new THREE.Plane(new V(x, 0, z), 0));
   const uncut = cuts.map(() => new THREE.Plane(new V(0, 1, 0), 1e5));
   // Cały dom i zbliżenie używają tych samych programów: poza pokojem płaszczyzny są, tylko nic nie tną. Bez cięcia w sprzęcie kosztowałoby to każdy piksel.
-  const clip = hardwareClip(renderer, cuts.length), plain = clip.has ? uncut : [], floorMask = createFloorMask(root), backdrop = createBackdrop(renderer, scene, 'vec3(.035,.045,.06)'), rest = createStill(renderer);
+  const clip = hardwareClip(renderer, cuts.length), plain = clip.has ? uncut : [], floorMask = createFloorMask(root), backdrop = createBackdrop(renderer, scene, `vec3(${shade0})`), rest = createStill(renderer);
   const veil = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
     transparent: true, depthTest: false, depthWrite: false, uniforms: { a: { value: 0 } },
-    vertexShader: 'void main(){gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: 'uniform float a;void main(){gl_FragColor=vec4(.035,.045,.06,a);}' }));
+    vertexShader: 'void main(){gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: `uniform float a;void main(){gl_FragColor=vec4(${shade0},a);}` }));
   veil.frustumCulled = false;
   const veilScene = new THREE.Scene(); veilScene.add(veil);
   // Drzwi, okna, zasłony, farba i obrazki znikają razem ze swoją ścianą. Drobiazgi wiszące na ścianie
@@ -1015,10 +1022,10 @@ export function createScene(container, opts) {
     const only = glimmers && !coarse && !tiny && !tween && blend === 1, again = only && rest.fits(zoom.id, camera, aside); glimmers = false;
     if (again) rest.paint(camera);
     else if (drawing) { drawing.begin(coarse ? 0.5 : 1, tiny); house(); drawing.flush(camera, { veil: 0.74 * blend }); }
-    else if (coarse) backdrop.paint(house, camera, 0.74 * blend); else house();
+    else if (coarse) backdrop.paint(house, camera, dimmed * blend); else house();
     aimCuts(); pickNear();
     renderer.shadowMap.autoUpdate = false;
-    if (!again && !coarse && !drawing) { veil.material.uniforms.a.value = 0.74 * blend; renderer.render(veilScene, camera); }
+    if (!again && !coarse && !drawing) { veil.material.uniforms.a.value = dimmed * blend; renderer.render(veilScene, camera); }
     if (!again) { if (only) { rest.keep(zoom.id, camera); aside = false; } else rest.drop(); }
     if (drawing) { drawing.begin(1, tiny); renderer.clear(); } else renderer.clearDepth();
     renderer.clippingPlanes = cuts; clip(true);
@@ -1104,7 +1111,7 @@ export function createScene(container, opts) {
   controls.addEventListener('start', () => { grip = true; });
   controls.addEventListener('end', () => { grip = false; if (renderer.getPixelRatio() !== SHARP || soft) { clearTimeout(settle); settle = setTimeout(sharpen, 180); } });
   const limits = () => {
-    Object.assign(controls, { enableRotate: !plot, enablePan: plot || fenced, screenSpacePanning: !fenced, minPolarAngle: plot ? 0 : 0.02 });
+    Object.assign(controls, { enableRotate: !plot, enablePan: plot || fenced, screenSpacePanning: !fenced, minPolarAngle: plot || (top && !outside) ? 0 : 0.02 });
     controls.touches.ONE = plot ? THREE.TOUCH.PAN : THREE.TOUCH.ROTATE; controls.mouseButtons.LEFT = plot ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE;
     if (plot) { Object.assign(controls, { minDistance: dist * 0.18, maxDistance: dist }); return; }      // szczypnięcie przybliża, przesuwać można tylko po działce
     controls.maxPolarAngle = outside ? THREE.MathUtils.degToRad(99) : zoom ? THREE.MathUtils.degToRad(84) : Math.PI / 2.6;   // z zewnątrz można zajrzeć pod podbitkę
@@ -1125,7 +1132,7 @@ export function createScene(container, opts) {
     zoom = id ? { id, ...roomBox(id) } : null;
     moved = false;
     fit();
-    const to = { t: target.clone(), r: dist, el: id ? ZOOM_EL : elevation, az: id ? ROOMS.find(r => r.id === id).view ?? from.az : azimuth };
+    const to = { t: target.clone(), r: dist, el: id ? ZOOM_EL : elevation, az: top ? homeAz() : id ? ROOMS.find(r => r.id === id).view ?? from.az : azimuth };
     to.az = from.az + ((to.az - from.az + 540) % 360 + 360) % 360 - 180;
     zoom ??= last;                            // przy powrocie zasłona schodzi jeszcze z tego samego pokoju
     showLabels();
@@ -1391,7 +1398,7 @@ export function createScene(container, opts) {
   // przed umeblowaniem pamiętamy tylko ostatnie polecenie każdego rodzaju (paski LED przysyłają ich kilkanaście na sekundę)
   const later = f => { const kind = kinds++; return (...a) => { if (furnished) { f(...a); return; } const key = kind + (typeof a[0] === 'string' ? a[0] : ''); waiting.delete(key); waiting.set(key, () => f(...a)); }; };
   const paints = top => { const all = new Set(); top.traverse(o => { for (const m of [o.material].flat()) if (m?.isMeshStandardMaterial) all.add(m); }); return all; };
-  cover(); { const early = paints(scene), join = unify(early); for (const m of early) join(m, true); }
+  flatten(scene); cover(); { const early = paints(scene), join = unify(early); for (const m of early) join(m, true); }
   castAgain();
   const breathe = () => new Promise(r => { const c = new MessageChannel(), go = () => { c.port1.close(); r(); }; c.port1.onmessage = go; if (document.hidden) c.port2.postMessage(0); else requestAnimationFrame(() => c.port2.postMessage(0)); });
   const marks = [], mark = name => marks.push([name, Math.round(performance.now() - born)]);      // co ile trwało, do panelu "To urządzenie"
@@ -1403,7 +1410,7 @@ export function createScene(container, opts) {
     await breathe();
     const shell = new Set(root.children), held = [], early = paints(scene);
     const hold = () => { for (const o of [...root.children]) if (!shell.has(o) && o !== exterior.group && ![...heat.values()].includes(o)) { root.remove(o); held.push(o); } };
-    for (const stage of stages) { if (dead) return; stage(); hold(); await breathe(); }
+    for (const stage of stages) { if (dead) return; stage(); flatten(scene); hold(); await breathe(); }
     if (dead) return;
     const show = () => { for (const o of held) root.add(o); };
     show(); survey(); cover(); const names = o => { const [x0, y0, x1, y1] = o.userData.span || [0, 0, 0, 0]; return roomAt((x0 + x1) / 2, (y0 + y1) / 2, 30) || 'dwór'; };
@@ -1491,6 +1498,8 @@ export function createScene(container, opts) {
     /** Zbliżenie na pomieszczenie; null = powrót do całego domu. */
     zoomTo(id, free) { if (!outside) flyTo(id, true, free); },
     /** Panel zmienił wysokość: przybliżony pokój przesuwa się w wolne miejsce; po obrocie palcem kąt i odległość zostają. */
+    /** Ile miejsca nad całym domem i pod nim zajmują paski karty, px. */
+    setRim(next) { if (next.top === rim.top && next.bottom === rim.bottom) return; rim = next; if (zoom || tween) return; resize(); },
     setFree(free) {
       if (!zoom || outside || (free.bottom === room.bottom && free.right === room.right)) return;
       if (tween || !moved) { if (blend > 0 && zoom) flyTo(zoom.id, true, free); return; }

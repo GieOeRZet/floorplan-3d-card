@@ -155,7 +155,7 @@ const PAGES = {
     ['share', 'mdi:content-copy', 'Przenieś na inne pulpity', 'te same encje w pozostałych stylach'],
   ].map(([id, i, title, sub]) => ({ to: { page: id }, icon: i, title, sub })) }] }),
   look: c => ({ title: 'Wygląd', blocks: [
-    { fields: [pick(['style'], 'Styl', [[NONE, '3D dom'], ['rysunek', '3D rysunek']], { ...orNone, mode: 'list' }),
+    { fields: [pick(['style'], 'Styl', [[NONE, '3D dom'], ['rysunek', '3D rysunek'], ['z-gory', '3D z góry']], { ...orNone, mode: 'list' }),
       pick(['view'], 'Widok na start', [['inside', 'Wnętrze'], ['outside', 'Z zewnątrz'], ...(c.plot?.overview ? [['plot', 'Działka z góry']] : [])], { def: 'inside' })] },
     { title: 'Przyciski i dotyk', fields: [flag(['view_switch'], 'Przycisk „Pokaż z zewnątrz”', true, 'Jego przytrzymanie otwiera panel „To urządzenie”.'), flag(['timeline'], 'Przycisk „Oś dnia”', true), flag(['thumbnails'], 'Miniatury pomieszczeń nad zbliżeniem', !!c.style), flag(['room_panel'], 'Panel pokoju po przybliżeniu', true),
       flag(['room_zoom'], 'Dotknięcie przybliża pokój', true, 'Wyłączone: dotknięcie od razu działa na lampy i drzwi.'), flag(['interactive'], 'Obracanie i przybliżanie palcem', true)] },

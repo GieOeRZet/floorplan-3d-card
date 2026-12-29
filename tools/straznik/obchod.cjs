@@ -1,4 +1,4 @@
-// obchód: prawdziwa karta w przeglądarce, każdy pokój po kolei; node obchod.cjs <zwykly|rysunek> [plik.html]
+// obchód: prawdziwa karta w przeglądarce, każdy pokój po kolei; node obchod.cjs <zwykly|rysunek|z-gory> [plik.html]
 // wynik (JSON w ostatniej linii): błędy, rysowania i trójkąty na widok, obrót, dotknięcie pokoju i powrót
 const { chromium } = require('playwright'), path = require('path'), fs = require('fs');
 const [style = 'zwykly', file = 'dist/podglad.html'] = process.argv.slice(2), root = path.resolve(__dirname, '../..');
@@ -22,7 +22,7 @@ const [style = 'zwykly', file = 'dist/podglad.html'] = process.argv.slice(2), ro
     const out = [r.info.render.calls, r.info.render.triangles]; r.info.autoReset = true; return out;
   });
   const shot = id => p.screenshot({ path: path.join(root, 'pub', `obchod_${style}_${id}.png`) });
-  const eye = () => p.evaluate(() => card._scene.three.camera.position.toArray().map(Math.round).join());
+  const eye = () => p.evaluate(() => (c => [...c.position.toArray().map(Math.round), ...c.quaternion.toArray().map(v => v.toFixed(2))].join())(card._scene.three.camera));
   const views = {}, touch = {};
   await p.waitForTimeout(1500); views.dom = await cost(); await shot('dom');
 

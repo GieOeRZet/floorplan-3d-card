@@ -35,6 +35,8 @@ Opis techniczny tego, jak powstaje i jak się rysuje dom. Wymiary domu: `src/pla
 | `still.js` | zapamiętane tło zbliżenia przy migającym pasku |
 | `gpu.js` | łatki shaderów three, cięcie sprzętowe, maska podłogi, tło w połowie rozdzielczości |
 | `drawing.js` | kreska stylu „rysunek” |
+| `flat.js` | lista stylów karty (`STYLES`) i szarości stylu „z-gory” |
+| `theme.js`, `top-bar.js` | barwy okienek, górny pasek i podpisy pomieszczeń stylu „z-gory” |
 | `room-kit.js` | `createKit`: materiały i bryły pokoju, `paintWalls`, `respond`, `halved`, `TOUCH` |
 | `touch.js`, `touch-bridge.js`, `touch-watch.js` | znaczenie dotknięcia, zapasowa droga dotyku, odblokowanie sterowania (rozdział 7, „Dotyk”) |
 | światło | rozdział 8 |
@@ -285,6 +287,20 @@ Ten sam dom maluje się do bufora `target` z głębią, a dwa przebiegi zamienia
 W zbliżeniu robi się to dwa razy: dom z przygaszeniem (`veil`) i pokój na wierzch (`over`). Bufor trzyma barwy zakodowane jak płótno, żeby przezroczystości mieszały się tak samo jak w zwykłym widoku; shader sam je odkodowuje. Wygładzanie daje wtedy bufor (`samples: 4`), nie płótno. Programy dla tego stylu trzeba szykować z ustawionym `drawing.target`.
 
 Three.js składa wygładzony bufor po każdym `render`, a klatka zbliżenia ma ich kilka. `target.held` (łatka w `build.mjs`) wstrzymuje to do `flush`, a `resolveStencilBuffer = false` pomija szablon. Na kartach Intela w Windows każde takie złożenie jest bardzo drogie.
+
+### Styl „z-gory” (`flat.js`, `theme.js`, `top-bar.js`)
+
+Ten sam model i te same światła, inne są tylko barwy i kamera. Pozostałe style nie dostają z tego nic: `FLAT` trafia do programów wyłącznie, gdy renderer ma pole `flat` (łatka w `build.mjs`).
+
+| Co | Jak |
+|---|---|
+| barwy | `createFlat` szarzy materiały po każdym etapie ładowania, zanim lampy zapamiętają barwy; z faktury zostaje jej średnia jasność, wierzchy ścian są granatowe, materiał z `userData.gaudy` (świecąca klawiatura) ciemnieje |
+| światło | bez zmian: neutralne żarówki, prawdziwe kolory pasków LED |
+| kamera | 90° w całym domu i w zbliżeniu, bez obracania przy wejściu do pokoju; na wysokim ekranie `homeAz` obraca dom o 90°; palcem nadal można go obrócić i pochylić |
+| kadr | `topBounds` to same ściany (taras wychodzi poza kadr), a `setRim` podaje wysokość pasków karty u góry i u dołu |
+| okienka | `warmed` przerabia cały arkusz stylów karty: niebieskie i ciemnoszare tła na bordo, jasne napisy na ciepłą biel; kolory o znaczeniu zostają |
+
+Nowe okienko dostaje te barwy samo, o ile jego kolory są w arkuszu stylów, a nie wpisane w kodzie.
 
 ## 10. Życie sceny
 

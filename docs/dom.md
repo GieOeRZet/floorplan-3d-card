@@ -141,6 +141,7 @@ Osobno eksportowane: `halved`, `canvas`, `TOUCH` (niewidoczne powiększone pole 
 | Pokój | Plik | Wyposażenie |
 |---|---|---|
 | `salon` | `living-room.js` | szafka RTV ze skośnymi frontami, soundbar, 2 głośniki, telewizor na ścianie, akwarium na cokole, zasłony, narożnik, okrągły dywan, szklany stolik, zegar, klimatyzator, duża roślina |
+| narożnik w `salon` | `sofa.js` | siedziska z szezlongiem, oparcie jako jedna bryła, trzy zagłówki przy przedniej krawędzi oparcia, stały szeroki narożnik |
 | `jadalnia` | `dining-room.js` | stół 80 × 160, 4 krzesła, mała roślina na stole |
 | `kuchnia` | `kitchen.js`, `appliances.js` | zabudowa w U z dębowym blatem (blat jest też parapetem), słupek z piekarnikiem i mikrofalą, witryna, lodówka dwudrzwiowa, płyta, zlew, roleta rzymska; na blacie (`placeAppliances`, miejsca w `KITCHEN.tops`) frytownica, czajnik, ekspres, robot, saturator |
 | `przedpokoj` | `hallway.js` | okrągła rama na pasku, wideodomofon, panel wentylacji, łączniki, gniazda, 2 czujniki, narożna półka z ozdobami |

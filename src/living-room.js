@@ -11,6 +11,7 @@ import { furnishKitchen, KITCHEN_LAMPS } from './kitchen.js';
 import { furnishDiningRoom, DINING_LAMPS } from './dining-room.js';
 import { furnishHallway } from './hallway.js';
 import { createAquariumLight } from './aquarium-light.js';
+import { buildSofa } from './sofa.js';
 
 const mean = colors => {                               // średni kolor paska jako lampa: barwa i siła 0..1
   const m = [0, 1, 2].map(k => colors.reduce((s, c) => s + c[k], 0) / colors.length), top = Math.max(...m);
@@ -145,24 +146,7 @@ export function furnishLivingRoom({ root, mat: shared, wallHeight, ambient, floo
     }
   }
 
-  // --- narożnik: szare siedziska i zagłówki, kremowa podstawa ---
-  {
-    const { x0, x1, y0, y1, d } = R.sofa, ye = y1 - 30, back = 27, seat = [22, 45];
-    prism([[x0 + 2, y0 + 1], [x1 - 1, y0 + 1], [x1 - 1, y1 - 4], [x1 - d + 4, y1 - 4], [x1 - d + 4, y0 + d - 3], [x0 + 2, y0 + d - 3]], 7, 26, leather);
-    for (const [x, y] of [[x0 + 14, y0 + 14], [x0 + 14, y0 + d - 16], [x1 - d + 14, y1 - 16], [x1 - 14, y1 - 16], [x1 - 14, y0 + 14]]) box([x - 6, y - 4, x + 6, y + 4], 0.3, 7, chrome);
-    // siedziska: szezlong pod oknem i dwa miejsca przy ścianie
-    box([x0 + 2, y0 + back - 4, x1 - d + 1, y0 + d - 1], ...seat, cloth, 5);
-    box([x1 - d + 1.5, y0 + back - 4, x1 - back + 4, y0 + d - 1], ...seat, cloth, 5);
-    const mid = (y0 + d + ye) / 2;
-    for (const [a, b] of [[y0 + d - 0.5, mid - 0.4], [mid + 0.4, ye]]) box([x1 - d + 2, a, x1 - back + 4, b], ...seat, cloth, 5);
-    // oparcia: niski wałek dookoła, nad nim podnoszone zagłówki
-    box([x0 + 2, y0, x1, y0 + back], 24, 67, cloth, 6); box([x1 - back, y0 + 4, x1, ye + 3], 24, 67, cloth, 6);
-    box([x0 + 3, y0 + 1, x0 + 78, y0 + 18], 60, 88, cloth, 6);
-    for (const [a, b] of [[mid - 74, mid - 0.4], [mid + 0.4, mid + 74]]) box([x1 - 18, a, x1 - 1, b], 60, 88, cloth, 6);
-    box([x1 - 15, y0 + 2, x1, mid - 75], 56, 74, cloth, 5); box([x0 + 79, y0 + 1, x1 - 4, y0 + 15], 56, 74, cloth, 5);
-    // podłokietnik: kremowy bok, szara poduszka
-    box([x1 - d, ye, x1 - 1, y1], 7, 56, leather, 6); box([x1 - d + 6, ye - 2, x1 - 2, y1 - 1], 50, 64, cloth, 5);
-  }
+  buildSofa({ sofa: R.sofa, ...kit, leather, chrome, cloth });
 
   // --- okrągły czarny dywan i szklany stolik na białej podstawie ---
   {

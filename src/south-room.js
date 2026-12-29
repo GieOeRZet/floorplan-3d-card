@@ -88,7 +88,7 @@ export function furnishSouthRoom({ root, mat: shared, wallHeight, ambient, floor
     box([mx - 12, y0 + 6, mx + 12, y0 + 24], h, h + 1, dark); box([mx - 2.5, y0 + 12, mx + 2.5, y0 + 15], h + 1, h + 12, dark);
     // otwarty laptop gamingowy 35,4 x 25,9 cm (15,6 cala) na podstawce: grafitowy, kolorowa klawiatura i listwa świetlna z przodu
     const shell = mat(0x4a4d54, { roughness: 0.4, metalness: 0.25 }), lx = x0 + 25, ly = y0 + 15, lz = h + 2.4;
-    const neon = (t, k = 0.75) => new THREE.MeshBasicMaterial({ color: new THREE.Color().setHSL(t * 0.83, 0.9, 0.5).multiplyScalar(k) });
+    const neon = (t, k = 0.75) => new THREE.MeshBasicMaterial({ color: new THREE.Color().setHSL(t * 0.83, 0.9, 0.5).multiplyScalar(k), userData: { gaudy: true } });      // gaudy: w widoku z góry bez barw
     box([lx - 15, ly + 1, lx + 15, ly + 23], h, lz, black, 0.8); box([lx - 17.7, ly, lx + 17.7, ly + 25.9], lz, lz + 2.2, shell, 0.7);
     for (let i = 0; i < 15; i++) {
       const kx = lx - 16 + i * 2.15, glow = neon(i / 14);

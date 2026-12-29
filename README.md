@@ -125,6 +125,7 @@ menu:                  # plaster miodu w prawym dolnym rogu
     salon: [cover.salon, climate.salon, { entity: light.led, master: light.led_main }]
 pictures_key: "..."    # klucz (64 znaki szesnastkowe), gdy plik jest zaszyfrowany (tools/pack-pictures.mjs)
 style: rysunek         # cały dom jako kolorowany rysunek z konturem, nadal żywy i obracany; bez tego klucza zwykły wygląd
+# style: z-gory       # rzut prosto z góry bez barw: szary dom, granatowe ściany, bordowe tło i panele, górny pasek (światła, ciepło, rolety, dom)
 thumbnails: true       # miniatury pomieszczeń u góry zbliżenia; w stylu rysunek są od razu, false je wyłącza
 room_zoom: true        # dotknięcie pomieszczenia przybliża je; false = bez zbliżania, dotyk od razu działa na lampy i drzwi
 pictures: /local/obrazy.json   # prywatne obrazy w pokoju południowym: { "plakat_1": "data:image/webp;base64,...", ... }

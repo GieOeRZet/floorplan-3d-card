@@ -4,7 +4,7 @@ import { passDrag } from './alarms.js';
 
 const DAY = 86400000, FRESH = 15 * 60000, AHEAD = 180, SHORT = 3;
 const TRASH = [[/metal|plast|tworz/i, 'Metale i tworzywa', '#e9bd1a'], [/papier/i, 'Papier', '#3f86e0'], [/szk[łl]/i, 'Szkło', '#3aa455'], [/bio/i, 'Bio', '#a06a3c'], [/zmiesz/i, 'Zmieszane', '#8b929b']];
-const EVENT = '#8ab4f8', sentence = t => t && t === t.toUpperCase() ? t[0] + t.slice(1).toLowerCase() : t;
+const EVENT = 'var(--dom-event,#8ab4f8)', sentence = t => t && t === t.toUpperCase() ? t[0] + t.slice(1).toLowerCase() : t;
 
 /** Dzień w strefie domu jako numer kolejny. */
 export function dayOf(date, timeZone) {
