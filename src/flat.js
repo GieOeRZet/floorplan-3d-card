@@ -54,7 +54,7 @@ export function createFlat(renderer) {
   return top => {
     top.updateWorldMatrix(true, true);
     top.traverse(o => {
-      for (const m of [o.material].flat()) if (m?.isMeshStandardMaterial && !done.has(m)) { done.add(m); greyed(m.color); } else if (m?.userData.gaudy) m.color.setRGB(0.03, 0.03, 0.032);
+      for (const m of [o.material].flat()) if (m?.isMeshStandardMaterial && !done.has(m)) { done.add(m); greyed(m.color); }
       if (o.isMesh && !seen.has(o)) { seen.add(o); if (trifle(o)) o.visible = false; }
     });
   };

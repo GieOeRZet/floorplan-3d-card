@@ -36,7 +36,7 @@ Opis techniczny tego, jak powstaje i jak się rysuje dom. Wymiary domu: `src/pla
 | `gpu.js` | łatki shaderów three, cięcie sprzętowe, maska podłogi, tło w połowie rozdzielczości |
 | `drawing.js` | kreska stylu „rysunek” |
 | `flat.js` | lista stylów karty (`STYLES`) i szarości stylu „z-gory” |
-| `theme.js`, `top-bar.js` | barwy okienek, górny pasek i podpisy pomieszczeń stylu „z-gory” |
+| `theme.js`, `top-bar.js` | barwy okienek i górny pasek stylu „z-gory” |
 | `room-kit.js` | `createKit`: materiały i bryły pokoju, `paintWalls`, `respond`, `halved`, `TOUCH` |
 | `touch.js`, `touch-bridge.js`, `touch-watch.js` | znaczenie dotknięcia, zapasowa droga dotyku, odblokowanie sterowania (rozdział 7, „Dotyk”) |
 | światło | rozdział 8 |
@@ -294,7 +294,7 @@ Ten sam model i te same światła, inne są tylko barwy i kamera. Pozostałe sty
 
 | Co | Jak |
 |---|---|
-| barwy | `createFlat` szarzy materiały po każdym etapie ładowania, zanim lampy zapamiętają barwy; z faktury zostaje jej średnia jasność, wierzchy ścian są granatowe, materiał z `userData.gaudy` (świecąca klawiatura) ciemnieje |
+| barwy | `createFlat` szarzy materiały po każdym etapie ładowania, zanim lampy zapamiętają barwy; z faktury zostaje jej średnia jasność, wierzchy ścian są granatowe |
 | światło | bez zmian: neutralne żarówki, prawdziwe kolory pasków LED |
 | kamera | 90° w całym domu i w zbliżeniu, bez obracania przy wejściu do pokoju; na wysokim ekranie `homeAz` obraca dom o 90°; palcem nadal można go obrócić i pochylić |
 | kadr | `topBounds` to same ściany (taras wychodzi poza kadr), a `setRim` podaje wysokość pasków karty u góry i u dołu |

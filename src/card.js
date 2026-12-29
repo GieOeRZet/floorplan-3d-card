@@ -33,7 +33,7 @@ import { press } from './popup.js';
 import './editor.js';
 import { STYLES } from './flat.js';
 import { warmed } from './theme.js';
-import { createTopBar, createLabels, TOP_CSS } from './top-bar.js';
+import { createTopBar, TOP_CSS } from './top-bar.js';
 import { createRoomsBar, ROOMS_BAR, ROOMS_BAR_CSS } from './rooms-bar.js';
 import { dropUnknown, usedEntities, missingEntities, silentEntities, createProblems, PROBLEMS_CSS } from './problems.js';
 
@@ -91,7 +91,7 @@ class Floorplan3dCard extends HTMLElement {
   _destroy(keep = false) {
     // otwarte okienka zamykamy: mają własne zegary, a oś dnia po powrocie trzymałaby dom w przeszłości
     for (const part of [this._timeline, this._popup, this._dock, this._problems, this._farewell, this._energy, this._device, this._agenda]) part?.hide();
-    this._panel?.dispose(); this._agenda?.dispose(); this._rimWatch?.disconnect(); this._rimWatch = this._chipBar = this._labels = null; this._panel = this._agenda = this._corner = null; this._menuOpen = false;
+    this._panel?.dispose(); this._agenda?.dispose(); this._rimWatch?.disconnect(); this._rimWatch = this._chipBar = null; this._panel = this._agenda = this._corner = null; this._menuOpen = false;
     clearTimeout(this._roomsTimer); this._rooms = this._roomsTag = null; this._past = null; this._wall?.dispose(); this._watcher?.dispose(); this._bridge?.dispose(); this._watcher = this._bridge = null; this._wall = this._people = this._energy = this._timeline = this._device = null; this._shown = {}; this._snowAt = 0; this._farewell = this._heatButton = null; this._zoom = null; clearInterval(this._clock); this._nature = null; this._stopLive(); this._hive?.dispose(); this._hive = this._dock = this._badges = null; if (this._scene) (keep && !this._scene.lost ? park(this._sceneKey, this._scene) : this._scene.dispose()); this._scene = null; this._last = null; this._shownTime = null;
   }
 
@@ -146,7 +146,7 @@ class Floorplan3dCard extends HTMLElement {
       onStats: (ids, from, period) => this._hass.callWS({ type: 'recorder/statistics_during_period', start_time: new Date(from).toISOString(), statistic_ids: ids, period, types: ['change', 'state'], units: { energy: 'kWh' } }) });
     if (c.people || c.agenda || top) {
       this._corner = box.appendChild(Object.assign(document.createElement('div'), { className: 'corner' }));
-      if (top) { this._chipBar = createTopBar(this._corner, c, (id, now) => this._pickChip(id, now)); this._labels = createLabels(box, c); }
+      if (top) { this._chipBar = createTopBar(this._corner, c, (id, now) => this._pickChip(id, now)); }
       if (c.people) this._people = createPeople(this._corner, box, c, actions.onMore);
       if (c.agenda) this._agenda = createAgenda(this._corner, box, c, { zone, load: (id, from, to) => this._hass.callApi('GET', `calendars/${id}?start=${encodeURIComponent(from.toISOString())}&end=${encodeURIComponent(to.toISOString())}`) });
     }
@@ -330,7 +330,7 @@ class Floorplan3dCard extends HTMLElement {
     this._backButton.hidden = this._roomTitle.hidden = !this._zoom;
     this._roomTitle.textContent = this._zoom ? this._config.rooms?.[this._zoom]?.name || ROOMS.find(r => r.id === this._zoom).name : '';
     if (this._heatButton) { this._heatButton.hidden = !!this._zoom || this._outside; this._heatButton.classList.toggle('on', !!this._heat); }
-    this._chipBar?.pick('heat', this._heat); if (this._labels) this._placeMarks();
+    this._chipBar?.pick('heat', this._heat);
     this._sky(fallOf(this._states?.[this._config.daylight?.weather]), this._outside && !plot);
     if (this._dayButton) this._dayButton.hidden = !!this._zoom;
     this._viewButton.hidden = !!this._zoom || this._config.view_switch === false;
@@ -421,7 +421,6 @@ class Floorplan3dCard extends HTMLElement {
     const s = this._scene; if (!s) return;
     if (this._alarms?.any()) this._alarms.place(m => m.spot ? s.spot(m.spot) : s.outline(m.room));
     if (this._smoke?.on()) this._smoke.place(s.chimney());
-    this._labels?.place(this._heat || this._zoom || this._outside ? null : id => s.outline(id));
   }
 
   // mapa temperatur, kocioł i śnieg: rysowane tylko, gdy coś się zmieni
@@ -459,7 +458,6 @@ class Floorplan3dCard extends HTMLElement {
   _sync() {
     // menu działa też wtedy, gdy przeglądarka nie potrafi pokazać widoku 3D
     for (const part of [this._popup, this._farewell, this._dock, this._badges, this._hive, this._energy, this._people, this._agenda, this._panel, this._wall, this._chipBar]) part?.update(this._hass);
-    this._labels?.update(this._hass?.states || {});
     this._syncAlarms();
     if (!this._scene) return;
     this._tick();

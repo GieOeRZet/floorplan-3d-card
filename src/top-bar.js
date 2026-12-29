@@ -1,7 +1,7 @@
-// Górny pasek stylu „z-gory” (światła, ciepło, rolety, dom) i podpisy pomieszczeń nad obrazem.
+// Górny pasek stylu „z-gory” (światła, ciepło, rolety, dom).
 import { isDead, normalize } from './popup.js';
 import { activeOf } from './badges.js';
-import { panelItems, roomTemperature } from './panel.js';
+import { panelItems } from './panel.js';
 import { gateOpen, shutterClosed } from './states.js';
 import { ROOMS } from './plan.js';
 import { make } from './sheet.js';
@@ -47,25 +47,6 @@ export function createTopBar(parent, config, onPick) {
   };
 }
 
-export function createLabels(host, config) {
-  const el = make('div', 'labels', host); host.querySelector('.bar').before(el);
-  const all = ROOMS.map(({ id, name }) => { const b = make('div', '', el), own = config.temperatures?.[id]; make('b', '', b, config.rooms?.[id]?.name || name); return { id, b, t: make('span', '', b), own: !own || own.includes('.'), size: null }; });
-  const degrees = v => `${v.toFixed(1).replace('.', ',')}°`;
-  return {
-    update(states) { for (const l of all) { const v = l.own ? roomTemperature(config, l.id, states) : null, text = v === null ? '' : degrees(v); if (l.t.textContent !== text) { l.t.textContent = text; l.size = null; } } },
-    /** Każdy podpis na środku swojego pomieszczenia; za ciasne pomieszczenie zostaje bez podpisu. */
-    place(outline) {
-      for (const l of all) {
-        const p = outline?.(l.id); if (!p) { l.b.style.visibility = 'hidden'; continue; }
-        const xs = p.map(q => q[0]), ys = p.map(q => q[1]), [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-        if (!l.size?.[0]) l.size = [l.b.offsetWidth, l.b.offsetHeight];
-        l.b.style.visibility = l.size[0] && l.size[0] < x1 - x0 + 6 && l.size[1] < y1 - y0 + 4 ? 'visible' : 'hidden';
-        l.b.style.transform = `translate(${((x0 + x1 - l.size[0]) / 2).toFixed(1)}px,${((y0 + y1 - l.size[1]) / 2).toFixed(1)}px)`;
-      }
-    },
-  };
-}
-
 export const TOP_CSS = `
   ha-card.top{--dom-event:#ffd6c8;background:radial-gradient(120% 90% at 70% 40%,#5a3639,#472a2e 60%,#3a2125);color:#fff7f3;border:0}
   .top .bar button{font-size:14px;color:#fff7f3;background:rgba(48,27,31,.86);border-color:rgba(255,255,255,.16);border-radius:22px;padding:10px 16px}
@@ -78,7 +59,5 @@ export const TOP_CSS = `
   .chips span{min-width:0}.chips b,.chips small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.chips b{font-size:14px;font-weight:650}.chips small{font-size:12.5px;opacity:.78}
   .top .people{order:3;gap:8px}.top .people div{width:auto}.top .people small{display:none}.top .people button{width:46px;height:46px}
   .top .agenda{order:2;margin-left:auto;align-self:center;text-shadow:none;max-width:300px;padding:5px 16px;border-radius:24px;background:rgba(48,27,31,.86)}.top .agenda .due:nth-child(n+3){display:none}.top .due b{min-width:0}
-  .labels{position:absolute;inset:0;overflow:hidden;pointer-events:none}.labels div{position:absolute;left:0;top:0;visibility:hidden;padding:3px 9px 4px;border-radius:8px;background:rgba(36,24,27,.84);color:#fff7f3;text-align:center;font:600 13px/1.25 Manrope,system-ui,sans-serif;white-space:nowrap}
-  .labels b,.labels span{display:block;font-weight:600}.labels span{font-size:15px;font-weight:500}.labels span:empty{display:none}.past .labels,.asleep .labels{visibility:hidden}
   @container (max-width:899px){.top .agenda{order:4;margin:0;flex:1 1 0;max-width:none;background:none;padding:0}.chips{flex:1 0 100%}.chips button{flex:1 1 0}}
-  @container (max-width:599px){.top .corner{left:8px;right:8px;top:8px}.chips{gap:5px}.chips button{height:46px;gap:5px;padding:0 3px 0 4px;border-radius:14px}.chips ha-icon{--mdc-icon-size:16px;width:26px;height:26px}.chips b{font-size:12px}.chips small{font-size:10.5px}.top .people button{width:36px;height:36px;font-size:14px}.top .people{gap:6px}.top .agenda{font-size:12.5px;gap:1px;min-height:0;padding:0}.labels div{padding:2px 6px 3px;border-radius:7px;font-size:11px}.labels span{font-size:12.5px}}`;
+  @container (max-width:599px){.top .corner{left:8px;right:8px;top:8px}.chips{gap:5px}.chips button{height:46px;gap:5px;padding:0 3px 0 4px;border-radius:14px}.chips ha-icon{--mdc-icon-size:16px;width:26px;height:26px}.chips b{font-size:12px}.chips small{font-size:10.5px}.top .people button{width:36px;height:36px;font-size:14px}.top .people{gap:6px}.top .agenda{font-size:12.5px;gap:1px;min-height:0;padding:0}}`;
